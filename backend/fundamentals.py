@@ -41,7 +41,7 @@ DEFINITIONS = {
     'current_ratio': 'Positive current assets / positive current liabilities at the same period end.',
     'interest_coverage': 'Operating income / positive interest expense for the same period.',
     'shares_outstanding': 'Reported instant common shares outstanding at the selected statement end; not weighted diluted shares.',
-    'share_dilution_yoy': '100 × (period-end common shares / comparable prior-year common shares − 1). Split changes are NOT separated from issuance.',
+    'share_count_change_yoy': '100 × (period-end common shares / comparable prior-year common shares − 1). Unadjusted share-count change, NOT a dilution estimate; stock splits and issuance are not separated.',
     'revenue_growth_yoy': '100 × (revenue / positive prior-year comparable-period revenue − 1).',
     'net_income_growth_yoy': '100 × (net income / positive prior-year comparable-period net income − 1). Undefined for a nonpositive base.',
     'eps_growth_yoy': '100 × (direct EPS / positive prior-year direct EPS − 1). Corporate-action restatements may affect comparability.',
@@ -73,10 +73,12 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
     metrics = {}
 
     def put(key, value=None, inputs=(), unit=currency, reason=None):
+        inputs = [r for r in inputs if r]
         ids = sorted({i for r in inputs if r for i in r['observation_ids']})
         metrics[key] = asdict(Metric(float(value) if value is not None and value.is_finite() else None,
             unit, 'ok' if value is not None and value.is_finite() else 'unavailable',
             reason if value is None else None, DEFINITIONS.get(key, 'Reported financial observation.'), ids))
+        metrics[key]['input_periods'] = [dict(concept=r['concept'], start=r['start'], end=r['end'], unit=r['unit'], tag=r['tag'], observation_ids=r['observation_ids']) for r in inputs]
 
     def value(key):
         return chosen[key]['value'] if key in chosen else None
@@ -100,13 +102,13 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
     for key, numerator in [('gross_margin','gross_profit'), ('operating_margin','operating_income'), ('net_margin','net_income')]:
         ratio(key, value(numerator), value('revenue'), [chosen.get(numerator), chosen.get('revenue')], True)
     ratio('debt_to_equity', debt, value('equity'), debt_inputs+[chosen.get('equity')])
-    ratio('current_ratio', value('current_assets'), value('current_liabilities'), [chosen.get('current_assets'), chosen.get('current_liabilities')])
+    ratio('current_ratio', value('current_assets') if value('current_assets') is not None and value('current_assets') >= 0 else None, value('current_liabilities'), [chosen.get('current_assets'), chosen.get('current_liabilities')])
     ratio('interest_coverage', value('operating_income'), value('interest_expense'), [chosen.get('operating_income'), chosen.get('interest_expense')])
     for key, balance in [('roe','equity'), ('roa','assets')]:
         prior = next((r for r in rows if r['concept'] == balance and start and r['end'] == start-timedelta(days=1)), None)
         average = (prior['value']+value(balance))/2 if prior and value(balance) is not None and prior['value'] > 0 and value(balance) > 0 else None
         ratio(key, value('net_income'), average, [chosen.get('net_income'), chosen.get(balance), prior], True)
-    for key, concept in [('revenue_growth_yoy','revenue'), ('net_income_growth_yoy','net_income'), ('eps_growth_yoy','eps_diluted'), ('share_dilution_yoy','shares_outstanding')]:
+    for key, concept in [('revenue_growth_yoy','revenue'), ('net_income_growth_yoy','net_income'), ('eps_growth_yoy','eps_diluted'), ('share_count_change_yoy','shares_outstanding')]:
         current = chosen.get(concept)
         prior = [r for r in rows if current and r['concept'] == concept and r['tag'] == current['tag'] and
                  350 <= (current['end']-r['end']).days <= 380 and
@@ -139,7 +141,7 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
             price = Decimal(str(market.get('regularMarketPrice') or market.get('currentPrice')))
             shares = Decimal(str(market.get('sharesOutstanding')))
             quote = datetime.fromtimestamp(float(market['regularMarketTime']), timezone.utc)
-            if price > 0 and shares > 0 and timedelta(0) <= cutoff-quote <= timedelta(days=7):
+            if price.is_finite() and shares.is_finite() and price > 0 and shares > 0 and timedelta(0) <= cutoff-quote <= timedelta(days=7):
                 market_cap = price*shares
         except (ValueError, TypeError, ArithmeticError, KeyError):
             pass
@@ -163,6 +165,8 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
     if financial_industry:
         for key in ('enterprise_value','ev_ebitda','debt_to_equity','current_ratio','interest_coverage'):
             metrics[key].update(value=None,status='not_applicable',reason='General industrial-company convention is unsuitable for financial-sector SIC 6000–6999')
+    for key in ('market_cap','enterprise_value','trailing_pe','price_to_sales','price_to_book','ev_ebitda','price_to_free_cash_flow','free_cash_flow_yield'):
+        metrics[key]['market_snapshot_id'] = digest(market) if market and metrics[key]['value'] is not None else None
     return {'period':period, 'period_start':start, 'period_end':end, 'currency':currency, 'metrics':metrics}
 
 
@@ -198,11 +202,12 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
     ids={i for item in [latest,*history] for metric in item['metrics'].values() for i in metric['observation_ids']}
     statements=[{**r,'value':float(r['value'])} for r in selected if r['end'] in ends]
     ids.update(i for row in statements for i in row['observation_ids'])
-    stale=not state or not state['last_success'] or now-utc(state['last_success'])>timedelta(hours=24)
+    from backend.financial_ingestion import setting
+    stale=not state or not state['last_success'] or now-utc(state['last_success'])>timedelta(hours=setting('FUNDAMENTALS_TTL_HOURS',24,1,168))
     return {'ticker':ticker,'status':'stale' if stale or (state and state['status']!='ok') else 'ok',
             'company':dict(company),'identity_note':'Current company identity is not a historical profile.',
             'synthetic':company['synthetic'],'analysis_cutoff':boundary,'retrieved_at':company['retrieved_at'],
-            'refresh':dict(state) if state else None,'market_snapshot':market,'historical_valuation':'unavailable; current Yahoo snapshots are never treated as historical',
+            'refresh':dict(state) if state else None,'market_snapshot':market,'market_snapshot_id':digest(market) if market else None,'historical_valuation':'unavailable; current Yahoo snapshots are never treated as historical',
             **latest,'history':history,'statements':statements,
             'sources':[{**r,'value':float(r['value'])} for r in observations if r['id'] in ids],
             'limitations':['SEC Company Facts contains standardized concepts, not complete rendered statements or footnotes.',

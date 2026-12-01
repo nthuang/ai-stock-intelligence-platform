@@ -4,7 +4,7 @@ Frozen revision metadata avoids a runtime dependency on evolving application mod
 No seed data or automatic stamping of unknown schemas is performed.
 """
 from datetime import datetime, timezone
-from sqlalchemy import MetaData, Table, Column, Integer, DateTime, inspect, select, text
+from sqlalchemy import MetaData, Table, Column, Integer, DateTime, Float, inspect, select, text
 from backend.migrations.v001_baseline import Base as Baseline
 
 ledger = Table('schema_revisions', MetaData(), Column('version', Integer, primary_key=True),
@@ -27,9 +27,16 @@ def verify(connection, metadata):
             found = actual[column.name]
             expected = column.type
             kind = found['type']
+            def attribute(type_, key):
+                value = getattr(type_, key, None)
+                if key == 'precision' and isinstance(type_, Float) and value is None and connection.dialect.name == 'postgresql':
+                    return 53  # PostgreSQL FLOAT without a precision is double precision.
+                return value
+            if found.get('default') and not (column.primary_key and str(found['default']).startswith('nextval(')):
+                raise RuntimeError(f'Unexpected server default: {table.name}.{column.name}')
             if (kind._type_affinity != expected._type_affinity or
-                any(getattr(kind, key, None) != getattr(expected, key, None)
-                    for key in ('length', 'precision', 'scale', 'timezone')) or
+                any(attribute(kind, key) != attribute(expected, key)
+                    for key in (('length', 'precision', 'scale', 'timezone') if connection.dialect.name == 'postgresql' else ('length', 'precision', 'scale'))) or
                 (not column.primary_key and found['nullable'] != column.nullable)):
                 raise RuntimeError(f'Incompatible column: {table.name}.{column.name}; migration refused')
         if set(inspector.get_pk_constraint(table.name)['constrained_columns']) != {c.name for c in table.primary_key}:
@@ -85,3 +92,10 @@ def require_current(engine):
     with engine.connect() as connection:
         if 'schema_revisions' not in inspect(connection).get_table_names() or list(connection.execute(select(ledger.c.version).order_by(ledger.c.version)).scalars()) != [1, 2]:
             raise RuntimeError('Run python -m backend.migrations before ingestion/API startup')
+
+        verify(connection, ledger.metadata)
+        for _, metadata in revisions():
+            verify(connection, metadata)
+        expected = {'schema_revisions'} | {table for _, metadata in revisions() for table in metadata.tables}
+        if set(inspect(connection).get_table_names()) != expected:
+            raise RuntimeError('Unknown tables in application schema')

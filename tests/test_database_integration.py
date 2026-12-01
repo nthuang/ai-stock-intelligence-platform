@@ -190,3 +190,71 @@ def test_history_upgrade_atomic_state_and_context_preservation(postgres_news_eng
         assert c.scalar(select(StockPrice.close).order_by(StockPrice.date))==101.
         assert c.scalar(select(PriceHistoryState.coverage_start))==datetime(2026,1,2)
         assert c.scalar(select(StockObservation.observed_at).order_by(StockObservation.date)).day==6
+
+
+def test_versioned_financial_migration_baseline_and_drift(postgres_news_engine):
+    from backend.migrations import upgrade, require_current
+    from backend.migrations.v002_financials import Base as Financial
+    from backend.models import FinancialObservation
+    engine=postgres_news_engine
+    Financial.metadata.drop_all(engine)
+    with engine.begin() as c:
+        c.execute(StockPrice.__table__.insert().values(ticker='KEEP',date=pd.Timestamp('2026-01-02'),
+            open=100,high=101,low=99,close=100,volume=100))
+    assert upgrade(engine)==2
+    assert upgrade(engine)==2
+    require_current(engine)
+    with engine.connect() as c:
+        assert c.scalar(select(StockPrice.ticker))=='KEEP'
+        assert c.scalar(select(func.count()).select_from(FinancialObservation))==0
+    with engine.begin() as c:c.execute(text('ALTER TABLE financial_observations ADD COLUMN unexpected TEXT'))
+    with pytest.raises(RuntimeError,match='Incompatible columns'):upgrade(engine)
+    with pytest.raises(RuntimeError,match='Incompatible columns'):require_current(engine)
+
+
+def test_financial_concurrent_ingestion_is_idempotent(postgres_news_engine, monkeypatch):
+    from backend.financial_ingestion import refresh_company
+    from backend.models import FinancialObservation
+    from test_fundamentals import sec_fixture, NOW
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    monkeypatch.setenv('DATA_MODE','live')
+    monkeypatch.setenv('SEC_USER_AGENT','Market Observatory test@example.test')
+    facts,sub=sec_fixture();entered=Event();release=Event()
+    def fetch(url,headers):
+        if 'company_tickers' in url:
+            entered.set();assert release.wait(10)
+            return {'0':{'ticker':'TEST','cik_str':1}}
+        return facts if 'companyfacts' in url else sub
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        future=pool.submit(refresh_company,postgres_news_engine,'TEST',now=NOW,fetch=fetch,sleep=lambda _:None)
+        assert entered.wait(10)
+        assert refresh_company(postgres_news_engine,'TEST',now=NOW,fetch=fetch)['status']=='busy'
+        release.set();assert future.result()['status']=='ok'
+    postgres_news_engine.dispose()
+    assert refresh_company(postgres_news_engine,'TEST',now=NOW,fetch=lambda *a:pytest.fail('cache missed'))['cache_hit']
+    with postgres_news_engine.connect() as c:
+        assert c.scalar(select(func.count()).select_from(FinancialObservation))==12
+
+
+def test_migration_fresh_concurrent_and_transactional(postgres_news_engine,monkeypatch):
+    from backend.migrations import upgrade, require_current
+    from concurrent.futures import ThreadPoolExecutor
+    from backend import migrations
+    engine=postgres_news_engine
+    Base.metadata.drop_all(engine)  # isolated test schema only
+    with pytest.raises(RuntimeError):require_current(engine)
+    original=migrations.verify
+    def fail_financial(connection,metadata):
+        if 'financial_companies' in metadata.tables:raise RuntimeError('simulated migration failure')
+        return original(connection,metadata)
+    monkeypatch.setattr(migrations,'verify',fail_financial)
+    with pytest.raises(RuntimeError,match='simulated'):upgrade(engine)
+    from sqlalchemy import inspect
+    assert inspect(engine).get_table_names()==[]
+    monkeypatch.setattr(migrations,'verify',original)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert list(pool.map(lambda _:upgrade(engine),range(2)))==[2,2]
+    require_current(engine)
+    # Runtime metadata agrees with frozen revisions.
+    with engine.connect() as c:original(c,Base.metadata)

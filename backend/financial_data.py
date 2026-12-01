@@ -107,8 +107,8 @@ def normalize(ticker, cik, facts, submissions, retrieved_at):
                             continue
                         end, filed = date.fromisoformat(entry['end']), date.fromisoformat(entry['filed'])
                         start = date.fromisoformat(entry['start']) if entry.get('start') else None
-                        value = Decimal(str(entry['val']))
-                        if not value.is_finite() or abs(value) >= Decimal('1e24') or end > filed:
+                        value = Decimal(str(entry['val'])).normalize()
+                        if not value.is_finite() or abs(value) >= Decimal('1e24') or value.as_tuple().exponent < -8 or end > filed:
                             continue
                         if kind == 'instant' and start is not None or kind != 'instant' and start is None:
                             continue
@@ -216,5 +216,7 @@ def period_rows(observations, cutoff, period, unit='USD'):
             chain.insert(0, prior[0])
         if len(chain) == 4 and 350 <= (last['end']-chain[0]['start']).days+1 <= 380:
             totals.append({**last, 'start': chain[0]['start'], 'value': sum(r['value'] for r in chain), 'period_kind': 'ttm',
-                           'observation_ids': [i for r in chain for i in r['observation_ids']], 'derived': True})
+                           'observation_ids': [i for r in chain for i in r['observation_ids']],
+                           'available_at': max(utc(r['available_at']) for r in chain),
+                           'retrieved_at': max(utc(r['retrieved_at']) for r in chain), 'derived': True})
     return totals + [r for r in selected if r['period_kind'] == 'instant']

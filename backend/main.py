@@ -46,6 +46,8 @@ async def refresh_loop():
 async def lifespan(app):
     if os.getenv('DEPLOYMENT_MODE', 'local') == 'public_demo' and market_refresh.live:
         raise RuntimeError('Public demo requires DATA_MODE=demo')
+    from backend.migrations import require_current
+    require_current(engine)
     task = asyncio.create_task(refresh_loop()) if market_refresh.live else None
     try:
         yield

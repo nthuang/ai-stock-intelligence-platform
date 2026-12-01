@@ -124,7 +124,11 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
             mapping = cached_sec(connection, 'https://www.sec.gov/files/company_tickers.json', user_agent, now, fetch, sleep)
             cik = cik_for(ticker, mapping)
             if not cik:
-                raise ValueError('No SEC CIK mapping for supported equity')
+                upsert(connection, state, [dict(ticker=ticker, last_success=previous['last_success'] if previous else None,
+                    last_attempt=now, next_attempt=now+timedelta(days=1), status='unsupported',
+                    error='No SEC ticker-to-CIK mapping found')], ['ticker'])
+                connection.commit()
+                return {'status': 'unsupported'}
             facts = cached_sec(connection, f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json', user_agent, now, fetch, sleep)
             submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', user_agent, now, fetch, sleep)
             company, filings, observations = normalize(ticker, cik, facts, submissions, now)

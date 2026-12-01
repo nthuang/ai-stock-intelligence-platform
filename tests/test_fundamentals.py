@@ -73,8 +73,8 @@ def test_incompatible_cumulative_and_eps_never_subtracted():
         if row['end']==date(2025,3,31):row['accession']='0000000001-25-000002'
     quarters=period_rows(rows,NOW,'quarterly')
     assert not any(r['end']==date(2025,3,31) for r in quarters)
-    eps=[{**r,'concept':'eps_diluted','tag':'EarningsPerShareDiluted','unit':'USD/shares'} for r in rows]
-    assert len(period_rows(eps,NOW,'quarterly'))==3  # direct Q1 for each original concept only
+    eps=[{**r,'concept':'eps_diluted','tag':'EarningsPerShareDiluted','unit':'USD/shares'} for r in rows if r['concept']=='revenue']
+    assert len(period_rows(eps,NOW,'quarterly'))==1  # only directly reported Q1 EPS
 
 
 def test_metric_formulas_negative_denominators_and_missing():
@@ -124,7 +124,6 @@ def test_refresh_cache_failure_offline_and_persistence(monkeypatch):
         return {'0':{'ticker':'TEST','cik_str':1}} if 'company_tickers' in url else facts if 'companyfacts' in url else sub
     assert refresh_company(engine,'TEST',now=NOW,fetch=fetch,sleep=lambda _:None)['status']=='ok'
     assert len(calls)==3
-    engine.dispose() if False else None
     assert refresh_company(engine,'TEST',now=NOW,fetch=fetch,sleep=lambda _:None)['cache_hit']
     assert len(calls)==3
     def fail(*args):raise RuntimeError('private error')
@@ -148,3 +147,82 @@ def test_versioned_migrations_fresh_baseline_and_drift():
     with pytest.raises(RuntimeError,match='Incompatible columns'):upgrade(bad)
     from sqlalchemy import inspect
     assert 'schema_revisions' not in inspect(bad).get_table_names()
+
+
+def test_sec_budget_rate_limit_and_bounded_retries(monkeypatch):
+    import httpx
+    from backend.models import FinancialBudget,FinancialCache
+    from backend.financial_ingestion import cached_sec
+    engine=create_engine('sqlite://');Base.metadata.create_all(engine)
+    monkeypatch.setenv('DATA_MODE','live');monkeypatch.setenv('SEC_USER_AGENT','Synthetic test contact@example.test')
+    attempts=[];delays=[]
+    def timeout(url,headers):
+        attempts.append(url);raise httpx.ReadTimeout('timeout')
+    assert refresh_company(engine,'TEST',now=NOW,fetch=timeout,sleep=delays.append)['status']=='provider_error'
+    assert len(attempts)==3
+    with engine.connect() as c:assert c.scalar(select(FinancialBudget.requests).where(FinancialBudget.key=='sec:2026-03-01'))==3
+    assert 1 in delays and 2 in delays
+    def limited(url,headers):
+        raise httpx.HTTPStatusError('rate',request=httpx.Request('GET',url),response=httpx.Response(429))
+    assert refresh_company(engine,'OTHER',now=NOW,fetch=limited,sleep=lambda _:None)['status']=='provider_error'
+    assert refresh_company(engine,'THIRD',now=NOW,fetch=lambda *a:pytest.fail('Cooldown bypassed'))['status']=='rate_limited'
+
+
+def test_persistent_cache_survives_engine_recreation(tmp_path,monkeypatch):
+    path='sqlite:///'+str(tmp_path/'financial.db')
+    database=create_engine(path);Base.metadata.create_all(database)
+    monkeypatch.setenv('DATA_MODE','live');monkeypatch.setenv('SEC_USER_AGENT','Synthetic test contact@example.test')
+    facts,sub=sec_fixture()
+    def fetch(url,headers):return {'0':{'ticker':'TEST','cik_str':1}} if 'company_tickers' in url else facts if 'companyfacts' in url else sub
+    assert refresh_company(database,'TEST',now=NOW,fetch=fetch,sleep=lambda _:None)['status']=='ok'
+    database.dispose();database=create_engine(path)
+    assert refresh_company(database,'TEST',now=NOW,fetch=lambda *a:pytest.fail('Unnecessary network'))['cache_hit']
+    database.dispose()
+
+
+def test_unknown_partial_schema_and_missing_index_are_refused():
+    from backend.migrations.v001_baseline import Base as Old
+    from sqlalchemy import inspect
+    engine=create_engine('sqlite://')
+    with engine.begin() as c:c.execute(text('CREATE TABLE unknown (id INTEGER)'))
+    with pytest.raises(RuntimeError,match='Unknown'):upgrade(engine)
+    engine=create_engine('sqlite://');Old.metadata.create_all(engine)
+    with engine.begin() as c:c.execute(text('DROP INDEX ix_stock_prices_ticker'))
+    with pytest.raises(RuntimeError,match='indexes'):upgrade(engine)
+    assert 'schema_revisions' not in inspect(engine).get_table_names()
+
+
+def test_historical_valuation_cannot_use_current_yahoo_snapshot():
+    from backend.models import FinancialCache
+    from backend.financial_data import digest
+    database=create_engine('sqlite://');Base.metadata.create_all(database)
+    company,filings,rows=fixture()
+    with database.begin() as c:
+        persist(c,company,filings,rows)
+        c.execute(FinancialCache.__table__.insert().values(key=digest(['yahoo-current','DEMO']),expires_at=NOW.timestamp()+1000,
+            payload={'currency':'USD','regularMarketPrice':100,'sharesOutstanding':10000000,'regularMarketTime':NOW.timestamp(),'provider':'yahoo','retrieved_at':NOW.isoformat()}))
+    assert report(database,'DEMO',now=NOW)['metrics']['market_cap']['value']==1000000000
+    historical=report(database,'DEMO',cutoff=NOW,now=NOW)
+    assert historical['metrics']['market_cap']['value'] is None and historical['market_snapshot'] is None
+
+
+def test_share_count_change_is_not_labeled_dilution():
+    _,_,rows=fixture()
+    result=calculate(rows,period='annual',cutoff=NOW)
+    assert 'share_dilution_yoy' not in result['metrics']
+    assert 'NOT a dilution estimate' in result['metrics']['share_count_change_yoy']['definition']
+
+
+def test_realistic_separate_filings_do_not_invent_standalone_cash_flow():
+    import json
+    from pathlib import Path
+    data=json.loads((Path(__file__).parent/'fixtures/financial_sec_realistic.json').read_text())
+    _,_,rows=normalize('TEST','0000000001',data['companyfacts'],data['submissions'],NOW)
+    quarters=period_rows(rows,NOW,'quarterly')
+    assert len([r for r in quarters if r['concept']=='revenue'])==3
+    # A later filing does not necessarily restate the earlier cumulative amount.
+    # Without a common filing/reconciliation, Q2/Q3/Q4 cash flow is withheld.
+    cf=[r for r in quarters if r['concept']=='operating_cash_flow']
+    assert len(cf)==1 and cf[0]['end']==date(2024,12,31)
+    annual=calculate(rows,period='annual',cutoff=NOW)
+    assert annual['metrics']['free_cash_flow']['value']==107

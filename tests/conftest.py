@@ -1,4 +1,4 @@
-﻿"""Unit tests never read developer credentials or use the developer database."""
+"""Unit tests never read developer credentials or use the developer database."""
 import os
 
 os.environ["PYTHON_DOTENV_DISABLED"] = "1"
@@ -25,4 +25,7 @@ def block_external_ai(monkeypatch):
     monkeypatch.setattr(TavilyClient, "search", blocked)
     monkeypatch.setattr(yf, 'download', blocked)
     monkeypatch.setattr(yf, 'Search', blocked)
+    monkeypatch.setattr(yf.Ticker, 'get_info', blocked)
+    import httpx
+    monkeypatch.setattr(httpx, 'stream', blocked)
     monkeypatch.setattr(news, 'rss_candidates', lambda ticker: {'status': 'ok', 'results': []})

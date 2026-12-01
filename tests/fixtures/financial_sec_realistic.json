@@ -1,0 +1,200 @@
+{
+  "notice": "SYNTHETIC, not actual issuer facts. Models separate quarterly accession numbers, direct income flows and cumulative cash flows.",
+  "companyfacts": {
+    "cik": 1,
+    "entityName": "Fictional Fiscal September Company",
+    "facts": {
+      "us-gaap": {
+        "RevenueFromContractWithCustomerExcludingAssessedTax": {
+          "label": "RevenueFromContractWithCustomerExcludingAssessedTax",
+          "description": "SYNTHETIC educational fixture",
+          "units": {
+            "USD": [
+              {
+                "start": "2024-10-01",
+                "end": "2024-12-31",
+                "val": 100,
+                "accn": "0000000001-25-000001",
+                "filed": "2025-01-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q1"
+              },
+              {
+                "start": "2025-01-01",
+                "end": "2025-03-31",
+                "val": 120,
+                "accn": "0000000001-25-000002",
+                "filed": "2025-04-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q2"
+              },
+              {
+                "start": "2025-04-01",
+                "end": "2025-06-30",
+                "val": 140,
+                "accn": "0000000001-25-000003",
+                "filed": "2025-07-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q3"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-09-30",
+                "val": 520,
+                "accn": "0000000001-25-000004",
+                "filed": "2025-10-30",
+                "form": "10-K",
+                "fy": 2025,
+                "fp": "FY"
+              }
+            ]
+          }
+        },
+        "NetCashProvidedByUsedInOperatingActivities": {
+          "label": "NetCashProvidedByUsedInOperatingActivities",
+          "description": "SYNTHETIC educational fixture",
+          "units": {
+            "USD": [
+              {
+                "start": "2024-10-01",
+                "end": "2024-12-31",
+                "val": 30,
+                "accn": "0000000001-25-000001",
+                "filed": "2025-01-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q1"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-03-31",
+                "val": 70,
+                "accn": "0000000001-25-000002",
+                "filed": "2025-04-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q2"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-06-30",
+                "val": 110,
+                "accn": "0000000001-25-000003",
+                "filed": "2025-07-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q3"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-09-30",
+                "val": 160,
+                "accn": "0000000001-25-000004",
+                "filed": "2025-10-30",
+                "form": "10-K",
+                "fy": 2025,
+                "fp": "FY"
+              }
+            ]
+          }
+        },
+        "PaymentsToAcquirePropertyPlantAndEquipment": {
+          "label": "PaymentsToAcquirePropertyPlantAndEquipment",
+          "description": "SYNTHETIC educational fixture",
+          "units": {
+            "USD": [
+              {
+                "start": "2024-10-01",
+                "end": "2024-12-31",
+                "val": 10,
+                "accn": "0000000001-25-000001",
+                "filed": "2025-01-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q1"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-03-31",
+                "val": 23,
+                "accn": "0000000001-25-000002",
+                "filed": "2025-04-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q2"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-06-30",
+                "val": 37,
+                "accn": "0000000001-25-000003",
+                "filed": "2025-07-30",
+                "form": "10-Q",
+                "fy": 2025,
+                "fp": "Q3"
+              },
+              {
+                "start": "2024-10-01",
+                "end": "2025-09-30",
+                "val": 53,
+                "accn": "0000000001-25-000004",
+                "filed": "2025-10-30",
+                "form": "10-K",
+                "fy": 2025,
+                "fp": "FY"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "submissions": {
+    "cik": "0000000001",
+    "name": "Fictional Fiscal September Company",
+    "sic": "3571",
+    "filings": {
+      "recent": {
+        "accessionNumber": [
+          "0000000001-25-000001",
+          "0000000001-25-000002",
+          "0000000001-25-000003",
+          "0000000001-25-000004"
+        ],
+        "filingDate": [
+          "2025-01-30",
+          "2025-04-30",
+          "2025-07-30",
+          "2025-10-30"
+        ],
+        "acceptanceDateTime": [
+          "2025-01-30T20:30:00Z",
+          "2025-04-30T20:30:00Z",
+          "2025-07-30T20:30:00Z",
+          "2025-10-30T20:30:00Z"
+        ],
+        "reportDate": [
+          "2024-12-31",
+          "2025-03-31",
+          "2025-06-30",
+          "2025-09-30"
+        ],
+        "form": [
+          "10-Q",
+          "10-Q",
+          "10-Q",
+          "10-K"
+        ]
+      },
+      "files": [
+        {
+          "name": "CIK0000000001-submissions-001.json",
+          "filingCount": 10
+        }
+      ]
+    }
+  }
+}

@@ -11,6 +11,15 @@ def check(base_url: str) -> None:
             return json.load(response)
 
     health = get('/health')
+    if health['mode'] == 'demo':
+        financial = get('/fundamentals/DEMO?period=annual&limit=4')
+        assert financial['synthetic'] is True
+        assert financial['metrics']['net_margin']['value'] == 20
+        assert len(financial['history']) == 4
+        assert get('/fundamentals/AAPL')['status'] == 'unavailable'
+        assert get('/fundamentals/SPY')['status'] == 'not_applicable'
+        assert get('/financial-statements/DEMO?period=quarterly')['statements']
+
     status = get('/system/status')
     assert status['market']['exchange'] == 'NASDAQ'
     assert 'remaining' in status['news_budget_utc']['daily']

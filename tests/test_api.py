@@ -14,7 +14,8 @@ from backend.models import Base, StockPrice
 def client(monkeypatch):
     monkeypatch.setenv('NOTIFICATION_API_KEY', 'test-notification-key')
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
+    from backend.migrations import upgrade
+    upgrade(engine)
     monkeypatch.setattr(main, "engine", engine)
     with engine.begin() as connection:
         connection.execute(StockPrice.__table__.insert(), [
@@ -427,3 +428,50 @@ def test_technical_endpoint_and_dashboard(client):
     html=client.get('/dashboard').text
     for element in ('technical-price','technical-volume','technical-rsi','technical-macd','technical-cutoff','technical-events'):
         assert f'id="{element}"' in html
+
+
+def test_fundamental_api_periods_cutoff_and_offline(client,monkeypatch):
+    from backend.financial_demo import seed
+    from backend import financial_ingestion
+    seed(main.engine)
+    monkeypatch.setattr(financial_ingestion,'refresh_company',lambda *a,**k:pytest.fail('Read API must not refresh'))
+    for period in ('annual','quarterly','ttm'):
+        data=client.get(f'/fundamentals/DEMO?period={period}&limit=3').json()
+        assert data['synthetic'] is True
+        assert len(data['history'])==3
+        assert data['metrics']['net_margin']['value']==20
+        assert data['sources'] and all(r['synthetic'] and not r['source_url'] for r in data['sources'])
+        assert data['metrics']['market_cap']['value'] is None
+    cutoff=client.get('/fundamentals/DEMO?period=quarterly&cutoff=2025-05-01T12:00:00Z').json()
+    assert cutoff['period_end']=='2025-03-31'
+    assert all(r['available_at']<='2025-05-01T12:00:00Z' for r in cutoff['sources'])
+    assert client.get('/financial-statements/DEMO?period=annual').json()['statements']
+    assert len(client.get('/fundamentals/DEMO/history?limit=2').json()['history'])==2
+    assert client.get('/fundamentals/UNKNOWN').status_code==404
+    assert client.get('/fundamentals/AAPL').json()['status']=='unavailable'
+    for ticker in ('SPY','QQQ'):
+        assert client.get('/fundamentals/'+ticker).json()['status']=='not_applicable'
+    for query in ('period=monthly','limit=41','currency=usd','cutoff=2025-01-01T12:00:00','cutoff=2999-01-01T00:00:00Z'):
+        assert client.get('/fundamentals/DEMO?'+query).status_code==422
+    from backend.models import FinancialRefresh
+    from datetime import timezone
+    with main.engine.begin() as c:
+        c.execute(FinancialRefresh.__table__.update().values(last_success=datetime(2020,1,1,tzinfo=timezone.utc)))
+    assert client.get('/fundamentals/DEMO').json()['status']=='stale'
+
+
+def test_startup_refuses_unmigrated_and_incompatible_schema(monkeypatch):
+    from backend.migrations.v001_baseline import Base as Old
+    from backend.migrations import upgrade
+    from sqlalchemy import text
+    database=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
+    monkeypatch.setattr(main,'engine',database)
+    Old.metadata.create_all(database)
+    with pytest.raises(RuntimeError,match='migrations'):
+        with TestClient(main.app):pass
+    upgrade(database)
+    with TestClient(main.app) as client:
+        assert client.get('/').status_code==200
+    with database.begin() as c:c.execute(text('ALTER TABLE financial_companies ADD COLUMN unexpected TEXT'))
+    with pytest.raises(RuntimeError,match='Incompatible'):
+        with TestClient(main.app):pass

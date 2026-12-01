@@ -54,14 +54,24 @@ jobs:
           name: news-evaluation
           path: data/processed/news_evaluation.json
       - name: Validate Compose configuration
-        run: docker compose config --quiet
+        run: |
+          docker compose --env-file .env.example --profile automation config --quiet
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
       - name: Start offline demo
-        env:
-          API_PORT: "18000"
-          POSTGRES_PORT: "15432"
-        run: docker compose -p ci-demo up --build -d --wait api
+        run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
       - name: Verify demo over HTTP
-        run: python -m scripts.smoke_test --base-url http://localhost:18000
+        run: python -m scripts.smoke_test --base-url http://localhost:18002
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Verify technical and fundamental browser workspaces
+        run: |
+          npm install --prefix /tmp/market-browser playwright@1.65.1
+          node /tmp/market-browser/node_modules/playwright/cli.js install --with-deps chromium
+          sleep 65 # public-demo per-client rate window after smoke checks
+          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_technical_dashboard.cjs
+          sleep 65
+          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_fundamental_dashboard.cjs
       - name: Stop demo containers
         if: always()
-        run: docker compose -p ci-demo down
+        run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down

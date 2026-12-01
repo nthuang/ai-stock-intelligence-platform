@@ -7,7 +7,7 @@ from backend.models import FinancialRefresh
 
 
 def fixture():
-    retrieved = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    retrieved = datetime(2026, 2, 15, tzinfo=timezone.utc)
     company = dict(ticker='DEMO', cik='0000000000', name='DEMO Learning Company — SYNTHETIC',
                    sic='3571', provider='synthetic', retrieved_at=retrieved, synthetic=True)
     rows = []
