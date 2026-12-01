@@ -1,8 +1,6 @@
+"""Compatibility entry point: schema migration only, no seeding."""
 from backend.db import engine
-from backend.models import Base
+from backend.migrations import upgrade
 
-if __name__ == "__main__":
-    Base.metadata.create_all(bind=engine)
-    from backend.universe import seed
-    seed(engine)
-    print("Database tables created.")
+if __name__ == '__main__':
+    print(f'Database schema verified at revision {upgrade(engine)}. Run scripts.ingest to seed.')

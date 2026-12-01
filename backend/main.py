@@ -381,3 +381,38 @@ def technical_analysis(ticker: str, start: date | None = None, end: date | None 
     result['quantitative_context'] = (quantitative.report(engine, as_of=result['latest']['date'])
                                       if result['latest'] else {'status': 'unavailable'})
     return result
+
+
+def financial_query(ticker, period, cutoff, limit, currency):
+    from backend.fundamentals import report
+    ticker = ticker.upper()
+    allowed = {*universe.names(engine), *universe.BENCHMARKS}
+    if os.getenv('DATA_MODE') == 'demo':
+        allowed.add('DEMO')
+    if ticker not in allowed:
+        raise HTTPException(404, 'Select a monitored equity or the synthetic DEMO company')
+    if cutoff and (cutoff.tzinfo is None or cutoff > datetime.now(timezone.utc)):
+        raise HTTPException(422, 'cutoff must be timezone-aware and not in the future')
+    return report(engine, ticker, period=period, cutoff=cutoff, limit=limit, currency=currency)
+
+
+@app.get('/fundamentals/{ticker}')
+def fundamentals(ticker: str, period: Literal['annual','quarterly','ttm'] = 'ttm',
+                 cutoff: datetime | None = None, limit: int = Query(default=12, ge=1, le=40),
+                 currency: str = Query(default='USD', pattern='^[A-Z]{3}$')):
+    return financial_query(ticker, period, cutoff, limit, currency)
+
+
+@app.get('/fundamentals/{ticker}/history')
+def fundamentals_history(ticker: str, period: Literal['annual','quarterly','ttm'] = 'annual',
+                         cutoff: datetime | None = None, limit: int = Query(default=12, ge=1, le=40),
+                         currency: str = Query(default='USD', pattern='^[A-Z]{3}$')):
+    data = financial_query(ticker, period, cutoff, limit, currency)
+    return {key:value for key,value in data.items() if key != 'statements'}
+
+
+@app.get('/financial-statements/{ticker}')
+def financial_statements(ticker: str, period: Literal['annual','quarterly','ttm'] = 'annual',
+                         cutoff: datetime | None = None, limit: int = Query(default=12, ge=1, le=40),
+                         currency: str = Query(default='USD', pattern='^[A-Z]{3}$')):
+    return financial_query(ticker, period, cutoff, limit, currency)

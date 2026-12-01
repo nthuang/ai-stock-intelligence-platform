@@ -61,6 +61,37 @@
 <details><summary>Historical threshold and crossover events</summary><ul id="technical-events"></ul></details>
 <details><summary>Learn the indicators and their limitations</summary><div id="technical-help"></div></details>
 </section>
+<section class="panel full" aria-labelledby="fundamental-heading">
+<h2 id="fundamental-heading">Fundamental Analysis</h2>
+<p class="note">Reported financial statements update when companies file, not with daily stock prices. Missing inputs remain unavailable.</p>
+<form id="fundamental-form" class="legend">
+<label>Company <select id="fundamental-ticker"></select></label>
+<label>Period <select id="fundamental-period"><option value="annual">Annual</option><option value="quarterly">Quarterly</option><option value="ttm">Trailing twelve months</option></select></label>
+<label>Historical cutoff (UTC) <input id="fundamental-cutoff" type="datetime-local"></label>
+<button type="submit" id="fundamental-submit">Read financials</button></form>
+<p id="fundamental-status" role="status"></p><p id="fundamental-identity"></p>
+<div id="fundamental-cards" class="metrics"></div>
+<h3>Revenue and net income</h3><div id="fundamental-income" class="chart"></div>
+<h3>Free cash flow</h3><div id="fundamental-fcf" class="chart"></div>
+<h3>Net profit margin (%)</h3><div id="fundamental-margin" class="chart"></div>
+<h3>Cash and total debt</h3><div id="fundamental-health" class="chart"></div>
+<h3>Metrics and definitions</h3><p class="note">Expand a metric to see its formula, missing-data reason, and supporting observation IDs. Monetary amounts are reported currency units, not millions. Valuation always uses TTM flows even when viewing quarters.</p>
+<div id="fundamental-metrics"></div>
+<h3>Financial statement explorer</h3>
+<label>Statement <select id="fundamental-statement"><option value="income">Income statement</option><option value="balance">Balance sheet</option><option value="cash">Cash flow</option></select></label>
+<p class="note">Normalized supported line items, not a complete filing. Open the underlying filing for footnotes and accounting policies. Quarterly flows derived from cumulative reports are labeled.</p>
+<div id="fundamental-statements" class="table-wrap"></div>
+<details><summary>Supporting filings and financial observations</summary><ul id="fundamental-sources"></ul></details>
+<details id="fundamental-learn"><summary>Learn financial analysis</summary>
+<p>Revenue measures sales; profit measures what remains after expenses. Gross, operating, and net margins describe different expense layers. Compare the same accounting periods and business models.</p>
+<p>P/E compares market capitalization with trailing earnings. A high P/E may reflect expected growth, temporary earnings weakness, or optimism; it does not automatically establish overvaluation. A low P/E does not guarantee a bargain. Negative earnings make ordinary P/E undefined.</p>
+<p>Free cash flow here is operating cash flow less property, plant and equipment spending. Working capital timing can change it sharply, and it excludes acquisitions. It is not the same as net income or cash available for every purpose.</p>
+<p>ROE and ROA use average beginning/end balances. Debt can increase ROE without improving the business. Current ratios and industrial-company debt multiples can be unsuitable for banks and insurers.</p>
+<p>Annual means a complete fiscal year, which need not end in December. Quarterly means one standalone fiscal quarter; a nine-month cash flow total is not a quarter. TTM uses four contiguous quarters or a full reported year, never overlapping periods. EPS is not derived by subtracting cumulative reports.</p>
+<p>Growth needs comparable periods and a positive prior value. Share-count changes can reflect splits as well as dilution. Reporting dates are different from filing dates; historical cutoffs use filing availability and exclude later restatements.</p>
+<p>EV is a simplified operating-company convention here; preferred equity and noncontrolling interests are not included. Forward P/E, PEG, dividend yield and ROIC remain unavailable without sufficiently reliable inputs. No single metric establishes whether a stock is a good investment.</p>
+</details><p id="fundamental-limitations" class="note"></p>
+</section>
 <script>
 'use strict';
 const colors=['#78d9c0','#8db5ff','#edbc7c','#d6a4f5','#ff9eab'];
@@ -296,4 +327,44 @@ async function loadTechnical(){
 }
 el('technical-form').onsubmit=event=>{event.preventDefault();loadTechnical();};
 get('/tickers').then(result=>{for(const ticker of [...new Set([...result.tickers,'SPY','QQQ'])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el('technical-ticker').append(option);}loadTechnical();}).catch(error=>{el('technical-status').textContent=error.message;});
+
+let fundamentalData=null,fundamentalRequest=0;
+const financialLabel=key=>key.replaceAll('_',' ').replace(/\b\w/g,c=>c.toUpperCase());
+function renderStatements(){
+ el('fundamental-statements').replaceChildren();if(!fundamentalData)return;
+ const groups={income:['revenue','gross_profit','operating_income','net_income','eps_diluted','interest_expense'],balance:['cash','assets','equity','current_assets','current_liabilities','current_debt','long_term_debt','shares_outstanding'],cash:['operating_cash_flow','capex','depreciation_amortization','dividends_paid']};
+ const rows=(fundamentalData.statements||[]).filter(r=>groups[el('fundamental-statement').value].includes(r.concept));
+ if(!rows.length){el('fundamental-statements').textContent='No compatible statement observations for this selection.';return;}
+ const table=document.createElement('table'),head=document.createElement('tr');
+ for(const label of ['Concept','Period start','Period end','Value','Unit','Basis','Filed','Accession']){const th=document.createElement('th');th.textContent=label;head.append(th);}table.append(head);
+ for(const row of rows.sort((a,b)=>b.end.localeCompare(a.end)||a.concept.localeCompare(b.concept))){const tr=document.createElement('tr');for(const value of [financialLabel(row.concept),row.start||'Instant',row.end,number(row.value),row.unit,row.derived?'Derived '+row.period_kind:'Reported '+row.period_kind,row.filed,row.accession]){const td=document.createElement('td');td.textContent=value;tr.append(td);}table.append(tr);}el('fundamental-statements').append(table);
+}
+function renderFundamentals(data){
+ fundamentalData=data;
+ for(const id of ['fundamental-cards','fundamental-income','fundamental-fcf','fundamental-margin','fundamental-health','fundamental-metrics','fundamental-sources','fundamental-statements'])el(id).replaceChildren();
+ el('fundamental-identity').textContent=data.company?`${data.company.name} · ${data.synthetic?'SYNTHETIC EDUCATIONAL EXAMPLE — not actual company accounts':data.company.provider+' · CIK '+data.company.cik}.`:(data.reason||'Financial data unavailable.');
+ el('fundamental-status').textContent=`${data.ticker}: ${data.status}. Period ${data.period_start||'—'} to ${data.period_end||'—'}. Retrieved ${data.retrieved_at||'unavailable'}. ${data.market_snapshot?'Yahoo current quote time: '+new Date(data.market_snapshot.regularMarketTime*1000).toISOString():'No current valuation quote available.'}`;
+ el('fundamental-limitations').textContent=(data.limitations||[]).join(' ');
+ if(!data.company)return;
+ for(const key of ['market_cap','trailing_pe','free_cash_flow','net_margin','revenue_growth_yoy','net_debt']){const metric=data.metrics[key],card=document.createElement('div');card.className='metric';const label=document.createElement('small'),value=document.createElement('strong');label.textContent=financialLabel(key)+' · '+metric.unit;value.textContent=number(metric.value);card.append(label,value);el('fundamental-cards').append(card);}
+ const series=data.history||[],dates=series.map(r=>r.period_end);
+ for(const [target,keys] of [['fundamental-income',['revenue','net_income']],['fundamental-fcf',['free_cash_flow']],['fundamental-margin',['net_margin']],['fundamental-health',['cash','total_debt']]]){
+  if(!series.length){el(target).textContent='Insufficient financial history';continue;}
+  chart(target,keys.map((key,i)=>({name:financialLabel(key),color:colors[i],values:series.map(r=>r.metrics[key]?.value??null)})),dates);
+ }
+ for(const [key,metric] of Object.entries(data.metrics)){const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');summary.textContent=`${financialLabel(key)}: ${number(metric.value)} ${metric.unit} · ${metric.status}`;body.textContent=metric.definition+(metric.reason?' '+metric.reason:'')+(metric.observation_ids.length?' Supporting observations: '+metric.observation_ids.join(', '):'');details.append(summary,body);el('fundamental-metrics').append(details);}
+ for(const source of data.sources||[]){const li=document.createElement('li');li.textContent=`${source.concept}: ${number(source.value)} ${source.unit}; period ${source.start||'instant'} to ${source.end}; filed ${source.filed}; available ${source.available_at}; retrieved ${source.retrieved_at}; ${source.tag}; ID ${source.id}. `;
+  if(!source.synthetic&&/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//.test(source.source_url)){const a=document.createElement('a');a.href=source.source_url;a.textContent='SEC filing '+source.accession;a.target='_blank';a.rel='noopener noreferrer';li.append(a);}el('fundamental-sources').append(li);
+ }
+ renderStatements();
+}
+async function loadFundamentals(){
+ const request=++fundamentalRequest;el('fundamental-submit').disabled=true;el('fundamental-status').textContent='Reading reported financial observations…';
+ const params=new URLSearchParams({period:el('fundamental-period').value,limit:'8'});if(el('fundamental-cutoff').value)params.set('cutoff',el('fundamental-cutoff').value+'Z');
+ try{const data=await get('/fundamentals/'+encodeURIComponent(el('fundamental-ticker').value)+'?'+params);if(request===fundamentalRequest)renderFundamentals(data);}
+ catch(error){if(request===fundamentalRequest){renderFundamentals({ticker:el('fundamental-ticker').value,status:'unavailable',reason:error.message});el('fundamental-status').textContent=error.message;}}
+ finally{if(request===fundamentalRequest)el('fundamental-submit').disabled=false;}
+}
+el('fundamental-form').onsubmit=event=>{event.preventDefault();loadFundamentals();};el('fundamental-statement').onchange=renderStatements;
+Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{for(const ticker of [...(health.mode==='demo'?['DEMO']:[]),...tickers.tickers]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — fictional learning company':ticker;el('fundamental-ticker').append(option);}loadFundamentals();}).catch(error=>{el('fundamental-status').textContent=error.message;});
 </script></body></html>

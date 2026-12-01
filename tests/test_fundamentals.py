@@ -1,0 +1,150 @@
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+import copy
+import pytest
+from sqlalchemy import create_engine, select, text
+from backend.financial_data import normalize, select_versions, period_rows, filing_time, cik_for
+from backend.financial_demo import fixture
+from backend.fundamentals import calculate, report
+from backend.models import Base, FinancialObservation, FinancialRefresh, FinancialCompany
+from backend.financial_ingestion import persist, refresh_company
+from backend.migrations import upgrade
+
+UTC=timezone.utc
+NOW=datetime(2026,3,1,tzinfo=UTC)
+
+
+def sec_fixture():
+    entries=[]
+    for end,value in [('2024-12-31',100),('2025-03-31',220),('2025-06-30',360),('2025-09-30',520)]:
+        entries.append(dict(start='2024-10-01',end=end,val=value,accn='0000000001-25-000001',filed='2025-11-01',form='10-K',fy=2025,fp='FY'))
+    return {'cik':1,'entityName':'Synthetic SEC Test', 'facts':{'us-gaap':{
+        'RevenueFromContractWithCustomerExcludingAssessedTax':{'units':{'USD':entries}},
+        'NetCashProvidedByUsedInOperatingActivities':{'units':{'USD':entries}},
+        'PaymentsToAcquirePropertyPlantAndEquipment':{'units':{'USD':[dict(e,val=e['val']/10) for e in entries]}}}}}, {
+        'cik':'0000000001','name':'Synthetic SEC Test','sic':'3571','filings':{'recent':{
+            'accessionNumber':['0000000001-25-000001'],'filingDate':['2025-11-01'],
+            'acceptanceDateTime':['2025-11-01T14:00:00Z'],'reportDate':['2025-09-30'],'form':['10-K']}}}
+
+
+def test_mapping_normalization_fiscal_quarters_and_ttm():
+    facts,sub=sec_fixture()
+    company,filings,rows=normalize('TEST','0000000001',facts,sub,NOW)
+    assert company['cik']=='0000000001' and len(filings)==1
+    assert cik_for('test',{'0':{'ticker':'TEST','cik_str':1}})=='0000000001'
+    assert cik_for('BAD',{}) is None
+    q=period_rows(rows,NOW,'quarterly')
+    revenue=sorted([r for r in q if r['concept']=='revenue'],key=lambda r:r['end'])
+    assert [r['value'] for r in revenue]==[100,120,140,160]
+    assert revenue[1]['start']==date(2025,1,1)
+    assert revenue[-1]['derived']
+    ttm=[r for r in period_rows(rows,NOW,'ttm') if r['concept']=='revenue']
+    assert ttm[-1]['value']==520
+    assert '000000000125000001' in rows[0]['source_url']
+    assert all(r['available_at']==datetime(2025,11,1,14,tzinfo=UTC) for r in rows)
+
+
+def test_cutoff_and_conservative_acceptance():
+    assert filing_time(date(2025,1,2))==datetime(2025,1,3,5,tzinfo=UTC)
+    assert filing_time(date(2025,7,2),'2025-07-02T16:30:00')==datetime(2025,7,2,20,30,tzinfo=UTC)
+    facts,sub=sec_fixture();_,_,rows=normalize('TEST','0000000001',facts,sub,NOW)
+    assert select_versions(rows,datetime(2025,11,1,13,tzinfo=UTC))==[]
+    assert len(select_versions(rows,datetime(2025,11,1,14,tzinfo=UTC)))==12
+    sub['filings']['recent'].pop('acceptanceDateTime')
+    _,_,rows=normalize('TEST','0000000001',facts,sub,NOW)
+    assert select_versions(rows,datetime(2025,11,1,23,tzinfo=UTC))==[]
+
+
+def test_restatements_duplicates_units_and_conflicts():
+    facts,sub=sec_fixture();_,_,rows=normalize('TEST','0000000001',facts,sub,NOW)
+    old=rows[0];new={**old,'id':'new','value':Decimal(999),'accession':'0000000001-26-000001','available_at':datetime(2026,2,1,tzinfo=UTC)}
+    assert next(r for r in select_versions([old,new],datetime(2026,1,1,tzinfo=UTC)) if r['id']==old['id'])['value']==100
+    assert select_versions([old,new],NOW)[0]['value']==999
+    assert select_versions([new,{**new,'id':'conflict','value':Decimal(998)}],NOW)==[]
+    assert select_versions([{**old,'unit':'EUR'}],NOW)==[]
+    for concept in facts['facts']['us-gaap'].values():
+        concept['units']['USD']*=2
+    assert len(normalize('TEST','0000000001',facts,sub,NOW)[2])==len(rows)
+
+
+def test_incompatible_cumulative_and_eps_never_subtracted():
+    facts,sub=sec_fixture();_,_,rows=normalize('TEST','0000000001',facts,sub,NOW)
+    for row in rows:
+        if row['end']==date(2025,3,31):row['accession']='0000000001-25-000002'
+    quarters=period_rows(rows,NOW,'quarterly')
+    assert not any(r['end']==date(2025,3,31) for r in quarters)
+    eps=[{**r,'concept':'eps_diluted','tag':'EarningsPerShareDiluted','unit':'USD/shares'} for r in rows]
+    assert len(period_rows(eps,NOW,'quarterly'))==3  # direct Q1 for each original concept only
+
+
+def test_metric_formulas_negative_denominators_and_missing():
+    _,_,rows=fixture()
+    result=calculate(rows,period='annual',cutoff=NOW)
+    m=result['metrics']
+    assert m['net_margin']['value']==20
+    assert m['free_cash_flow']['value']==402_000_000
+    assert m['total_debt']['value']==200_000_000
+    assert m['current_ratio']['value']==2
+    assert m['roe']['value']==pytest.approx(402_000_000/1_350_000_000*100)
+    assert m['revenue_growth_yoy']['value']==pytest.approx((2_010_000_000/1_610_000_000-1)*100)
+    assert m['roic']['value'] is None and m['market_cap']['value'] is None
+    assert m['net_margin']['observation_ids']
+    broken=[{**r,'value':Decimal(-1)} if r['concept']=='equity' else r for r in rows]
+    assert calculate(broken,period='annual',cutoff=NOW)['metrics']['debt_to_equity']['value'] is None
+    assert calculate([],cutoff=NOW)['metrics']['revenue']['value'] is None
+
+
+def test_valuation_uses_ttm_and_current_dated_snapshot():
+    _,_,rows=fixture()
+    market={'currency':'USD','regularMarketPrice':100,'sharesOutstanding':10_000_000,'regularMarketTime':NOW.timestamp()}
+    result=calculate(rows,period='quarterly',cutoff=NOW,market=market)
+    assert result['metrics']['market_cap']['value']==1_000_000_000
+    assert result['metrics']['trailing_pe']['value']==pytest.approx(1_000_000_000/402_000_000)
+    assert result['metrics']['price_to_free_cash_flow']['value']==pytest.approx(1_000_000_000/402_000_000)
+    bad=[{**r,'value':Decimal(-100)} if r['concept']=='net_income' else r for r in rows]
+    assert calculate(bad,cutoff=NOW,market=market)['metrics']['trailing_pe']['value'] is None
+    assert calculate(rows,cutoff=NOW,market={**market,'currency':'EUR'})['metrics']['market_cap']['value'] is None
+    assert calculate(rows,cutoff=NOW,market=market,financial_industry=True)['metrics']['ev_ebitda']['status']=='not_applicable'
+
+
+def test_ttm_never_double_counts_or_bridges_missing_quarters():
+    _,_,rows=fixture();rows=[r for r in rows if r['period_kind']!='annual']
+    q=period_rows(rows,NOW,'ttm')
+    assert next(r for r in q if r['concept']=='revenue' and r['end']==date(2025,12,31))['value']==2_010_000_000
+    missing=[r for r in rows if not (r['concept']=='revenue' and r['end']==date(2025,6,30))]
+    assert not any(r['concept']=='revenue' and r['end']==date(2025,12,31) for r in period_rows(missing,NOW,'ttm'))
+
+
+def test_refresh_cache_failure_offline_and_persistence(monkeypatch):
+    engine=create_engine('sqlite://');Base.metadata.create_all(engine)
+    monkeypatch.setenv('DATA_MODE','live');monkeypatch.setenv('SEC_USER_AGENT','Market Observatory contact@example.test')
+    facts,sub=sec_fixture();calls=[]
+    def fetch(url,headers):
+        calls.append(url)
+        return {'0':{'ticker':'TEST','cik_str':1}} if 'company_tickers' in url else facts if 'companyfacts' in url else sub
+    assert refresh_company(engine,'TEST',now=NOW,fetch=fetch,sleep=lambda _:None)['status']=='ok'
+    assert len(calls)==3
+    engine.dispose() if False else None
+    assert refresh_company(engine,'TEST',now=NOW,fetch=fetch,sleep=lambda _:None)['cache_hit']
+    assert len(calls)==3
+    def fail(*args):raise RuntimeError('private error')
+    assert refresh_company(engine,'TEST',now=NOW+timedelta(days=2),fetch=fail,sleep=lambda _:None)['status']=='provider_error'
+    with engine.connect() as c:assert len(c.execute(select(FinancialObservation.id)).all())==12
+    monkeypatch.setenv('DATA_MODE','demo')
+    assert refresh_company(engine,'TEST',fetch=fail)['status']=='disabled_offline'
+    data=report(engine,'TEST',now=NOW+timedelta(days=2))
+    assert data['status']=='stale' and data['metrics']['revenue']['value']==520
+
+
+def test_versioned_migrations_fresh_baseline_and_drift():
+    from backend.migrations.v001_baseline import Base as Old
+    engine=create_engine('sqlite://')
+    assert upgrade(engine)==2
+    assert upgrade(engine)==2
+    baseline=create_engine('sqlite://');Old.metadata.create_all(baseline)
+    assert upgrade(baseline)==2
+    bad=create_engine('sqlite://');Old.metadata.create_all(bad)
+    with bad.begin() as c:c.execute(text('ALTER TABLE stock_prices ADD COLUMN unexpected TEXT'))
+    with pytest.raises(RuntimeError,match='Incompatible columns'):upgrade(bad)
+    from sqlalchemy import inspect
+    assert 'schema_revisions' not in inspect(bad).get_table_names()

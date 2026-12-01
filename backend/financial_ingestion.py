@@ -1,0 +1,181 @@
+"""Bounded, cached SEC ingestion, separate from minute-by-minute price refresh."""
+from datetime import datetime, timedelta, timezone
+import os
+import re
+import time
+import httpx
+from sqlalchemy import select
+from backend.models import (FinancialCompany, FinancialObservation, FinancialFiling, FinancialCache,
+                            FinancialRefresh, FinancialBudget)
+from backend.financial_data import digest, normalize, cik_for, utc
+from backend.news_cache import exclusive
+
+
+def setting(name, default, minimum, maximum):
+    try:
+        return max(minimum, min(maximum, int(os.getenv(name, str(default)))))
+    except ValueError:
+        return default
+
+
+def upsert(connection, table, rows, keys, update=True):
+    if not rows:
+        return
+    from sqlalchemy.dialects.postgresql import insert as pg_insert
+    from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+    insert = pg_insert if connection.dialect.name == 'postgresql' else sqlite_insert
+    for offset in range(0, len(rows), 200):
+        statement = insert(table).values(rows[offset:offset+200])
+        statement = (statement.on_conflict_do_update(index_elements=keys,
+            set_={c.name: getattr(statement.excluded, c.name) for c in table.c if c.name not in keys})
+            if update else statement.on_conflict_do_nothing(index_elements=keys))
+        connection.execute(statement)
+
+
+def transport(url, headers):
+    # Fixed SEC hosts only; no redirects or URLs from untrusted documents.
+    with httpx.stream('GET', url, headers=headers, timeout=10, follow_redirects=False) as response:
+        response.raise_for_status()
+        body = bytearray()
+        for chunk in response.iter_bytes():
+            body.extend(chunk)
+            if len(body) > 30_000_000:
+                raise ValueError('SEC response exceeds size limit')
+        import json
+        return json.loads(body)
+
+
+def cached_sec(connection, url, user_agent, now, fetch=transport, sleep=time.sleep):
+    key = digest(url)
+    cache = FinancialCache.__table__
+    row = connection.execute(select(cache).where(cache.c.key == key)).mappings().first()
+    if row and row['expires_at'] > now.timestamp():
+        return row['payload']
+    budget = FinancialBudget.__table__
+    daily_key = now.strftime('sec:%Y-%m-%d')
+    for attempt in range(3):
+        used = connection.execute(select(budget).where(budget.c.key == daily_key)).mappings().first()
+        pace = connection.execute(select(budget).where(budget.c.key == 'sec:pace')).mappings().first()
+        if used and used['requests'] >= setting('SEC_DAILY_REQUEST_LIMIT', 60, 1, 500):
+            raise RuntimeError('SEC daily request budget exhausted')
+        delay = max(0, (pace['last_request'] if pace else 0) + .55 - time.time())
+        sleep(delay)
+        stamp = time.time()
+        upsert(connection, budget, [dict(key=daily_key, requests=(used['requests'] if used else 0)+1, last_request=stamp),
+                                   dict(key='sec:pace', requests=0, last_request=stamp)], ['key'])
+        connection.commit()  # failed attempts also consume the persistent budget
+        try:
+            payload = fetch(url, {'User-Agent': user_agent, 'Accept-Encoding': 'gzip, deflate', 'Accept': 'application/json'})
+            if not isinstance(payload, dict):
+                raise ValueError('Invalid SEC payload')
+            ttl = setting('FUNDAMENTALS_TTL_HOURS', 24, 1, 168) * 3600
+            upsert(connection, cache, [dict(key=key, payload=payload, expires_at=now.timestamp()+ttl)], ['key'])
+            connection.commit()
+            return payload
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (403, 429):
+                # Stop all symbols for at least ten minutes, rather than retrying a ban.
+                upsert(connection, budget, [dict(key='sec:blocked', requests=0, last_request=time.time()+600)], ['key'])
+                connection.commit()
+                raise RuntimeError('SEC access limited; retry after cooldown') from None
+            if exc.response.status_code < 500 or attempt == 2:
+                raise RuntimeError('SEC request failed') from None
+        except (httpx.TimeoutException, httpx.NetworkError):
+            if attempt == 2:
+                raise RuntimeError('SEC provider unavailable') from None
+        sleep(2**attempt)
+    raise RuntimeError('SEC provider unavailable')
+
+
+def persist(connection, company, filings, observations):
+    """One caller-owned transaction, append-only source versions."""
+    if not observations:
+        raise ValueError('No supported financial observations; previous data preserved')
+    if len(observations) > 100_000:
+        raise ValueError('Too many financial observations')
+    upsert(connection, FinancialCompany.__table__, [company], ['ticker'])
+    upsert(connection, FinancialFiling.__table__, filings, ['id'], update=False)
+    upsert(connection, FinancialObservation.__table__, observations, ['id'], update=False)
+
+
+def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sleep):
+    """Agent-ready explicit refresh service. Read APIs never spend provider credits."""
+    now = now or datetime.now(timezone.utc)
+    if os.getenv('DATA_MODE', 'live') != 'live' or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
+        return {'status': 'disabled_offline'}
+    if ticker in ('SPY', 'QQQ'):
+        return {'status': 'not_applicable'}
+    if not re.fullmatch(r'[A-Z]{1,5}(?:-[A-Z])?', ticker):
+        return {'status': 'unsupported'}
+    user_agent = os.getenv('SEC_USER_AGENT', '')
+    if not re.search(r'\S+@\S+\.\S+', user_agent) or len(user_agent) < 12:
+        return {'status': 'configuration_required', 'message': 'Set SEC_USER_AGENT to your application name and real contact email'}
+    with exclusive(engine, 'fundamentals-provider') as connection:
+        if connection is None:
+            return {'status': 'busy'}
+        state = FinancialRefresh.__table__
+        previous = connection.execute(select(state).where(state.c.ticker == ticker)).mappings().first()
+        if previous and utc(previous['next_attempt']) > now:
+            return {'status': previous['status'], 'cache_hit': True}
+        block = connection.scalar(select(FinancialBudget.last_request).where(FinancialBudget.key == 'sec:blocked'))
+        if block and block > time.time():
+            return {'status': 'rate_limited'}
+        try:
+            mapping = cached_sec(connection, 'https://www.sec.gov/files/company_tickers.json', user_agent, now, fetch, sleep)
+            cik = cik_for(ticker, mapping)
+            if not cik:
+                raise ValueError('No SEC CIK mapping for supported equity')
+            facts = cached_sec(connection, f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json', user_agent, now, fetch, sleep)
+            submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', user_agent, now, fetch, sleep)
+            company, filings, observations = normalize(ticker, cik, facts, submissions, now)
+            persist(connection, company, filings, observations)
+            result = dict(ticker=ticker, last_success=now, last_attempt=now,
+                          next_attempt=now+timedelta(hours=setting('FUNDAMENTALS_TTL_HOURS', 24, 1, 168)), status='ok', error=None)
+            upsert(connection, state, [result], ['ticker'])
+            connection.commit()
+            return {'status': 'ok', 'observations': len(observations), 'filings': len(filings), 'cache_hit': False}
+        except (ValueError, RuntimeError, httpx.HTTPError) as exc:
+            connection.rollback()
+            # Never disclose transport URLs or arbitrary provider content in errors.
+            result = dict(ticker=ticker, last_success=previous['last_success'] if previous else None,
+                          last_attempt=now, next_attempt=now+timedelta(minutes=15),
+                          status='provider_error', error='Financial refresh unavailable; stored observations retained')
+            upsert(connection, state, [result], ['ticker'])
+            connection.commit()
+            return {'status': result['status'], 'message': result['error']}
+
+
+def refresh_market_snapshot(engine, ticker, *, now=None):
+    """Optional Yahoo current profile, never used at a historical cutoff."""
+    if os.getenv('DATA_MODE', 'live') != 'live' or os.getenv('DEPLOYMENT_MODE') == 'public_demo' or ticker in ('SPY', 'QQQ'):
+        return {'status': 'disabled'}
+    now = now or datetime.now(timezone.utc)
+    key = digest(['yahoo-current', ticker])
+    with exclusive(engine, 'fundamentals-yahoo') as connection:
+        if connection is None:
+            return {'status': 'busy'}
+        cache = FinancialCache.__table__
+        previous = connection.execute(select(cache).where(cache.c.key == key)).mappings().first()
+        if previous and previous['expires_at'] > now.timestamp():
+            return {'status': 'cached'}
+        budget = FinancialBudget.__table__
+        day = now.strftime('yahoo:%Y-%m-%d')
+        used = connection.scalar(select(budget.c.requests).where(budget.c.key == day)) or 0
+        if used >= 20:
+            return {'status': 'rate_limited'}
+        upsert(connection, budget, [dict(key=day, requests=used+1, last_request=time.time())], ['key'])
+        connection.commit()
+        try:
+            import yfinance as yf
+            info = yf.Ticker(ticker).get_info()
+            payload = {key: info.get(key) for key in ('shortName', 'sector', 'industry', 'currency', 'currentPrice',
+                'regularMarketPrice', 'regularMarketTime', 'sharesOutstanding', 'quoteType')}
+            payload.update(provider='yahoo', retrieved_at=now.isoformat(), historical=False)
+            if payload['quoteType'] != 'EQUITY':
+                return {'status': 'unsupported'}
+            upsert(connection, cache, [dict(key=key, payload=payload, expires_at=now.timestamp()+86400)], ['key'])
+            connection.commit()
+            return {'status': 'ok'}
+        except Exception:
+            connection.rollback()
+            return {'status': 'provider_error', 'message': 'Previous current snapshot preserved'}

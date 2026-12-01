@@ -8,7 +8,7 @@ import time
 import pandas as pd
 
 from backend.db import engine
-from backend.models import Base
+from backend.migrations import require_current
 from scripts.fetch_data import upsert_to_postgres, add_indicators
 from backend.refresh import fetch_and_store as fetch_live
 from backend.universe import seed
@@ -18,7 +18,7 @@ DEMO_PATH = Path(__file__).resolve().parent.parent / "data/processed/stocks_proc
 
 
 def ingest(mode: str) -> None:
-    Base.metadata.create_all(bind=engine)
+    require_current(engine)
     seed(engine)
     if mode == "demo":
         frame = pd.read_csv(DEMO_PATH)
@@ -29,6 +29,8 @@ def ingest(mode: str) -> None:
             benchmarks = pd.read_csv(benchmark_path)
             benchmarks['Date'] = pd.to_datetime(benchmarks['Date'])
             upsert_to_postgres(add_indicators(benchmarks))
+        from backend.financial_demo import seed as seed_financial_demo
+        seed_financial_demo(engine)
         logger.info("Loaded %d historical demo rows (latest %s)", len(frame), frame["Date"].max())
     else:
         fetch_live()
