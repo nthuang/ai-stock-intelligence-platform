@@ -1,4 +1,4 @@
-﻿"""Public response contracts; aliases retain dashboard-friendly column names."""
+"""Public response contracts; aliases retain dashboard-friendly column names."""
 from datetime import date, datetime
 from typing import Literal
 
@@ -63,6 +63,10 @@ class WatchlistRequest(BaseModel):
 
 class AskResponse(SummaryResponse):
     answer: str
+    answer_kind: str = 'research'
+    technical_context: dict = Field(default_factory=dict)
+    financial_context: dict = Field(default_factory=dict)
+    price_context: dict = Field(default_factory=dict)
 
 
 class StockNewsRequest(BaseModel):

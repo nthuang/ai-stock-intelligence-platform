@@ -79,8 +79,9 @@ async def database_error(request: Request, exc: SQLAlchemyError):
 
 def query_records(*, ticker: str | None = None, latest: bool = False,
                   signals: bool = False, limit: int = 50, offset: int = 0,
-                  start: date | None = None, end: date | None = None) -> list[dict]:
-    market_refresh.ensure()
+                  start: date | None = None, end: date | None = None, refresh: bool = True) -> list[dict]:
+    if refresh:
+        market_refresh.ensure()
     observations = StockObservation.__table__
     statement = select(prices, observations.c.observed_at).outerjoin(
         observations, (prices.c.date == observations.c.date) & (prices.c.ticker == observations.c.ticker))
@@ -275,7 +276,15 @@ def research_metadata(rows):
 def ask(request: AskRequest):
     if not request.question.strip():
         raise HTTPException(status_code=422, detail="question must not be blank")
-    rows = latest_records()
+    from backend.question_routing import answer
+    deterministic = answer(engine, request)
+    if deterministic is not None:
+        return deterministic
+    from backend.research import NEWS_QUESTION
+    rows = (latest_records() if NEWS_QUESTION.search(request.question) else
+            query_records(latest=True, limit=1000, refresh=False))
+    if not rows:
+        raise HTTPException(404, 'No stored stock data available')
     result = research(engine, [StockRecord.model_validate(row).model_dump(by_alias=True, mode="json") for row in rows], request.question)
     return {**with_quantitative(result, rows, request.question, request.benchmark, request.sessions, request.window), **research_metadata(rows)}
 

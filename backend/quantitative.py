@@ -108,7 +108,7 @@ def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None):
 def question_answer(question, data, companies):
     """Return deterministic answers for supported analytical intents; no provider calls."""
     q = question.lower()
-    if not re.search(r'benchmark|broader market|nasdaq|s&p|spy|qqq|outperform|underperform|beta|correlat|volatil|sharpe|drawdown|z.score|volume|cumulative|compare', q):
+    if not re.search(r'benchmark|broader market|nasdaq|s&p|spy|qqq|outperform|underperform|beta|correlat|volatil|sharpe|drawdown|z.score|volume|cumulative', q):
         return None
     selected = [row for row in data['stocks'] if
                 re.search(r'\b' + re.escape(row['ticker']) + r'\b', question, re.I if len(row['ticker']) > 2 else 0)
@@ -128,6 +128,8 @@ def question_answer(question, data, companies):
         eligible = [row for row in rows if row[field] is not None]
         if 'highest' in q or 'most' in q:
             rows = [max(eligible, key=lambda row: row[field])] if eligible else []
+        if 'lowest' in q or 'least' in q:
+            rows = [min(eligible, key=lambda row: row[field])] if eligible else []
         if not rows:
             return 'This statistic is unavailable: insufficient comparable history or zero variance.'
         label = {'annualized_volatility_pct': 'annualized volatility (%)', 'sharpe_zero_rf': 'Sharpe (zero risk-free rate)',

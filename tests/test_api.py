@@ -475,3 +475,86 @@ def test_startup_refuses_unmigrated_and_incompatible_schema(monkeypatch):
     with database.begin() as c:c.execute(text('ALTER TABLE financial_companies ADD COLUMN unexpected TEXT'))
     with pytest.raises(RuntimeError,match='Incompatible'):
         with TestClient(main.app):pass
+
+
+def test_ask_deterministic_financial_routes_never_refresh_providers(client, monkeypatch):
+    from backend import technical, fundamentals, quantitative, research
+    from backend.question_routing import intent
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unexpected Yahoo price refresh'))
+    monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Unexpected news/LLM research'))
+    monkeypatch.setattr(research,'get_news',lambda *a,**k:pytest.fail('Unexpected news provider'))
+    monkeypatch.setattr(technical,'report',lambda engine,ticker:{'ticker':ticker,'status':'ok',
+        'latest':{'date':'2026-01-02','session_status':'completed','observed_at':'2026-01-02T22:00:00Z',
+                  'rsi_14':64.25,'close':250.,'sma_200':240.},'availability':{'stale':True},'methodology':technical.METHOD})
+    for question,expected in [("What is Nvidia's RSI?",'64.250'),
+                              ('Is Tesla above its 200-day moving average?','is above'),
+                              ('What does MACD measure?','momentum'),
+                              ('Explain what a high P/E ratio means.','does not by itself establish overvaluation')]:
+        body=client.post('/ask',json={'question':question}).json()
+        assert expected in body['answer']
+        assert body['llm_source']=='rule' and body['news_status']=='not_requested'
+    compared=client.post('/ask',json={'question':"Compare Apple and Microsoft's closing prices."}).json()
+    assert '$104.00' in compared['answer'] and '$192.00' in compared['answer']
+    assert compared['answer_kind']=='price' and compared['sources']==[]
+    assert compared['price_context']['AAPL']['close']==104
+    missing=client.post('/ask',json={'question':"What is Apple's trailing P/E ratio?"}).json()
+    assert 'unavailable' in missing['answer'] and missing['answer_kind']=='fundamental'
+    assert intent('Why did Microsoft decline?') is None
+    assert intent('What news caused the stock movement?') is None
+
+
+def test_ask_fundamental_values_match_engine_and_keep_provenance(client,monkeypatch):
+    from backend.financial_demo import fixture
+    from backend.financial_ingestion import persist
+    from backend.fundamentals import report
+    from backend.financial_data import digest
+    from backend.models import FinancialCache
+    from datetime import timezone
+    now=datetime.now(timezone.utc)
+    # Explicitly synthetic facts under monitored names only in this isolated test.
+    for ticker in ('AAPL','MSFT'):
+        company,filings,rows=fixture();company['ticker']=ticker
+        for row in rows:row.update(ticker=ticker,id=digest([ticker,row['id']]))
+        with main.engine.begin() as c:
+            persist(c,company,filings,rows)
+            c.execute(FinancialCache.__table__.insert().values(key=digest(['yahoo-current',ticker]),
+                expires_at=now.timestamp()+3600,payload={'currency':'USD','regularMarketPrice':100,
+                'sharesOutstanding':10000000,'regularMarketTime':now.timestamp(),'provider':'yahoo-test'}))
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Provider refresh'))
+    monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Research should not run'))
+    for question,ticker,key in [("What is Microsoft's free cash flow?",'MSFT','free_cash_flow'),
+                               ("What is Apple's trailing P/E ratio?",'AAPL','trailing_pe')]:
+        body=client.post('/ask',json={'question':question}).json()
+        expected=report(main.engine,ticker,limit=1)
+        assert body['financial_context'][ticker]['calculation']['value']==expected['metrics'][key]['value']
+        assert body['financial_context'][ticker]['sources']
+        assert '2025-12-31' in body['answer'] and 'SYNTHETIC' in body['answer']
+    comparison=client.post('/ask',json={'question':"Compare Apple and Microsoft's revenue growth."}).json()
+    assert set(comparison['financial_context'])=={'AAPL','MSFT'}
+    assert all(c['metric']=='revenue_growth_yoy' for c in comparison['financial_context'].values())
+    assert 'fiscal periods may differ' in comparison['answer']
+    unsupported=client.post('/ask',json={'question':'Compare AAPL and GOOG revenue growth'}).json()
+    assert 'Unsupported ticker(s): GOOG' in unsupported['answer']
+
+
+def test_ask_lowest_beta_is_ranked_without_providers(client,monkeypatch):
+    from backend import quantitative
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unexpected refresh'))
+    monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Unexpected research'))
+    monkeypatch.setattr(quantitative,'report',lambda *a,**k:{'as_of':'2026-01-02','window':60,'sessions':21,
+        'benchmark':'SPY','stocks':[{'ticker':'AAPL','beta':1.2},{'ticker':'MSFT','beta':.7}]})
+    body=client.post('/ask',json={'question':'Which monitored stock has the lowest beta?'}).json()
+    assert 'MSFT beta: 0.700' in body['answer'] and 'AAPL beta:' not in body['answer']
+    assert body['answer_kind']=='quantitative'
+
+
+def test_ask_actual_technical_missing_and_price_comparison(client,monkeypatch):
+    from backend.technical import report
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unexpected refresh'))
+    monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Unexpected research'))
+    body=client.post('/ask',json={'question':"What is Apple's RSI?"}).json()
+    assert body['technical_context']['AAPL']['latest']['rsi_14']==report(main.engine,'AAPL')['latest']['rsi_14']
+    assert 'unavailable' in body['answer']
+    body=client.post('/ask',json={'question':"Compare Nvidia and Microsoft's closing prices."}).json()
+    assert 'NVDA latest stored close: unavailable' in body['answer']
+    assert 'MSFT latest stored close: $192.00' in body['answer']
