@@ -3,7 +3,7 @@
 Pure functions: no network, database, frontend, or AI dependencies.
 """
 from datetime import date, datetime, time, timedelta, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, Context
 from hashlib import sha256
 import json
 import re
@@ -107,7 +107,7 @@ def normalize(ticker, cik, facts, submissions, retrieved_at):
                             continue
                         end, filed = date.fromisoformat(entry['end']), date.fromisoformat(entry['filed'])
                         start = date.fromisoformat(entry['start']) if entry.get('start') else None
-                        value = Decimal(str(entry['val'])).normalize()
+                        value = Decimal(str(entry['val'])).normalize(Context(prec=40))
                         if not value.is_finite() or abs(value) >= Decimal('1e24') or value.as_tuple().exponent < -8 or end > filed:
                             continue
                         if kind == 'instant' and start is not None or kind != 'instant' and start is None:

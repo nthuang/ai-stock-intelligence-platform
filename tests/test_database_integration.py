@@ -201,9 +201,23 @@ def test_versioned_financial_migration_baseline_and_drift(postgres_news_engine):
     with engine.begin() as c:
         c.execute(StockPrice.__table__.insert().values(ticker='KEEP',date=pd.Timestamp('2026-01-02'),
             open=100,high=101,low=99,close=100,volume=100))
+    from backend.models import WatchlistEntry, NewsCache, ResearchCache, NewsUsage, AlertDelivery, PriceHistoryState
+    from backend.migrations.v001_baseline import Base as Old
+    with engine.begin() as c:
+        c.execute(WatchlistEntry.__table__.insert().values(ticker='KEEP',name='Preserved issuer',active=True))
+        c.execute(NewsCache.__table__.insert().values(key='news',payload={'proof':'retained'},expires_at=1234.0))
+        c.execute(ResearchCache.__table__.insert().values(key='research',payload={'proof':'retained'},expires_at=1234.0))
+        c.execute(NewsUsage.__table__.insert().values(period='day:2026-01-02',searches=4))
+        c.execute(AlertDelivery.__table__.insert().values(key='delivery',token='lease',status='sent',expires_at=1234.0))
+        c.execute(StockObservation.__table__.insert().values(ticker='KEEP',date=pd.Timestamp('2026-01-02'),observed_at=pd.Timestamp('2026-01-02T22:00:00Z')))
+        c.execute(PriceHistoryState.__table__.insert().values(ticker='KEEP',coverage_start=pd.Timestamp('2026-01-02'),backfilled_at=pd.Timestamp('2026-01-02T22:00:00Z')))
+        before={name:[dict(row) for row in c.execute(select(table)).mappings()] for name,table in Old.metadata.tables.items()}
     assert upgrade(engine)==2
     assert upgrade(engine)==2
     require_current(engine)
+    with engine.connect() as c:
+        after={name:[dict(row) for row in c.execute(select(table)).mappings()] for name,table in Old.metadata.tables.items()}
+    assert before==after
     with engine.connect() as c:
         assert c.scalar(select(StockPrice.ticker))=='KEEP'
         assert c.scalar(select(func.count()).select_from(FinancialObservation))==0

@@ -17,12 +17,16 @@ def main():
     tickers = [args.ticker.upper()] if args.ticker else list(monitored)
     if any(ticker not in monitored for ticker in tickers):
         parser.error('Only monitored equities are supported')
+    failed = False
     for ticker in tickers:
         result = refresh_company(engine, ticker)
         if args.with_yahoo:
             result['yahoo'] = refresh_market_snapshot(engine, ticker)
         print(json.dumps({'ticker': ticker, **result}))
+        failures = {'provider_error', 'configuration_required', 'rate_limited', 'busy'}
+        failed = failed or result['status'] in failures or result.get('yahoo', {}).get('status') in failures
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

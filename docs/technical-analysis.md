@@ -1,6 +1,6 @@
 # Technical analysis
 
-This implementation completes the technical-analysis increment (phases 1–2). Financial statements, SEC ingestion, fundamental metrics, technical/fundamental `/ask` routing, and daily-report enrichment are deferred. Existing news research, quantitative calculations, alert eligibility, and email automation are unchanged.
+This implementation completes the technical-analysis increment (phases 1–2). At the time of this increment, fundamentals were deferred. Financial storage, SEC ingestion, metrics, and a financial dashboard have since been implemented; see [fundamental analysis](fundamental-analysis.md). Technical/fundamental `/ask` routing and daily-report enrichment remain deferred. Existing news research, quantitative calculations, alert eligibility, and email automation are unchanged.
 
 ## Architecture and history
 
@@ -8,7 +8,7 @@ This implementation completes the technical-analysis increment (phases 1–2). F
 
 Live ingestion initially downloads `2y`. The additive `price_history_state` table records the successful backfill timestamp and coverage start atomically with price and observation upserts. Subsequent requests fetch from the latest stored date minus seven calendar days. After 30 days, a full two-year reconciliation occurs, including for short-history IPOs. A historical overlapping OHLC/volume revision or reported split triggers immediate full reconciliation. Provider failures do not advance state or overwrite valid prices. Equity batches remain atomic; benchmark failures remain independent. Existing lock and stale-observation protections still apply. Stored history supplies warm-up for legacy 7/30-session calculations, but context-only rows are not re-stamped or rewritten. The historical fixture is unchanged.
 
-Run `python -m backend.init_db` before starting an upgraded API against an existing database. `Base.metadata.create_all` performs an idempotent additive upgrade: it creates the new state table without altering old columns, deleting records, or replacing volumes. Normal `scripts.ingest` also creates missing tables. This increment needs no destructive schema migration; a versioned migration framework remains part of the future financial-observation schema work.
+Run `python -m backend.init_db` before starting an upgraded API against an existing database. The original technical increment used `Base.metadata.create_all` for an additive upgrade: it creates the new state table without altering old columns, deleting records, or replacing volumes. The current fundamental increment supersedes this process with verified versioned migrations before ingestion. This increment needs no destructive schema migration; the current versioned upgrade and backup procedure is documented in [fundamental analysis](fundamental-analysis.md).
 
 ## Price basis and corporate actions
 
@@ -74,7 +74,7 @@ docker compose -p portfolio-demo --env-file .env.example -f docker-compose.yml -
 
 Visit `http://localhost:18002/dashboard`. In Technical Analysis select AAPL, enable SMA20 and Bollinger Bands, change the dates, and inspect candles with mouse or keyboard. Check the RSI and MACD panels and expandable event/methodology sections. Select SPY/QQQ to inspect benchmarks. For insufficient history, SMA200 and the 252-session range should show unavailable, not an extrapolated value. The demo deliberately retains its original short historical fixture; it does not download two-year data. For live use visit the configured API port (default 8000); initial backfill may take longer than subsequent refreshes.
 
-Use the technical API for indicator questions in this increment. `/ask` technical intent routing and Learning/Research modes are not implemented yet; existing supported questions such as “Compare AAPL with SPY” still use the existing quantitative path. There are no newly implemented fundamental metrics.
+Use the technical API for indicator questions in this increment. `/ask` technical intent routing and Learning/Research modes are not implemented yet; existing supported questions such as “Compare AAPL with SPY” still use the existing quantitative path. Fundamental metrics are now available through the separate financial APIs and workspace described in [fundamental analysis](fundamental-analysis.md).
 
 Indicators describe price behavior, lag changes, and can disagree. Overbought/oversold readings are not forecasts. Crossovers may repeatedly reverse. ATR is a magnitude measure, ADX is directionless, OBV is start-dependent, and rolling ranges are not guaranteed support. This workspace does not produce a buy/sell score.
 

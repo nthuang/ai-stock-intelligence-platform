@@ -188,7 +188,8 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
     if len(rows)>100000:
         return {'ticker':ticker,'status':'unavailable','reason':'Observation query limit exceeded','metrics':{},'history':[],'statements':[]}
     if not company or not rows:
-        return {'ticker':ticker,'status':'unavailable','reason':'No supported financial observations available by cutoff; run the explicit financial refresh job',
+        return {'ticker':ticker,'status':'unsupported' if state and state['status']=='unsupported' else 'unavailable',
+                'reason':state['error'] if state and state['error'] else 'No supported financial observations available by cutoff; run the explicit financial refresh job',
                 'refresh':dict(state) if state else None,'metrics':{},'history':[],'statements':[]}
     observations = [dict(r) for r in rows]
     selected = period_rows(observations,boundary,period,currency)

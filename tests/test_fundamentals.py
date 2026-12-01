@@ -226,3 +226,27 @@ def test_realistic_separate_filings_do_not_invent_standalone_cash_flow():
     assert len(cf)==1 and cf[0]['end']==date(2024,12,31)
     annual=calculate(rows,period='annual',cutoff=NOW)
     assert annual['metrics']['free_cash_flow']['value']==107
+
+
+def test_normalization_preserves_supported_decimal_precision():
+    facts,sub=sec_fixture()
+    entry=facts['facts']['us-gaap']['RevenueFromContractWithCustomerExcludingAssessedTax']['units']['USD'][0]
+    entry['val']='12345678901234567890123.12345678'
+    rows=normalize('TEST','0000000001',facts,sub,NOW)[2]
+    assert next(r for r in rows if r['concept']=='revenue' and r['end']==date(2024,12,31))['value']==Decimal(entry['val'])
+    entry['val']='1.000000001'
+    rows=normalize('TEST','0000000001',facts,sub,NOW)[2]
+    assert not any(r['concept']=='revenue' and r['end']==date(2024,12,31) for r in rows)
+
+
+def test_refresh_cli_reports_failures_for_scheduler(monkeypatch,capsys):
+    from scripts import refresh_fundamentals as cli
+    monkeypatch.setattr(cli,'require_current',lambda _:None)
+    monkeypatch.setattr(cli,'names',lambda _:{'AAPL':'Apple'})
+    monkeypatch.setattr(cli,'refresh_company',lambda *a:{'status':'provider_error'})
+    import sys
+    monkeypatch.setattr(sys,'argv',['refresh_fundamentals'])
+    assert cli.main()==1
+    assert 'provider_error' in capsys.readouterr().out
+    monkeypatch.setattr(cli,'refresh_company',lambda *a:{'status':'ok','cache_hit':True})
+    assert cli.main()==0
