@@ -67,3 +67,11 @@ class AlertDelivery(Base):
     token = Column(String(64), nullable=False)
     status = Column(String(16), nullable=False)
     expires_at = Column(Float, nullable=False)
+
+
+class PriceHistoryState(Base):
+    """Additive table: bounded backfill state committed in the price transaction."""
+    __tablename__ = 'price_history_state'
+    ticker = Column(String, primary_key=True)
+    backfilled_at = Column(DateTime(timezone=True), nullable=False)
+    coverage_start = Column(DateTime, nullable=False)

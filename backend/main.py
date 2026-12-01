@@ -1,4 +1,4 @@
-﻿"""Read-only analytics API with bounded SQL queries and explicit contracts."""
+"""Read-only analytics API with bounded SQL queries and explicit contracts."""
 from datetime import date, datetime, timezone
 import logging
 import os
@@ -362,3 +362,22 @@ def benchmarks():
             rows.append({'ticker': ticker, 'name': name, 'status': 'ok' if record else 'unavailable',
                          'latest': StockRecord.model_validate(dict(record)).model_dump(by_alias=True, mode='json') if record else None})
     return {'benchmarks': rows}
+
+
+@app.get('/technical/{ticker}')
+def technical_analysis(ticker: str, start: date | None = None, end: date | None = None,
+                       cutoff: datetime | None = None):
+    from backend.technical import report
+    ticker = ticker.upper()
+    if ticker not in {*universe.names(engine), *universe.BENCHMARKS}:
+        raise HTTPException(status_code=404, detail='Ticker is not in the monitored universe')
+    if start and end and start > end:
+        raise HTTPException(status_code=422, detail='start must be on or before end')
+    if cutoff and (cutoff.tzinfo is None or cutoff > datetime.now(timezone.utc)):
+        raise HTTPException(status_code=422, detail='cutoff must be timezone-aware and not in the future')
+    # Read stored history even when a provider is down; freshness is explicit.
+    result = report(engine, ticker, start=start, end=end, cutoff=cutoff)
+    result['refresh'] = market_refresh.status()
+    result['quantitative_context'] = (quantitative.report(engine, as_of=result['latest']['date'])
+                                      if result['latest'] else {'status': 'unavailable'})
+    return result

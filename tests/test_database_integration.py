@@ -158,3 +158,35 @@ def test_postgres_concurrent_batches_keep_newest_observation(postgres_news_engin
     with postgres_news_engine.connect() as connection:
         assert connection.scalar(select(StockPrice.close)) == 105.0
         assert connection.scalar(select(StockObservation.observed_at)).hour == 15
+
+
+def test_history_upgrade_atomic_state_and_context_preservation(postgres_news_engine, monkeypatch):
+    from backend.models import PriceHistoryState
+    from datetime import datetime, timezone
+    engine = postgres_news_engine
+    # Simulate an existing volume before the additive table was introduced.
+    PriceHistoryState.__table__.drop(engine)
+    frame = pd.DataFrame({'Ticker':['TEST']*2,'Date':pd.to_datetime(['2026-01-02','2026-01-05']),
+                          'Open':[100.,101.],'High':[102.,103.],'Low':[99.,100.],
+                          'Close':[101.,102.],'Volume':[100.,110.],
+                          'Observed At':[datetime(2026,1,6,tzinfo=timezone.utc)]*2})
+    fetch_data.upsert_to_postgres(fetch_data.add_indicators(frame),target_engine=engine)
+    Base.metadata.create_all(engine)
+    Base.metadata.create_all(engine)
+    frame['Backfill At']=datetime(2026,1,6,tzinfo=timezone.utc)
+    frame['Coverage Start']=frame.Date.min()
+    fetch_data.upsert_to_postgres(fetch_data.add_indicators(frame),target_engine=engine)
+    old=frame.copy();old['Observed At']=datetime(2026,1,1,tzinfo=timezone.utc)
+    with pytest.raises(ValueError,match='Older ingestion batch'):
+        fetch_data.upsert_to_postgres(fetch_data.add_indicators(old),target_engine=engine)
+    frame=frame.drop(columns=['Backfill At','Coverage Start'])
+    frame['Context Only']=[True,False]
+    frame.loc[0,'Observed At']=None
+    frame.loc[0,'Close']=999.
+    frame.loc[1,'Observed At']=datetime(2026,1,7,tzinfo=timezone.utc)
+    fetch_data.upsert_to_postgres(fetch_data.add_indicators(frame),target_engine=engine)
+    with engine.connect() as c:
+        assert c.scalar(select(func.count()).select_from(StockPrice))==2
+        assert c.scalar(select(StockPrice.close).order_by(StockPrice.date))==101.
+        assert c.scalar(select(PriceHistoryState.coverage_start))==datetime(2026,1,2)
+        assert c.scalar(select(StockObservation.observed_at).order_by(StockObservation.date)).day==6

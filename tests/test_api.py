@@ -411,3 +411,19 @@ def test_stock_news_keeps_dated_links_when_commentary_fails(client, monkeypatch)
     assert result['sources'][0]['url'] == article['url']
     assert result['sources'][0]['news_date'] == result['sources'][0]['stock_date'] == result['date']
     assert result['explanations'] == []
+
+
+def test_technical_endpoint_and_dashboard(client):
+    response=client.get('/technical/AAPL?start=2026-01-02&end=2026-01-02')
+    assert response.status_code==200
+    data=response.json()
+    assert data['latest']['close']==104
+    assert data['latest']['sma_200'] is None
+    assert data['latest']['session_status']=='unknown'
+    assert client.get('/technical/UNKNOWN').status_code==404
+    assert client.get('/technical/AAPL?start=2026-02-01&end=2026-01-01').status_code==422
+    assert client.get('/technical/AAPL?cutoff=2026-01-02T12:00:00').status_code==422
+    assert client.get('/technical/AAPL?cutoff=2026-01-02T12:00:00Z').json()['latest'] is None
+    html=client.get('/dashboard').text
+    for element in ('technical-price','technical-volume','technical-rsi','technical-macd','technical-cutoff','technical-events'):
+        assert f'id="{element}"' in html

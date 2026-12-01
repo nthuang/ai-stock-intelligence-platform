@@ -43,6 +43,24 @@
  <p id="advanced-answer" aria-live="polite"></p><ul id="advanced-sources" class="source-cards"></ul>
 </section>
 </main>
+<section class="panel full" aria-labelledby="technical-heading">
+<h2 id="technical-heading">Technical Analysis</h2>
+<form id="technical-form" class="legend">
+<label>Ticker <select id="technical-ticker" aria-label="Technical ticker"></select></label>
+<label>From <input type="date" id="technical-start"></label>
+<label>Through <input type="date" id="technical-end"></label>
+<label>Cutoff (UTC) <input type="datetime-local" id="technical-cutoff"></label>
+<button type="submit">Analyze stored history</button></form>
+<div id="technical-overlays" class="legend" aria-label="Price overlays"></div>
+<p id="technical-status" role="status"></p>
+<p class="note">Hover or focus a candle for OHLC and volume. Date controls zoom the displayed range; indicator warm-up uses earlier history. Missing values are unavailable, never zero.</p>
+<div id="technical-price" class="chart"></div><div id="technical-volume" class="chart"></div>
+<h3>RSI · 14 sessions</h3><div id="technical-rsi" class="chart"></div>
+<h3>MACD · 12 / 26 / 9</h3><div id="technical-macd" class="chart"></div>
+<p id="technical-observations"></p><div id="technical-values" class="table-wrap"></div>
+<details><summary>Historical threshold and crossover events</summary><ul id="technical-events"></ul></details>
+<details><summary>Learn the indicators and their limitations</summary><div id="technical-help"></div></details>
+</section>
 <script>
 'use strict';
 const colors=['#78d9c0','#8db5ff','#edbc7c','#d6a4f5','#ff9eab'];
@@ -221,4 +239,61 @@ el('news-form').addEventListener('submit',async event=>{
 let loading=false;
 async function reload(){if(loading)return;loading=true;try{await load();}catch(error){el('error').textContent=error.message;el('status').textContent='Refresh unavailable - any displayed values are from the last successful load.';}finally{loading=false;}}
 reload();setInterval(reload,60000);
+
+let technicalData=null,technicalRequest=0;
+const technicalLessons={
+ 'SMA / EMA':'Moving averages describe trend. SMA is the mean of n closes; EMA weights recent closes using alpha 2/(n+1), seeded with n closes. Distance is 100 × (close/average − 1). Above an average describes position, not future gains. Crossovers lag and can whipsaw.',
+ 'RSI':'RSI measures relative momentum: 100 × average gain/(average gain + average loss). Gains and losses use 14-session Wilder smoothing, seeded with 14 changes. Above 70 and below 30 are common overbought/oversold conventions; trends can remain extreme. Completely flat prices give an undefined value here.',
+ 'MACD':'MACD = EMA12 − EMA26. Signal = EMA9 of MACD; histogram = MACD − signal. A crossover describes a momentum change, not a reliable entry or exit. Values are in price units and cannot be compared directly across differently priced stocks.',
+ 'Bollinger Bands':'The 20-session SMA plus/minus two population standard deviations describes recent dispersion. A band touch does not guarantee reversal; the bands are not a statistical forecast interval.',
+ 'ATR / ADX':'True range is the maximum of high−low, |high−previous close|, |low−previous close|. ATR smooths 14 ranges using Wilder alpha 1/14. ADX smooths directional imbalance over 14 sessions; it measures trend strength, not direction. Undefined directional ratios remain unavailable.',
+ 'OBV':'On-balance volume starts at zero and adds/subtracts volume on rising/falling closes. It restarts after missing data. Its absolute level depends on the history start; it does not measure actual capital flows.',
+ 'Ranges and levels':'52-week high/low use 252 complete exchange sessions. Support/resistance are the lowest low/highest high of the preceding 20 sessions, excluding today. These are historical reference levels, not guaranteed barriers.',
+ 'Data and interpretation':'All OHLC use Yahoo auto_adjust=False, normally split-adjusted but excluding dividend adjustments. Current provider revisions can appear in historical replay. Missing exchange sessions reset calculations. Unknown/provisional session readings are not confirmed closing observations. Use indicators with business fundamentals and risk context; there is no composite trading score.'
+};
+for(const [title,copy] of Object.entries(technicalLessons)){const p=document.createElement('p');p.textContent=title+': '+copy;el('technical-help').append(p);}
+for(const key of ['sma_20','sma_50','sma_100','sma_200','ema_12','ema_26','ema_50','ema_200','bb_upper','bb_lower','support_20','resistance_20']){
+ const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=['sma_50','sma_200'].includes(key);input.onchange=renderTechnical;label.append(input,document.createTextNode(key));el('technical-overlays').append(label);
+}
+function technicalSvg(target,rows,keys,kind){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),w=1000,h=280,pad=50;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label',kind+' history');
+ function add(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.append(n);return n;}
+ const values=rows.flatMap(r=>keys.map(k=>r[k])).filter(Number.isFinite);if(!values.length){el(target).textContent='Insufficient history';return;}
+ let lo=Math.min(...values),hi=Math.max(...values);if(kind!=='Candlesticks'){lo=Math.min(0,lo);hi=Math.max(0,hi);}if(lo===hi){lo-=1;hi+=1;}
+ const x=i=>pad+(i+.5)/rows.length*(w-2*pad),y=v=>h-pad-(v-lo)/(hi-lo)*(h-2*pad),bar=Math.max(1,(w-2*pad)/rows.length*.65);
+ for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;add('line',{x1:pad,x2:w-pad,y1:y(v),y2:y(v),stroke:'#2b3b4c'});add('text',{x:0,y:y(v)},number(v));}
+ rows.forEach((r,i)=>{
+  const color=r.close>=r.open?'#78d9c0':'#ffa5a5';let n;
+  if(kind==='Candlesticks'&&r.valid){add('line',{x1:x(i),x2:x(i),y1:y(r.high),y2:y(r.low),stroke:color});n=add('rect',{x:x(i)-bar/2,y:y(Math.max(r.open,r.close)),width:bar,height:Math.max(1,Math.abs(y(r.open)-y(r.close))),fill:color});}
+  else if(kind!=='Candlesticks'&&r[keys[0]]!=null){const v=r[keys[0]];n=add('rect',{x:x(i)-bar/2,y:Math.min(y(0),y(v)),width:bar,height:Math.max(1,Math.abs(y(0)-y(v))),fill:v<0?'#ffa5a5':color});}
+  if(n){const label=`${r.date}: Open ${number(r.open)}, high ${number(r.high)}, low ${number(r.low)}, close ${number(r.close)}, volume ${number(r.volume)}; ${r.session_status}; ${keys[0]} ${number(r[keys[0]])}`;n.setAttribute('tabindex','0');n.setAttribute('aria-label',label);const title=document.createElementNS(ns,'title');title.textContent=label;n.append(title);}
+ });
+ const lines=kind==='Candlesticks'?keys.filter(k=>!['open','high','low','close'].includes(k)):keys.slice(1);
+ lines.forEach((key,j)=>{let d='',active=false;rows.forEach((r,i)=>{if(r[key]==null){active=false;return;}d+=`${active?'L':'M'}${x(i)},${y(r[key])} `;active=true;});add('path',{d,fill:'none',stroke:colors[j%colors.length],'stroke-width':1.7});});
+ if(kind==='Candlesticks')for(const event of technicalData.events){const i=rows.findIndex(r=>r.date===event.date);if(i<0)continue;const mark=add('text',{x:x(i),y:25,'text-anchor':'middle'},event.direction==='above'?'↑':'↓');const title=document.createElementNS(ns,'title');title.textContent=event.indicator+' crossed '+event.direction+' · '+event.session_status;mark.append(title);}
+ add('text',{x:pad,y:h-8},rows[0].date);add('text',{x:w-pad,y:h-8,'text-anchor':'end'},rows.at(-1).date);el(target).replaceChildren(svg);
+}
+function renderTechnical(){
+ if(!technicalData)return;const rows=technicalData.series,latest=technicalData.latest;
+ for(const target of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events'])el(target).replaceChildren();
+ el('technical-observations').textContent=(technicalData.observations||[]).join(' ');
+ if(!rows.length)return;
+ const overlays=[...el('technical-overlays').querySelectorAll('input:checked')].map(i=>i.value);
+ technicalSvg('technical-price',rows,['open','high','low','close',...overlays],'Candlesticks');
+ technicalSvg('technical-volume',rows,['volume'],'Volume');
+ chart('technical-rsi',[{name:'RSI',color:colors[0],values:rows.map(r=>r.rsi_14)},{name:'30',color:colors[2],values:rows.map(()=>30)},{name:'70',color:colors[2],values:rows.map(()=>70)}],rows.map(r=>r.date));
+ technicalSvg('technical-macd',rows,['macd_histogram','macd','macd_signal'],'MACD histogram, MACD and signal');
+ const table=document.createElement('table');for(const key of ['rsi_14','atr_14','adx_14','plus_di_14','minus_di_14','obv','high_52w','low_52w','support_20','resistance_20','distance_sma_20_pct','distance_sma_50_pct','distance_sma_100_pct','distance_sma_200_pct']){const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.textContent=key;td.textContent=number(latest[key]);tr.append(th,td);table.append(tr);}el('technical-values').append(table);
+ for(const event of technicalData.events){const li=document.createElement('li');li.textContent=`${event.date}: ${event.indicator} crossed ${event.direction} (${event.session_status})`;el('technical-events').append(li);}
+}
+async function loadTechnical(){
+ const request=++technicalRequest;el('technical-status').textContent='Calculating stored technical history…';
+ const params=new URLSearchParams();for(const key of ['start','end'])if(el('technical-'+key).value)params.set(key,el('technical-'+key).value);
+ if(el('technical-cutoff').value)params.set('cutoff',el('technical-cutoff').value+'Z');
+ try{const result=await get('/technical/'+encodeURIComponent(el('technical-ticker').value)+'?'+params);if(request!==technicalRequest)return;technicalData=result;renderTechnical();el('technical-status').textContent=`${result.ticker}: ${result.status}. Latest ${result.latest?.date||'unavailable'} (${result.latest?.session_status||'unknown'}). ${result.availability?.stale?'Historical / stale.':''} Mode: ${result.availability?.mode||'unknown'}. Observed: ${result.latest?.observed_at||'unavailable'}. ${result.availability?.missing_or_invalid_sessions??0} missing/invalid sessions. Historical replay uses current stored revisions.`;}
+ catch(error){if(request===technicalRequest){technicalData=null;el('technical-observations').textContent='';for(const id of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events'])el(id).replaceChildren();el('technical-status').textContent=error.message;}}
+}
+el('technical-form').onsubmit=event=>{event.preventDefault();loadTechnical();};
+get('/tickers').then(result=>{for(const ticker of [...new Set([...result.tickers,'SPY','QQQ'])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el('technical-ticker').append(option);}loadTechnical();}).catch(error=>{el('technical-status').textContent=error.message;});
 </script></body></html>

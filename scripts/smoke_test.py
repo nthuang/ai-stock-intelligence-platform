@@ -1,4 +1,4 @@
-﻿"""Verify a running demo over HTTP, without calling a paid summary provider."""
+"""Verify a running demo over HTTP, without calling a paid summary provider."""
 import argparse
 import json
 from urllib.request import Request, urlopen
@@ -25,6 +25,13 @@ def check(base_url: str) -> None:
     assert len(analytics['stocks']) == 5
     assert all(row['beta'] is not None for row in analytics['stocks'])
     assert all(row['Ticker'] not in {'SPY', 'QQQ'} for row in get('/signals/latest'))
+    technical = get('/technical/AAPL')
+    assert technical['status'] == 'ok'
+    assert technical['latest']['rsi_14'] is not None
+    assert technical['latest']['sma_200'] is None  # unchanged short demo fixture
+    assert technical['latest']['session_status'] == 'unknown'
+    assert technical['methodology']['formulas']['macd']
+    assert len(technical['series']) >= 100
     assert len(get('/latest')) == 5
     rows = get('/stocks?ticker=AAPL&limit=2')
     assert len(rows) == 2 and all(row['Ticker'] == 'AAPL' for row in rows)

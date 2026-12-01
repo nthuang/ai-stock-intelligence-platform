@@ -1,4 +1,4 @@
-﻿# Market Observatory
+# Market Observatory
 
 A stock research platform that connects numerical analysis with dated news evidence. Built with Python, FastAPI, PostgreSQL, and a browser dashboard. It monitors AAPL, AMZN, MSFT, NVDA, and TSLA; it does not predict prices or claim a profitable trading strategy.
 
@@ -222,3 +222,12 @@ Files changed:
 - Build/documentation: [Dockerfile](Dockerfile), [requirements](requirements.txt), and this README.
 
 Recommended next phase: prove recovery with a disposable backup/restore drill, add bounded cache retention and a transitive dependency lock, then finish the interview walkthrough and editable BI deliverables. Keep actual email delivery as a separately approved manual verification. Suggested commit message: `fix: harden ingestion ordering, research caching, and operational readiness`.
+
+
+## Technical Analysis workspace
+
+The technical-analysis increment adds `/technical/{ticker}` and a dashboard workspace with candlesticks, volume, selectable SMA/EMA and Bollinger overlays, RSI, MACD, ATR/ADX, OBV, 252-session ranges, historical support/resistance estimates, and crossover events. Live ingestion uses a two-year initial backfill, bounded incremental updates, and periodic/split-triggered reconciliation. Existing return definitions and backtest fixtures are preserved.
+
+See [technical architecture, formulas, cutoff limitations, upgrade commands, and dashboard checks](docs/technical-analysis.md). Run `python -m backend.init_db` before upgrading an existing API database to create the additive history-state table. No new credentials are required. The offline demo retains its short fixture and explicitly shows unavailable long-term indicators. Fundamental ingestion, SEC filings, fundamental metrics, technical AI routing, and daily-report enrichment remain future work.
+
+Technical increment verification (November 30, 2026): **192 tests passed, zero skipped**, including isolated PostgreSQL integration tests; two upstream test-client warnings remain. Backtest reproduction was byte-identical. Compose configuration, offline HTTP smoke checks, Chromium dashboard interactions/mobile layout, Python compilation, and dependency checks passed. Runtime checks used a temporary local API/database; no container deployment or live-provider fetch was performed. See the technical document for commands, scope, and limitations; earlier verification entries above describe prior development passes.

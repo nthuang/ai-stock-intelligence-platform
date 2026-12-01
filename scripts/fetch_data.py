@@ -1,17 +1,18 @@
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import os
 
 import pandas as pd
+import numpy as np
 import yfinance as yf
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert
-from backend.models import StockPrice, StockObservation
+from backend.models import StockPrice, StockObservation, PriceHistoryState
 
 
 TICKERS = ["AAPL", "MSFT", "NVDA", "TSLA", "AMZN"]
-PERIOD = "6mo"
+PERIOD = "2y"
 INTERVAL = "1d"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,13 +34,44 @@ def ensure_directories() -> None:
 
 def fetch_ticker_data(ticker: str, period: str = PERIOD, interval: str = INTERVAL) -> pd.DataFrame:
     fetch_started = datetime.now(timezone.utc)
-    df = yf.download(ticker, period=period, interval=interval, auto_adjust=False,
-                     progress=False, threads=False, timeout=10)
+    stored, state = pd.DataFrame(), None
+    if engine is not None and period == PERIOD and interval == INTERVAL:
+        with engine.connect() as connection:
+            state = connection.execute(select(PriceHistoryState.__table__).where(
+                PriceHistoryState.ticker == ticker)).mappings().first()
+            if state:
+                prices, observations = StockPrice.__table__, StockObservation.__table__
+                stored = pd.DataFrame(connection.execute(select(prices, observations.c.observed_at).outerjoin(
+                    observations, (prices.c.date == observations.c.date) & (prices.c.ticker == observations.c.ticker))
+                    .where(prices.c.ticker == ticker, prices.c.date >= state['coverage_start'])
+                    .order_by(prices.c.date)).mappings().all())
+    backfilled = pd.Timestamp(state['backfilled_at']) if state else None
+    if backfilled is not None:
+        backfilled = backfilled.tz_localize('UTC') if backfilled.tzinfo is None else backfilled.tz_convert('UTC')
+    full = not state or stored.empty or fetch_started - backfilled >= timedelta(days=30)
+    def download(full_history):
+        window = {'period': period} if full_history else {'start': (pd.Timestamp(stored.date.max()) - timedelta(days=7)).date().isoformat()}
+        result = yf.download(ticker, **window, interval=interval, auto_adjust=False,
+                             actions=True, progress=False, threads=False, timeout=10)
+        if isinstance(result.columns, pd.MultiIndex):
+            result.columns = result.columns.get_level_values(0)
+        return result.reset_index()
+    df = download(full)
+    if not full and not df.empty:
+        overlap = stored.merge(df, left_on='date', right_on='Date')
+        # A changed historical OHLC/volume basis (including splits) requires
+        # a coherent replacement window; never join pre/post split histories.
+        prior = overlap[overlap.date < stored.date.max()]
+        revised = any(not np.allclose(prior[old], prior[new], rtol=1e-7, atol=1e-7, equal_nan=True)
+                      for old, new in [('open', 'Open'), ('high', 'High'), ('low', 'Low'), ('close', 'Close'), ('volume', 'Volume')])
+        split = ('Stock Splits' in df and (df['Stock Splits'].fillna(0).ne(0) &
+                 (pd.to_datetime(df['Date']).dt.date > backfilled.date())).any())
+        if revised or split:
+            df, full = download(True), True
 
     if df.empty:
         raise ValueError(f"No data returned for ticker: {ticker}")
 
-    df = df.reset_index()
 
     if isinstance(df.columns, pd.MultiIndex):
         df.columns = [col[0] if isinstance(col, tuple) else col for col in df.columns]
@@ -51,8 +83,28 @@ def fetch_ticker_data(ticker: str, period: str = PERIOD, interval: str = INTERVA
 
     df = df[required_cols].copy()
     df["Ticker"] = ticker
+    numeric = df[['Open', 'High', 'Low', 'Close', 'Volume']]
+    if (not np.isfinite(numeric.to_numpy(dtype=float)).all() or
+        (numeric[['Open', 'High', 'Low', 'Close']] <= 0).any().any() or
+        (numeric.Volume < 0).any() or (numeric.High < numeric[['Open', 'Close', 'Low']].max(axis=1)).any() or
+        (numeric.Low > numeric[['Open', 'Close']].min(axis=1)).any()):
+        raise ValueError(f'Invalid OHLCV returned for {ticker}')
     df = df.dropna(subset=["Date", "Open", "High", "Low", "Close", "Volume"])
     df['Observed At'] = fetch_started
+    if full:
+        df['Backfill At'] = fetch_started
+        df['Coverage Start'] = df.Date.min()
+    elif not stored.empty:
+        previous = stored.rename(columns={'date': 'Date', 'ticker': 'Ticker', 'open': 'Open', 'high': 'High',
+            'low': 'Low', 'close': 'Close', 'volume': 'Volume', 'observed_at': 'Observed At'})
+        previous = previous[previous.Date < df.Date.min()]
+        previous = previous[df.columns].copy()
+        previous['Context Only'] = True
+        df['Context Only'] = False
+        previous['Observed At'] = pd.to_datetime(previous['Observed At'], utc=True)
+        df['Observed At'] = pd.to_datetime(df['Observed At'], utc=True)
+        if not previous.empty:
+            df = pd.concat([previous, df], ignore_index=True)
     return df
 
 
@@ -140,6 +192,8 @@ def upsert_to_postgres(df: pd.DataFrame, *, target_engine=None) -> None:
     if database is None:
         raise RuntimeError("DATABASE_URL is not set in .env")
 
+    if 'Context Only' in df:
+        df = df.loc[~df['Context Only'].fillna(False).astype(bool)].copy()
     db_df = prepare_db_dataframe(df)
 
     # Serialize writers and reject delayed batches before changing either table.
@@ -158,6 +212,12 @@ def upsert_to_postgres(df: pd.DataFrame, *, target_engine=None) -> None:
             if any(pd.Timestamp(row['observed_at']) > incoming[(row['date'], row['ticker'])]
                    for row in existing):
                 raise ValueError('Older ingestion batch cannot overwrite newer observations')
+        if 'Backfill At' in df:
+            for ticker, group in df.dropna(subset=['Backfill At']).groupby('Ticker'):
+                statement = insert(PriceHistoryState.__table__).values(ticker=ticker,
+                    backfilled_at=group['Backfill At'].max(), coverage_start=group['Coverage Start'].min())
+                connection.execute(statement.on_conflict_do_update(index_elements=['ticker'], set_={
+                    'backfilled_at': statement.excluded.backfilled_at, 'coverage_start': statement.excluded.coverage_start}))
         for offset in range(0, len(records), 1000):
             statement = insert(StockPrice.__table__).values(records[offset:offset + 1000])
             statement = statement.on_conflict_do_update(
