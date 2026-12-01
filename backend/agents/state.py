@@ -58,6 +58,8 @@ class Limits(Contract):
     tool_calls: int = Field(default=12, ge=0, le=12)
     calls_per_domain: int = Field(default=3, ge=0, le=3)
     llm_calls: int = Field(default=0, ge=0, le=6)
+    news_calls: int = Field(default=8, ge=0, le=8)
+    agent_seconds: float = Field(default=25, gt=0, le=60)
     seconds: float = Field(default=30, gt=0, le=120)
 
 
@@ -65,6 +67,8 @@ class Usage(Contract):
     steps: int = 0
     tool_calls: int = 0
     llm_calls: int = 0
+    news_calls: int = 0
+    tokens: int = 0
     per_domain: dict[Domain, int] = Field(default_factory=dict)
 
 
@@ -98,3 +102,45 @@ class ResearchState(Contract):
     direct_answer: dict[str, JsonValue] | None = None
     warnings: list[str] = Field(default_factory=list)
     elapsed_ms: float = 0
+    evidence: list['Evidence'] = Field(default_factory=list)
+    analysts: list['AnalystResult'] = Field(default_factory=list)
+    report: dict[str, JsonValue] = Field(default_factory=dict)
+    cache_hit: bool = False
+    generation_mode: str = 'deterministic_fallback'
+
+
+class Evidence(Contract):
+    id: str
+    domain: Domain
+    company: str
+    metric: str
+    value: float | str | None
+    unit: str
+    period: str
+    kind: Literal['calculated', 'reported_financial', 'reported_news'] = 'calculated'
+    available: bool
+    reason: str = ''
+    provenance: dict[str, JsonValue] = Field(default_factory=dict)
+    definition: str = ''
+
+
+class Finding(Contract):
+    id: str
+    domain: Domain
+    company: str
+    evidence_ids: list[str]
+    interpretation: str
+    text: str
+    origin: Literal['groq', 'deterministic_fallback']
+    category: Literal['fact', 'interpretation', 'hypothesis'] = 'interpretation'
+
+
+class AnalystResult(Contract):
+    domain: Domain
+    status: Literal['completed', 'fallback', 'partial', 'unavailable']
+    findings: list[Finding] = Field(default_factory=list)
+    rejected: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+
+
+ResearchState.model_rebuild()

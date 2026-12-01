@@ -289,6 +289,15 @@ def ask(request: AskRequest):
     return {**with_quantitative(result, rows, request.question, request.benchmark, request.sessions, request.window), **research_metadata(rows)}
 
 
+from backend.agents.state import ResearchRequest, ResearchState
+
+
+@app.post('/research/analyze', response_model=ResearchState)
+def analyze_research(request: ResearchRequest):
+    from backend.agents.graph import run
+    return run(engine,request)
+
+
 @app.post("/stock-news", response_model=StockNewsResponse)
 def stock_news(request: StockNewsRequest):
     """Always research news for exactly the company and session displayed."""

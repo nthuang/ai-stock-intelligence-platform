@@ -19,6 +19,12 @@ logger = logging.getLogger(__name__)
 MARKET_TIMEZONE = ZoneInfo('America/New_York')
 COMPANIES = {"AAPL": "Apple", "AMZN": "Amazon", "MSFT": "Microsoft",
              "NVDA": "Nvidia", "TSLA": "Tesla"}
+provider_guard = ContextVar('news_provider_guard', default=None)
+
+def reserve_provider(name, timeout):
+    guard = provider_guard.get()
+    return min(timeout, guard(name)) if guard else timeout
+
 company_context = ContextVar('research_companies', default=COMPANIES)
 
 
@@ -133,8 +139,9 @@ def article_relevance(ticker, title, content):
 
 def rss_candidates(ticker):
     """One bounded public feed request, never a request to an article URL."""
+    timeout = reserve_provider('yahoo_rss', 8)
     try:
-        with httpx.Client(timeout=8, follow_redirects=False) as client:
+        with httpx.Client(timeout=timeout, follow_redirects=False) as client:
             with client.stream('GET', 'https://feeds.finance.yahoo.com/rss/2.0/headline',
                                params={'s': ticker, 'region': 'US', 'lang': 'en-US'},
                                headers={'User-Agent': 'Mozilla/5.0',
@@ -179,6 +186,7 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
     query = f"{company_name(ticker)} {ticker} stock news"
     if intent != 'market catalysts':
         query += ' ' + intent
+    timeout = reserve_provider('tavily', setting('NEWS_TIMEOUT_SECONDS', 15, 1, 30))
     try:
         response = TavilyClient(api_key=os.environ["TAVILY_API_KEY"]).search(
             query=query,
@@ -186,7 +194,7 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
             end_date=(start_date + timedelta(days=1)).isoformat(), max_results=candidate_limit(max_results),
             include_answer=False, include_raw_content=False, auto_parameters=False,
             include_published_date=True, filter_by_published_date=True,
-            timeout=setting("NEWS_TIMEOUT_SECONDS", 15, 1, 30),
+            timeout=timeout,
         )
         if not isinstance(response, dict) or not isinstance(response.get("results"), list):
             return {"status": "malformed_response", "articles": []}

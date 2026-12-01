@@ -61,6 +61,16 @@ def check(base_url: str) -> None:
         summary = get('/ai-summary/latest')
         assert summary['llm_source'] != 'groq' and summary['sources'] == []
         assert len(summary['performance']) == 5
+    if health['mode'] == 'demo':
+        request = Request(base_url.rstrip('/') + '/research/analyze',
+            data=json.dumps({'question':'Analyze DEMO profitability and technical momentum',
+                             'companies':['DEMO'],'period':'annual'}).encode(),
+            headers={'Content-Type':'application/json'})
+        with urlopen(request, timeout=30) as response:
+            research=json.load(response)
+        assert research['generation_mode']=='deterministic_fallback'
+        assert research['usage']['llm_calls']==research['usage']['news_calls']==0
+        assert research['status']=='partial' and research['report']['sections']['fundamental']
     print('Demo smoke checks passed: ingestion, pagination, nulls, schemas, dashboard, research, system status')
 
 

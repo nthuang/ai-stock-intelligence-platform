@@ -72,6 +72,8 @@ jobs:
           NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_technical_dashboard.cjs
           sleep 65
           NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_fundamental_dashboard.cjs
+          sleep 65
+          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_research_dashboard.cjs
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down

@@ -40,7 +40,7 @@
  <details><summary>Rolling return correlations</summary><div id="correlations" class="table-wrap"></div></details>
  <p id="quant-methodology" class="note"></p>
  <form id="advanced-form" class="news-controls"><label style="flex:1">Research question<input id="advanced-question" maxlength="1000" required placeholder="Which stock has the highest beta relative to SPY?"></label><button id="advanced-submit" type="submit">Ask research question</button></form>
- <p id="advanced-answer" aria-live="polite"></p><ul id="advanced-sources" class="source-cards"></ul>
+ <p id="advanced-answer" aria-live="polite"></p><details><summary>Stored financial context</summary><pre id="advanced-context" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><ul id="advanced-sources" class="source-cards"></ul>
 </section>
 </main>
 <section class="panel full" aria-labelledby="technical-heading">
@@ -91,6 +91,27 @@
 <p>Growth needs comparable periods and a positive prior value. Share-count changes can reflect splits as well as dilution. Reporting dates are different from filing dates; historical cutoffs use filing availability and exclude later restatements.</p>
 <p>EV is a simplified operating-company convention here; preferred equity and noncontrolling interests are not included. Forward P/E, PEG, dividend yield and ROIC remain unavailable without sufficiently reliable inputs. No single metric establishes whether a stock is a good investment.</p>
 </details><p id="fundamental-limitations" class="note"></p>
+</section>
+<section class="panel full" aria-labelledby="research-heading">
+<h2 id="research-heading">AI Research Terminal</h2>
+<button type="button" id="research-example" hidden>Load offline research example</button>
+<p id="research-mode-note" class="note">Financial values come from stored calculations. Model-selected interpretations are validated and rendered by the application.</p>
+<form id="research-form" class="news-controls">
+<label style="flex:1">Question <input id="research-question" maxlength="1000" required placeholder="Analyze Apple momentum, profitability and historical risk"></label>
+<label>Companies (up to four) <select id="research-companies" multiple size="3" aria-label="Research companies"></select></label>
+<label>Style <select id="research-style"><option value="learning">Learning</option><option value="research">Comprehensive research</option></select></label>
+<label>Domains (optional) <select id="research-domains" multiple size="4"><option value="technical">Technical</option><option value="fundamental">Fundamental</option><option value="risk">Risk</option><option value="news">News</option></select></label>
+<label>Benchmark <select id="research-benchmark"><option>SPY</option><option>QQQ</option></select></label>
+<label>Reporting period <select id="research-period"><option value="ttm">TTM</option><option value="annual">Annual</option><option value="quarterly">Quarterly</option></select></label>
+<label>Historical cutoff (UTC) <input type="datetime-local" id="research-cutoff"></label>
+<label>Private research key (live mode) <input id="research-key" type="password" autocomplete="off"></label>
+<button id="research-submit" type="submit">Run research</button>
+</form>
+<p id="research-status" role="status"></p><p id="research-stats" class="note"></p>
+<div id="research-report"></div>
+<details><summary>Conflicting observations, gaps and limitations</summary><ul id="research-gaps"></ul></details>
+<details><summary>Financial evidence, periods and provenance</summary><div id="research-evidence"></div></details>
+<details><summary>Actual execution events</summary><ul id="research-events"></ul></details>
 </section>
 <script>
 'use strict';
@@ -182,7 +203,7 @@ async function loadQuantitative(){
 }
 for(const id of ['benchmark','period','risk-window'])el(id).onchange=loadQuantitative;
 el('advanced-form').onsubmit=async event=>{event.preventDefault();el('advanced-submit').disabled=true;el('advanced-answer').textContent='Researching...';el('advanced-sources').replaceChildren();
- try{const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:el('advanced-question').value,benchmark:el('benchmark').value,sessions:Number(el('period').value),window:Number(el('risk-window').value)})});const body=await response.json();if(!response.ok)throw new Error(typeof body.detail==='string'?body.detail:'Research unavailable');el('advanced-answer').textContent=body.answer;renderSources(body,'advanced-sources');}catch(error){el('advanced-answer').textContent=error.message;}finally{el('advanced-submit').disabled=false;}
+ try{const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:el('advanced-question').value,benchmark:el('benchmark').value,sessions:Number(el('period').value),window:Number(el('risk-window').value)})});const body=await response.json();if(!response.ok)throw new Error(typeof body.detail==='string'?body.detail:'Research unavailable');el('advanced-answer').textContent=body.answer;el('advanced-context').textContent=JSON.stringify({technical:body.technical_context,financial:body.financial_context,prices:body.price_context},null,2);renderSources(body,'advanced-sources');}catch(error){el('advanced-answer').textContent=error.message;}finally{el('advanced-submit').disabled=false;}
 };
 function addInsight(target, title, text){
  const item=document.createElement('li'),heading=document.createElement('strong');
@@ -367,4 +388,52 @@ async function loadFundamentals(){
 }
 el('fundamental-form').onsubmit=event=>{event.preventDefault();loadFundamentals();};el('fundamental-statement').onchange=renderStatements;
 Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{for(const ticker of [...(health.mode==='demo'?['DEMO']:[]),...tickers.tickers]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — fictional learning company':ticker;el('fundamental-ticker').append(option);}loadFundamentals();}).catch(error=>{el('fundamental-status').textContent=error.message;});
+
+function researchList(target,items){const root=el(target);root.replaceChildren();for(const text of items){const li=document.createElement('li');li.textContent=text;root.append(li);}}
+function renderResearch(data){
+ el('research-report').replaceChildren();el('research-evidence').replaceChildren();
+ el('research-status').textContent=`${data.status} · ${data.generation_mode}${data.cache_hit?' · cached report':''}`;
+ el('research-stats').textContent=`Cutoff ${data.analysis_cutoff} · ${data.elapsed_ms} ms · ${data.usage.tool_calls} tool calls · ${data.usage.llm_calls} model attempt reservations · ${data.usage.news_calls} news requests · ${data.usage.tokens} reported tokens`;
+ if(data.direct_answer){const p=document.createElement('p');p.textContent=data.direct_answer.answer;el('research-report').append(p);}
+ for(const [domain,findings] of Object.entries(data.report?.sections||{})){
+  const section=document.createElement('section'),h=document.createElement('h3');h.textContent=domain;section.append(h);
+  const analyst=data.analysts.find(a=>a.domain===domain),status=document.createElement('p');status.className='note';status.textContent=analyst?.status||'unavailable';section.append(status);
+  if(!findings.length){const p=document.createElement('p');p.textContent='No validated findings available for this domain.';section.append(p);}
+  for(const finding of findings){const p=document.createElement('p');p.textContent=finding.text;section.append(p);const meta=document.createElement('small');meta.textContent=`${finding.category} · ${finding.origin} · ${finding.evidence_ids.join(', ')}`;section.append(meta);}
+  el('research-report').append(section);
+ }
+ researchList('research-gaps',[...data.warnings,...(data.report?.uncertainties||[]),...(data.report?.conflicting_observations||[]).map(c=>c.text),
+  ...data.analysts.flatMap(a=>[...a.warnings,...a.rejected.map(r=>a.domain+': rejected finding — '+r)]),
+  ...data.evidence.filter(e=>!e.available).map(e=>`${e.company} ${e.metric}: ${e.reason||'unavailable'}`)]);
+ for(const evidence of data.evidence){
+  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=`${evidence.company} · ${evidence.metric}: ${evidence.value??'unavailable'} ${evidence.unit} · ${evidence.period}`;details.append(summary);
+  const definition=document.createElement('p');definition.textContent=evidence.definition;details.append(definition);
+  const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.style.overflowWrap='anywhere';pre.textContent=JSON.stringify({id:evidence.id,kind:evidence.kind,provenance:evidence.provenance},null,2);details.append(pre);
+  const sources=[...(evidence.provenance.sources||[]),evidence.provenance];
+  for(const source of sources){try{const url=new URL(source.source_url||source.url);if(!['http:','https:'].includes(url.protocol))continue;const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=source.publisher||'Open source';details.append(a);}catch{}}
+  el('research-evidence').append(details);
+ }
+ researchList('research-events',data.events.map(e=>`${e.domain}: ${e.action} — ${e.status} (${e.elapsed_ms} ms)`));
+}
+el('research-example').onclick=()=>{
+ el('research-question').value='Compare AAPL and DEMO across technical momentum, profitability and historical risk';
+ for(const option of el('research-companies').options)option.selected=['AAPL','DEMO'].includes(option.value);
+ for(const option of el('research-domains').options)option.selected=true;
+ el('research-cutoff').value='2026-04-24T23:00';el('research-period').value='annual';
+};
+el('research-form').onsubmit=async event=>{
+ event.preventDefault();el('research-submit').disabled=true;el('research-status').textContent='Research request in progress…';
+ for(const id of ['research-report','research-evidence','research-events','research-gaps'])el(id).replaceChildren();el('research-stats').textContent='';
+ try{
+  const body={question:el('research-question').value,companies:[...el('research-companies').selectedOptions].map(o=>o.value),domains:[...el('research-domains').selectedOptions].map(o=>o.value),mode:el('research-style').value,benchmark:el('research-benchmark').value,period:el('research-period').value};
+  if(el('research-cutoff').value)body.cutoff=el('research-cutoff').value+':00Z';
+  const response=await fetch('/research/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value},body:JSON.stringify(body)});
+  const data=await response.json();if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Invalid research request');renderResearch(data);
+ }catch(error){el('research-status').textContent=error.message;}finally{el('research-submit').disabled=false;}
+};
+Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{
+ for(const ticker of [...tickers.tickers,...(health.mode==='demo'?['DEMO']:[])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — synthetic financial company':ticker;el('research-companies').append(option);}
+ if(health.mode==='demo'){el('research-mode-note').textContent='Offline demonstration: deterministic evidence and interpretations, no model or external provider calls. DEMO financial statements are synthetic. Missing domains are shown explicitly.';el('research-key').disabled=true;el('research-example').hidden=false;}
+}).catch(error=>{el('research-status').textContent=error.message;});
+
 </script></body></html>

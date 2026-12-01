@@ -5,6 +5,8 @@ x-demo-env: &demo-env
   SEC_USER_AGENT: ""
   NEWS_ENABLED: "false"
   GROQ_API_KEY: ""
+  RESEARCH_API_KEY: ""
+  RESEARCH_LLM_ENABLED: "false"
   TAVILY_API_KEY: ""
   NOTIFICATION_API_KEY: ""
   WATCHLIST_API_KEY: ""

@@ -228,7 +228,7 @@ Recommended next phase: prove recovery with a disposable backup/restore drill, a
 
 The technical-analysis increment adds `/technical/{ticker}` and a dashboard workspace with candlesticks, volume, selectable SMA/EMA and Bollinger overlays, RSI, MACD, ATR/ADX, OBV, 252-session ranges, historical support/resistance estimates, and crossover events. Live ingestion uses a two-year initial backfill, bounded incremental updates, and periodic/split-triggered reconciliation. Existing return definitions and backtest fixtures are preserved.
 
-See [technical architecture, formulas, cutoff limitations, upgrade commands, and dashboard checks](docs/technical-analysis.md). The current `python -m backend.migrations` command verifies and upgrades the versioned schema; use the documented backup/approval procedure before changing an existing database. No new credentials are required. The offline demo retains its short fixture and explicitly shows unavailable long-term indicators. Fundamental storage, SEC ingestion, deterministic metrics, and a financial workspace are now implemented; see [fundamental analysis](docs/fundamental-analysis.md). Deterministic technical/fundamental `/ask` routing is implemented. Multi-agent interpretation and daily-report enrichment remain future work; see the [research development handoff](docs/research-development-handoff.md).
+See [technical architecture, formulas, cutoff limitations, upgrade commands, and dashboard checks](docs/technical-analysis.md). The current `python -m backend.migrations` command verifies and upgrades the versioned schema; use the documented backup/approval procedure before changing an existing database. No new credentials are required. The offline demo retains its short fixture and explicitly shows unavailable long-term indicators. Fundamental storage, SEC ingestion, deterministic metrics, and a financial workspace are now implemented; see [fundamental analysis](docs/fundamental-analysis.md). Deterministic technical/fundamental `/ask` routing is implemented. Bounded model-assisted research is now integrated; daily-report enrichment remains future work; see the [research development handoff](docs/research-development-handoff.md).
 
 Technical increment verification (November 30, 2026): **192 tests passed, zero skipped**, including isolated PostgreSQL integration tests; two upstream test-client warnings remain. Backtest reproduction was byte-identical. Compose configuration, offline HTTP smoke checks, Chromium dashboard interactions/mobile layout, Python compilation, and dependency checks passed. Runtime checks used a temporary local API/database; no container deployment or live-provider fetch was performed. See the technical document for commands, scope, and limitations; earlier verification entries above describe prior development passes.
 
@@ -245,8 +245,22 @@ Configure your own real `SEC_USER_AGENT` identity only when ready to use the exp
 
 Fundamental completion verification (November 30, 2026): **214 tests passed, zero failed/skipped**, including isolated PostgreSQL migration, preservation, rollback, and concurrency tests. Docker build and isolated public-demo startup/HTTP checks passed, as did both Chromium dashboard harnesses. Backtest output remained byte-identical; news-policy checks passed 60 retrieval cases and 16 guardrail probes. The local dependency audit checked 61 Python packages with no skips and no known vulnerabilities. Two upstream test-client deprecation warnings remain. No live issuer/provider verification or live stock-review migration was performed. See [detailed results and operational limitations](docs/fundamental-analysis.md).
 
-Research routing checkpoint (December 1, 2026): `/ask` supports bounded multi-metric questions, shared report reuse, validated historical cutoffs, calendar-relative quantitative periods, and provider-free definitions. Final full suite: **213 passed, 9 PostgreSQL checks skipped**, zero failures; compilation and dependency checks passed. Agent orchestration and comprehensive research UI remain pending. See [examples, limitations, verification commands, and continuation steps](docs/research-development-handoff.md).
+Research routing checkpoint (December 1, 2026): `/ask` supports bounded multi-metric questions, shared report reuse, validated historical cutoffs, calendar-relative quantitative periods, and provider-free definitions. Final full suite: **213 passed, 9 PostgreSQL checks skipped**, zero failures; compilation and dependency checks passed. That milestone precedes the specialist workflow and terminal described below. See [examples, limitations, verification commands, and continuation steps](docs/research-development-handoff.md).
 
-Research checkpoint 2 adds an internal, read-only workflow with typed plans, conditional domain selection, scoped financial tools, request budgets, and partial results. It does not yet provide model-backed specialist analysis or a comprehensive research endpoint. See [architecture, dependency evaluation, and local examples](docs/agent-architecture.md).
+Research checkpoint 2 adds an internal, read-only workflow with typed plans, conditional domain selection, scoped financial tools, request budgets, and partial results. The later increment below adds specialist analysis and the comprehensive research endpoint. See [architecture, dependency evaluation, and local examples](docs/agent-architecture.md).
 
 Checkpoint-2 verification: **243 tests passed, 9 PostgreSQL checks skipped, zero failures**. Python compilation and dependency checks passed; Docker/browser and live-provider validation were not repeated.
+
+
+The **AI Research Terminal** now supports domain specialists, validated financial/news
+evidence, bounded follow-up tools, and server-rendered synthesis through
+`POST /research/analyze`. Model calls use shared request limits and persistent daily/monthly
+reservations; reports are cached against underlying observations. Live execution is opt-in
+and key-protected. The public demo uses labeled deterministic fallbacks and synthetic DEMO
+financials, with no external requests. See [architecture and configuration](docs/agent-architecture.md)
+and [verification results and handoff](docs/research-development-handoff.md).
+
+Latest full verification: **276 tests passed, zero failed/skipped**, including isolated
+PostgreSQL migration/concurrency tests. The local Docker daemon currently returns HTTP 500,
+so the latest Docker build/smoke verification is outstanding; no live-provider accuracy
+claims are made.

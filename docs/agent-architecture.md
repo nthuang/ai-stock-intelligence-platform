@@ -1,9 +1,10 @@
-# Financial research workflow — checkpoint 2
+# Evidence-grounded financial research
 
-This is a tested orchestration foundation, not a completed model-backed multi-agent
-research product. It collects deterministic financial evidence. Specialist interpretation,
-claim validation, synthesis, persistent LLM quotas, and the public research API remain
-later checkpoints. Existing `/ask` behavior is unchanged.
+Checkpoints 3–5 are implemented; checkpoint 6 has offline workflows, CI and local
+verification, with Docker build/smoke verification blocked by the local Docker daemon.
+This is bounded model-assisted research: Groq selects observations, interpretation types,
+follow-up tools and report order. Python validates predicates and renders factual values
+and explanatory text. It is not unconstrained prose generation or autonomous trading.
 
 ## Architectural decision
 
@@ -28,117 +29,170 @@ uses the OpenAI-compatible client; no separate Groq SDK or model is required.
 
 ```mermaid
 flowchart TD
-    R[Validated research request] --> S[Deterministic supervisor]
-    S --> D[Existing deterministic answer]
-    S --> C[Clarification]
-    S --> P[Approved companies and domains]
-    P --> T[Technical stored evidence]
-    P --> F[Fundamental stored evidence]
-    P --> Q[Quantitative stored evidence]
-    P --> N[News explicitly unavailable in this checkpoint]
-    T --> H[Optional bounded history read]
-    F --> H
-    H --> M[Ordered structured results and usage]
-    T --> M
-    F --> M
-    Q --> M
-    N --> M
+ R[Validated request] --> S[Deterministic supervisor]
+ S --> D[Provider-free simple answer]
+ S --> C[Clarification]
+ S --> E[Scoped financial and news tools]
+ E --> P[Parallel PostgreSQL evidence collection]
+ P --> K[Observation-aware cache and single-flight lock]
+ K --> A[Domain specialist selects evidence and interpretation]
+ A --> T[Optional permitted follow-up tool]
+ T --> A
+ A --> V[Evidence and predicate validation]
+ V --> Y[Model orders validated findings]
+ Y --> Z[Server-rendered research report]
+ K --> Z
 ```
 
-Nodes currently execute sequentially. Parallel specialists and forced cancellation are
-not implemented. The diagram shows conditional paths, not parallel execution.
+## Specialist behavior and shared state
 
-## Contracts and responsibilities
+`analysts.py` keeps four distinct policies with a common validation/execution loop:
 
-- `state.py`: strict request fields, plan, limits, usage, tool results, execution events,
-  research ID, shared cutoff, status, and JSON-serializable state. Unknown input fields
-  are rejected. Company count is at most four. Benchmark, period, domains, window sizes,
-  aware past cutoffs, and duplicate companies/domains are validated.
-- `supervisor.py`: select only relevant domains, reject unsupported company scopes,
-  clarify ambiguous historical requests, and preserve the simple-answer route. No model
-  planning or private reasoning is stored.
-- `tools.py`: closed typed registry, domain ownership, company scope enforcement,
-  bounded output histories, service reuse, and sanitized failure results. Tool arguments
-  cannot override cutoff, benchmark, period, database queries, or provider permissions.
-- `budgets.py`: atomic request-local reservations; failed attempts count. Cache hits
-  consume a step but not another service-call reservation. Default limits are 16 steps,
-  12 tool invocations, three per domain, zero model calls, and 30 seconds.
-- `graph.py`: validated request → plan → selected stored-data reads → ordered results;
-  conditional history reads, partial failures, usage, and elapsed time.
+- Technical: historical trend, momentum, SMA/EMA position, RSI/MACD, ranges, volume and
+  crossover context; permitted technical summary/history tools.
+- Fundamental: profitability, comparable growth, cash generation, leverage, liquidity,
+  valuation and filing evidence; permitted fundamental summary/history tools.
+- Risk: volatility, beta, Sharpe, drawdown, returns and correlations; risk metrics tool.
+- News: reported events and uncertain possible influences; financial news tool with
+  existing publication/session filters, Tavily, bounded RSS fallback and exact excerpts.
 
-A tool invocation may batch up to four approved companies. It does not mean one SQL query:
-existing services own their bounded queries. Budgets are in-process request protections,
-not persistent daily/monthly provider quotas. Changing `llm_calls` permits reservation
-accounting only; no model integration exists in this checkpoint.
+A specialist receives eligible observations and can choose one follow-up tool on its first
+model turn. Every proposal is validated for tool name, domain ownership, approved company
+scope, and extra fields. A second model turn can interpret the new evidence but cannot
+start another loop. Rejected proposals are recorded; no arbitrary code, SQL, URLs,
+financial refresh, notifications or trades are exposed. Existing deterministic history
+requests remain supported. These are observable decisions, not stored chain-of-thought.
 
-## Read-only tools
+Typed state contains request/plan, captured cutoff, evidence, provenance, analyst findings,
+rejections, warnings, execution events, usage, cache status and final report. Model-backed
+findings and deterministic fallback findings are explicitly distinguished. No claim of
+higher accuracy than a single-agent system has been measured.
 
-| Domain | Allowed tools | Source | Output bound |
-| --- | --- | --- | --- |
-| Technical | `technical_summary`, `technical_history` | Existing technical report | Latest metrics, metadata; at most 60 history rows and 60 events |
-| Fundamental | `fundamental_summary`, `fundamental_history` | Existing fundamental report | Metrics, filing provenance; at most four reporting periods |
-| Risk | `risk_metrics` | Existing quantitative report | Approved companies and their correlations; request windows capped at 126 sessions |
-| News | None yet | Existing news path remains available through `/ask` | Explicit unavailable result in this workflow |
+## Evidence and validation
 
-Only Python-defined functions can execute. No SQL, URL, shell, code, refresh, notification,
-watchlist mutation, or trade interface is exposed. Service-owned connections are opened
-and closed by the existing reports. Request-local cached results are copied on return.
-No financial formulas have been duplicated.
+`validation.py` assigns content-addressed IDs incorporating company, metric, exact value,
+unit, period and provenance. Financial evidence preserves SEC observation IDs, supporting
+rows, currency and input periods. Technical evidence preserves sessions and observation
+status; risk evidence preserves windows, benchmark and methodology. News evidence retains
+publication timestamps, article metadata and retrieved text.
 
-All workflow reads share one captured UTC cutoff. Quantitative reads end at the last
-completed exchange session. Price history is reconstructed from current stored revisions.
-Passing a fixed cutoff to fundamentals deliberately excludes current Yahoo valuation
-snapshots; missing historical valuation is retained. Accounting periods and source rows
-are preserved. Data availability is independent of execution status: consult result
-payloads for stale or missing metrics.
+Models cannot supply free-form numeric claims or replacement units/dates. The accepted
+schema identifies an eligible evidence ID, matching company, and allowed interpretation.
+Extra numerical fields, prose, URLs and fabricated references are rejected. Predicate
+checks go beyond citation existence: positive growth, negative free cash flow, elevated
+RSI and above/below-average positions must match the stored values. Other metrics receive
+fact/definition context rather than unsupported evaluative conclusions.
 
-The cooperative deadline is checked before and after service reads. It does not kill a
-running database call. Harder per-agent timeouts, cancellation, concurrent execution,
-persistent LLM budgets, source-aware report caching, and retry policies belong to
-checkpoint 4. No retry or provider call occurs in the current workflow.
+News uses the existing exact source excerpt and topic validator. Its conditional influence
+text does not assert causation. Retrieved text remains untrusted; source errors, omitted
+context and ambiguous publication timing remain limitations. Browser rendering uses text
+nodes and only HTTP(S) source links.
 
-## Local use
+`synthesizer.py` accepts only an
+ordering of already validated finding IDs and preserves omitted contrary findings. The
+server assembles domain sections, potential financial strengths/weaknesses, data gaps and
+limitations. Positive reported growth alongside a negative moving-average distance is
+explicitly presented as coexisting observations, not forced agreement. Unsupported
+synthesis falls back to the validated findings. Interpretation taxonomy is deliberately
+finite; open-ended business narratives and complex causal theses remain outside its scope.
 
-There is no new HTTP endpoint yet. Against an already migrated development database:
+## Current versus historical research
 
-```python
-from backend.db import engine
-from backend.agents.graph import run
+All workflow reads share a captured UTC boundary. An explicit historical cutoff is passed
+through to fundamentals and excludes current Yahoo snapshots. For current research,
+fundamentals receives `cutoff=None, now=captured_boundary`: existing valuation checks
+require a cached dated snapshot no later than that boundary. No Yahoo refresh occurs.
+Price replay uses current stored revisions, not vintage quotes. Technical/risk/news tools
+use completed exchange sessions; intraday market-move explanation is not implemented.
 
-result = run(engine, {
-    'question': 'Analyze Apple momentum and profitability',
-    'companies': ['AAPL'],
-    'cutoff': '2026-01-03T00:00:00Z',
-    'period': 'annual',
-})
-print(result.model_dump_json(indent=2))
+Tools bound companies to four, histories to four financial periods / 60 technical rows,
+and return windows to 126 sessions. Financial audit rows remain available in evidence.
+Technical evidence indexes at most three recent indicator snapshots and ten events per
+company; raw tool history remains bounded separately. Prompts include at most 40 evidence
+items per company and omit repeated SEC audit rows. Serialized model input is capped at
+120,000 characters and model output at 32,000 characters / 2,000 completion tokens.
+
+## Budgets, caching and execution
+
+`provider.py` is the sole Groq boundary reachable through the agent workflow. It uses the
+existing configured model and OpenAI-compatible client with **SDK retries disabled**.
+Neither `research.grounded_narrative` nor `ai_summary.generate_summary` is nested; their
+legacy retry paths cannot evade workflow accounting. Existing `/ask` news remains on its
+original path and is not governed by the new agent-only LLM quota.
+
+Default live limits: four domains, three tool invocations per domain, twelve total tools,
+six LLM attempt reservations including follow-ups and synthesis, eight physical news
+requests, 32 steps and a 90-second deadline. Each specialist interpretation has a 25-second
+cooperative deadline; model HTTP timeout is at most 20 seconds and remaining request time.
+Offline default LLM allowance is zero. One tool can batch up to four companies; it is not
+one SQL query. Cache hits consume steps but not duplicate tool reservations. Failed and
+malformed attempts are not refunded. There are no automatic model retries.
+
+Persistent counters reuse `NewsUsage` with separate `ld:/lm:` request and `td:/tm:` token
+namespaces, fitting its existing 16-character key. PostgreSQL advisory locks serialize
+reservations; process locks support SQLite tests. Charges commit before network access.
+Defaults are 20 requests/day and 200/month, configurable; zero disables consumption.
+Provider-reported total tokens are recorded when available. A ledger failure fails closed;
+missing token metadata is not estimated. No schema migration is required.
+
+News retains its persistent Tavily limits/cache. A context-local guard reserves shared
+request allowance immediately before each actual Tavily or RSS operation; cache hits do
+not reserve network calls. Historical cutoff searches have separate cache identities.
+Tavily and RSS transport calls are bounded; no legacy nested LLM calls are used.
+
+`cache.py` reuses `NewsCache` with hashed agent-specific identities. Keys include request,
+model, methodology version, full source-report fingerprints and news evidence. Revisions
+to warm-up prices or older financial inputs invalidate cached results even if latest
+headline values happen to match. Current request timestamps are excluded from identity;
+explicit historical cutoffs are included. Successful reports default to a five-minute TTL.
+Partial generations are not cached as successes. A cross-worker advisory lock deduplicates
+model work; concurrent equivalent requests receive an explicit in-progress warning.
+Financial evidence is still read before cache lookup to establish freshness.
+
+Independent initial evidence reads run concurrently on PostgreSQL with separate service
+connections; SQLite remains sequential. Results merge in plan order. Model interpretation
+runs sequentially to share the six-call allowance conservatively. Pending futures can be
+cancelled, but running database reads are **not forcibly interrupted**. Deadlines are
+checked between operations; HTTP transport timeouts do not guarantee hard wall-clock
+cancellation of all underlying work. Partial failures retain available observations.
+
+## API, dashboard and offline mode
+
+`POST /research/analyze` accepts `ResearchRequest`; `/ask` remains unchanged. Example:
+
+```json
+{"question":"Analyze Apple momentum and profitability","companies":["AAPL"],
+ "domains":["technical","fundamental"],"mode":"learning","benchmark":"SPY",
+ "period":"annual","cutoff":"2026-04-24T23:00:00Z"}
 ```
 
-Examples: `Analyze Tesla momentum and long-term trend`, `Analyze Microsoft profitability
-and financial health`, `Analyze Apple risk`, or `Give me a comprehensive analysis of
-Amazon` (the latter explicitly includes the pending news domain). Simple questions such
-as `What does P/E mean?` bypass the workflow. Broad historical questions must use the typed
-cutoff field; broad relative-period requests ask for explicit cutoff/session settings instead
-of silently using the default window. Simple `/ask` questions retain checkpoint-1
-natural-language date and weekly-session handling.
+For live access, supply `X-Research-Key` matching `RESEARCH_API_KEY` (or the existing
+notification key if no separate research key is configured). Model execution requires
+`RESEARCH_LLM_ENABLED=true` and the existing Groq key/model. `RESEARCH_LLM_DAILY_LIMIT`,
+`RESEARCH_LLM_MONTHLY_LIMIT`, `RESEARCH_CACHE_TTL_SECONDS` and `RESEARCH_PARALLEL` are
+optional controls documented in `.env.example`. No private `.env` was edited.
 
-## Tests and next checkpoint
+The AI Research Terminal has company/domain selection, learning/research styles,
+benchmark/period/cutoff controls, findings, evidence/provenance, gaps and actual execution
+statistics. It shows request loading only, not fabricated intermediate agent progress.
+Existing simple answers expose their technical/fundamental/price contexts in a detail view.
 
-```bash
-.venv/bin/python -m pytest tests/test_agents.py -q
-.venv/bin/python -m pytest -q
-.venv/bin/python -m compileall -q backend
-.venv/bin/python -m pip check
-```
+Public demo always disables models and external news, even if credentials are present.
+The offline-example button selects committed price fixtures and the explicitly synthetic
+DEMO financial company at a historical cutoff. Missing company financials and news are
+shown as gaps. No fake actual-company filings or invented news are introduced. Fallback
+interpretations are deterministic and labeled; this demonstrates workflow and validation,
+not a live model run. Existing notification/watchlist protections remain intact.
 
-Tests cover planning, scope conflicts, strict arguments, deterministic bypass, real
-read-only SQL, numerical identity, serialization, conditional history, failed-domain
-isolation, error redaction, duplicate calls, concurrent budget reservations, and cutoffs.
-Model and provider calls are blocked/mocked. No accuracy improvement over a single agent
-has been established.
+## Verification and limitations
 
-Next: implement checkpoint-3 specialist investigation and synthesis using stable evidence
-IDs and validated claims. Treat news as untrusted evidence and preserve the existing exact
-excerpt validator. Do not enable nested provider/model calls before shared request budgets
-cover them; persistent quotas and caches remain checkpoint 4. Then integrate the research
-API/dashboard and complete the offline demonstration and deployment verification.
+Focused and full verification results, startup commands and remaining checks are in
+[the handoff](research-development-handoff.md). New tests cover tool selection, rejected
+claims, stable IDs, numerical identity, source excerpts, offline restrictions, current vs
+historical valuation behavior, persistent reservations, token accounting, cache reuse and
+invalidation, timeouts, API controls and parallel PostgreSQL evidence collection.
+
+Live Groq/Tavily/SEC/Yahoo quality and rate-limit behavior were not exercised. Model
+selection quality is not measured by mocked tests. The finite interpretation catalog,
+completed-session news, cooperative cancellation, and in-process demo rate limits are
+intentional boundaries, not claims of unrestricted research autonomy.

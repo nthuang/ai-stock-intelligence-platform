@@ -626,3 +626,25 @@ def test_ask_education_and_bounded_ambiguity_no_analysis(client,monkeypatch):
     assert 'at most four metrics' in body['answer']
     body=client.post('/ask',json={'question':'beta volatility sharpe drawdown correlation'}).json()
     assert 'at most four metrics' in body['answer']
+
+
+def test_research_api_offline_and_simple_bypass(client,monkeypatch):
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unexpected refresh'))
+    direct=client.post('/research/analyze',json={'question':'Apple closing price'})
+    assert direct.status_code==200 and direct.json()['status']=='direct'
+    assert direct.json()['usage']['llm_calls']==0
+    research=client.post('/research/analyze',json={'question':'Analyze Apple momentum','cutoff':'2026-01-03T00:00:00Z'})
+    assert research.status_code==200
+    data=research.json()
+    assert data['generation_mode']=='deterministic_fallback' and data['analysts']
+    assert data['report']['sections']['technical']
+    assert data['usage']['llm_calls']==data['usage']['news_calls']==0
+    assert client.post('/research/analyze',json={'question':'Analyze Apple','domains':['shell']}).status_code==422
+
+
+def test_research_api_live_requires_private_key(client,monkeypatch):
+    monkeypatch.setenv('DATA_MODE','live')
+    monkeypatch.setenv('RESEARCH_API_KEY','test-research-key')
+    assert client.post('/research/analyze',json={'question':'Apple RSI'}).status_code==403
+    response=client.post('/research/analyze',json={'question':'Apple closing price'},headers={'X-Research-Key':'test-research-key'})
+    assert response.status_code==200 and response.json()['status']=='direct'

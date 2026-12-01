@@ -63,13 +63,15 @@ def write_cache(connection, table, key, payload, expires):
     connection.commit()
 
 
-def get_news(engine, ticker, market_date, question=None):
+def get_news(engine, ticker, market_date, question=None, *, cutoff=None):
     if status := news.availability():
         return {"status": status, "articles": [], "cache_hit": False}
     display_limit = news.setting("NEWS_MAX_RESULTS", 5, 1, 20)
     key = digest({"version": 10, "company": news.company_name(ticker), "date_policy": "same-session-exchange-close", "ticker": ticker.upper(), "date": market_date,
                   "intent": news.normalize_intent(question), "depth": "basic",
                   "results": display_limit, "candidate_limit": news.candidate_limit(display_limit)})
+    if cutoff is not None:
+        key = digest([key, cutoff.isoformat()])
     table = NewsCache.__table__
     try:
         with engine.connect() as connection:
@@ -100,7 +102,7 @@ def get_news(engine, ticker, market_date, question=None):
                 else:
                     connection.execute(usage.insert().values(period=period, searches=1))
             connection.commit()
-            result = news.search_stock_news(ticker, market_date, question)
+            result = news.search_stock_news(ticker, market_date, question, **({'cutoff':cutoff} if cutoff else {}))
             retrieved_at = datetime.now(timezone.utc)
             result["retrieved_at"] = retrieved_at.isoformat()
             ttl = news.setting("NEWS_CACHE_TTL_SECONDS", 21600, 1)

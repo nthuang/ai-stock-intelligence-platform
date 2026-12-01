@@ -11,12 +11,12 @@ from backend.market_calendar import year_schedule
 
 OWNERS = {'technical_summary':'technical', 'technical_history':'technical',
           'fundamental_summary':'fundamental', 'fundamental_history':'fundamental',
-          'risk_metrics':'risk'}
+          'risk_metrics':'risk', 'financial_news':'news'}
 
 
 class ToolCall(Contract):
     name: Literal['technical_summary', 'technical_history', 'fundamental_summary',
-                  'fundamental_history', 'risk_metrics']
+                  'fundamental_history', 'risk_metrics', 'financial_news']
     companies: list[str] = Field(min_length=1, max_length=4)
 
 
@@ -52,6 +52,32 @@ class ToolRegistry:
 
     def _read(self, call):
         request, cutoff = self.state.request, self.state.analysis_cutoff
+        if call.name == 'financial_news':
+            from backend import news, news_cache, universe
+            if news.availability():
+                return {ticker:{'status':'unavailable','articles':[]} for ticker in call.companies}
+            calendar=year_schedule(cutoff.year)
+            closed=calendar[calendar.market_close<=cutoff]
+            if closed.empty: closed=year_schedule(cutoff.year-1)
+            session=closed.index[-1].date().isoformat()
+            def guard(provider):
+                self.budget.reserve('news',news=True)
+                return self.budget.remaining()
+            token=news.provider_guard.set(guard)
+            companies_token=news.company_context.set(universe.names(self.engine))
+            try:
+                output={}
+                for ticker in call.companies:
+                    data=news_cache.get_news(self.engine,ticker,session,request.question,
+                        **({'cutoff':cutoff} if request.cutoff else {}))
+                    data['articles']=[a for a in data.get('articles',[]) if
+                        news.session_article_date(a.get('published_date'),session,cutoff) and
+                        news.safe_url(a.get('url'))][:5]
+                    output[ticker]=data
+                return output
+            finally:
+                news.provider_guard.reset(token)
+                news.company_context.reset(companies_token)
         if call.name == 'risk_metrics':
             calendar = year_schedule(cutoff.year)
             closed = calendar[calendar.market_close<=cutoff]
@@ -72,8 +98,8 @@ class ToolRegistry:
                     self.reports[key] = technical.report(self.engine,ticker,cutoff=cutoff,
                                                         start=(cutoff-timedelta(days=120)).date())
                 else:
-                    self.reports[key] = fundamentals.report(self.engine,ticker,cutoff=cutoff,
-                                                           period=request.period,limit=4)
+                    self.reports[key] = fundamentals.report(self.engine,ticker,cutoff=cutoff if request.cutoff else None,
+                                                           now=cutoff,period=request.period,limit=4)
             report = self.reports[key]
             if kind == 'technical':
                 fields = ('ticker','status','latest','methodology','availability','analysis_cutoff','observations')
@@ -82,9 +108,12 @@ class ToolRegistry:
                     output.update(series=report.get('series',[])[-60:],events=report.get('events',[])[-60:])
             else:
                 fields = ('ticker','status','reason','metrics','period','period_start','period_end','currency',
-                          'sources','retrieved_at','refresh','synthetic','analysis_cutoff','limitations','historical_valuation')
+                          'sources','retrieved_at','refresh','synthetic','analysis_cutoff','limitations','historical_valuation',
+                          'market_snapshot','market_snapshot_id')
                 output = {field:report.get(field) for field in fields}
                 if call.name.endswith('history'):
                     output['history'] = report.get('history',[])[-4:]
+            from backend.news_cache import digest
+            output['source_fingerprint']=digest(jsonable_encoder({k:v for k,v in report.items() if k!='analysis_cutoff'}))
             result[ticker] = output
         return result

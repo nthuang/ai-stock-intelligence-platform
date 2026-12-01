@@ -1,6 +1,72 @@
 # Research development handoff — December 1, 2026
 
-## Checkpoint 2 increment — December 1, 2026
+## Current milestone — checkpoints 3–5 implemented; checkpoint 6 verification
+
+Specialists now use the configured Groq model to select evidence, predicate-validated
+interpretations, and one scoped follow-up tool. The server renders numerical facts and
+explanations; synthesis organizes validated findings and preserves contrary observations.
+News uses existing filtering/excerpts with shared per-physical-request accounting.
+Current cached valuations are distinguished from explicit historical cutoffs.
+
+Persistent LLM reservations, token accounting, observation-aware report caching,
+cross-worker deduplication, PostgreSQL parallel evidence reads, cooperative deadlines,
+and partial results are implemented without schema changes. Live generation is opt-in;
+no SDK retries or nested legacy model-generation calls are reachable through this workflow.
+The new private live `/research/analyze` endpoint and AI Research Terminal are integrated.
+Offline fallback execution is clearly labeled, with a synthetic DEMO financial example.
+
+Tests so far: focused existing workflow/news **80 passed**; initial new specialist/budget
+suite **19 passed**. Final full suite against disposable PostgreSQL: **276 passed,
+zero failed/skipped**, 61.11 seconds, two existing test-client deprecation warnings.
+This includes migration, persistent budget, parallel collection, backtest and news-policy
+regressions. The initial isolated PostgreSQL run had four existing timezone assertions
+fail because initdb inherited Los Angeles time; configuring only the disposable databases
+to UTC (matching the expected environment) resolved them. No application formula changed.
+News policy evaluation: **60/60 cases, 16/16 guardrail checks; 0/13 unsupported probes
+accepted**. Separate backtest-focused tests: **7 passed**. Python compilation, dependency
+check and both Compose configuration checks passed.
+
+Research Chromium browser test passed using the existing isolated browser installation.
+Existing technical and fundamental Chromium checks and the offline HTTP smoke test also passed. The vulnerability audit checked 61 installed project packages, zero skipped, with no known vulnerabilities. Docker build was
+attempted but the daemon returned HTTP 500 on `/_ping`; no image build or Docker smoke
+success is claimed. The existing stock-review containers/volumes were not changed.
+
+See [current architecture and API contract](agent-architecture.md). Relevant new modules:
+`analysts.py`, `validation.py`, `synthesizer.py`, `provider.py`, `cache.py`; shared state,
+workflow, tools and budgets were extended. Also changed: news guard/cache adapter,
+access control, main API, dashboard, `.env.example`, Compose environment wiring, tests, smoke/browser scripts and CI.
+No installed project dependency, migration, private configuration or backtest fixture changed.
+
+### Local verification / startup
+
+```bash
+.venv/bin/python -m pytest tests/test_agents.py tests/test_agent_research.py -q
+# Use ONLY a disposable database for this command:
+TEST_DATABASE_URL=postgresql://USER@127.0.0.1:PORT/TEST_DB .venv/bin/python -m pytest -q
+.venv/bin/python -m compileall -q backend scripts tests
+.venv/bin/python -m pip check
+.venv/bin/python -m scripts.evaluate_news --check --output /tmp/news-evaluation.json
+# Start against an already migrated and seeded development database:
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+# Browser tools require an installed Playwright/Chromium outside project dependencies:
+TEST_BASE_URL=http://127.0.0.1:8000 node scripts/check_research_dashboard.cjs
+```
+
+Live model use requires explicitly enabling `RESEARCH_LLM_ENABLED`, existing Groq
+configuration, and `X-Research-Key`. No live calls were made during development.
+Do not treat mocked model tests as evidence of real-model research accuracy.
+
+### Exact continuation
+
+Finish any unverified checkpoint-6 deployment checks after Docker is healthy: build,
+isolated portfolio-demo HTTP/browser smoke, and hosted CI. Do not touch live volumes.
+Then assess the finite interpretation catalog against carefully labeled provider examples;
+expand predicates and concepts only with supporting data and adversarial validation tests.
+Hard cancellation of running DB calls and broader open-ended business narratives remain
+limitations. Do not replace the bounded model boundary with unconstrained prose generation.
+Suggested commit: `feat: add grounded research specialists, budgets, cache and terminal`.
+
+## Checkpoint 2 record — December 1, 2026
 
 Implemented `backend/agents/{state,supervisor,tools,budgets,graph}.py` and package init,
 plus focused tests in `tests/test_agents.py`. See [architecture and local invocation](agent-architecture.md).

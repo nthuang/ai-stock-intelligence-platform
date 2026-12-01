@@ -272,3 +272,34 @@ def test_migration_fresh_concurrent_and_transactional(postgres_news_engine,monke
     require_current(engine)
     # Runtime metadata agrees with frozen revisions.
     with engine.connect() as c:original(c,Base.metadata)
+
+
+def test_agent_persistent_budget_and_parallel_collection(postgres_news_engine,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from backend.agents import provider
+    from backend.agents.budgets import BudgetExceeded
+    from backend.agents.graph import run
+    from backend import technical,fundamentals
+    engine=postgres_news_engine
+    monkeypatch.setenv('RESEARCH_LLM_DAILY_LIMIT','2')
+    def reserve(_):
+        try:provider.account(engine);return True
+        except BudgetExceeded:return False
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        successes=sum(pool.map(reserve,range(12)))
+    assert 1<=successes<=2
+    barrier=Barrier(2,timeout=5)
+    def technical_report(*a,**k):
+        barrier.wait()
+        return {'status':'ok','latest':{'date':'2026-01-02','rsi_14':55}}
+    def financial_report(*a,**k):
+        barrier.wait()
+        return {'status':'ok','metrics':{'revenue':{'value':100,'unit':'USD'}}}
+    monkeypatch.setattr(technical,'report',technical_report)
+    monkeypatch.setattr(fundamentals,'report',financial_report)
+    monkeypatch.setenv('RESEARCH_PARALLEL','true')
+    result=run(engine,{'question':'Analyze Apple momentum and profitability'})
+    assert [r.domain for r in result.results]==['technical','fundamental']
+    assert all(r.status=='ok' for r in result.results)
+    assert result.usage.tool_calls==2
