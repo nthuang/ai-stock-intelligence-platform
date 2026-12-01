@@ -1,0 +1,97 @@
+# Research development handoff — December 1, 2026
+
+## Current milestone
+
+Checkpoint 1: deterministic routing foundation. No agent orchestration, new dependencies,
+database schema changes, or comprehensive research endpoint has been introduced.
+
+`POST /ask` recognizes stored technical, fundamental, price, and quantitative metrics.
+Simple definitions bypass financial reports and all external providers. Explicit news
+requests retain the existing grounded research path and citation/excerpt validation.
+Unqualified comparison requests no longer trigger broad quantitative keyword matching.
+The existing engines own every indicator and accounting calculation.
+
+This increment adds up to four metrics per request, shared per-request report reuse,
+combined structured components, fundamental source merging, and optional `period`
+(`annual`, `quarterly`, `ttm`) and timezone-aware past `cutoff` fields. Natural-language
+`as of YYYY-MM-DD` means end of that New York calendar day. Technical/fundamental
+services enforce their existing historical semantics; price replay uses current stored
+revisions and explicitly discloses that limitation. Quantitative cutoffs select the last
+completed exchange session. “This week” counts exchange sessions from Monday through
+the analysis session, anchored to the latest stored date when no cutoff is provided.
+Stale stored data is labeled; this never silently refreshes a provider.
+
+Examples:
+
+- `Apple RSI and MACD as of 2026-01-02`
+- `Microsoft revenue and free cash flow` with `period: annual`
+- `Apple beta and volatility this week as of 2026-01-02`
+- `Compare Nvidia and Microsoft's closing prices`
+- `What does RSI and MACD measure?`
+
+Unsupported/missing metrics and ambiguous moving-average families return clarification
+or unavailable results. At most four companies are accepted for non-quantitative
+numerical requests; existing bounded monitored-universe risk ranking remains supported.
+Mixed SMA/EMA requests currently require separate questions. Supported metric aliases
+are explicit; this is not a general natural-language parser. Historical news retrieval,
+rich investment-thesis questions, and cross-domain analyst interpretation remain pending.
+The dashboard has not yet been updated to render all structured financial contexts.
+
+## Verification
+
+Initial focused API/quantitative/research run: **77 passed**, two upstream test-client
+deprecation warnings. Full suite and final focused verification results are recorded below.
+All provider interactions in tests are mocked. Existing fixture-based backtest and news
+policy tests are included in the full suite. No live-provider validation is claimed.
+PostgreSQL integration checks require a disposable `TEST_DATABASE_URL`; no live database
+migration was performed. Docker/browser verification was not repeated for this API-only
+milestone. Prior November 30 fundamental verification remains a separate historical result.
+
+Commands (from the repository root):
+
+```bash
+.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest tests/test_api.py tests/test_quantitative.py tests/test_research.py -q
+.venv/bin/python -m compileall -q backend
+.venv/bin/python -m pip check
+# Start only against an already configured, migrated development database:
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+No new environment variables are required. Existing database/provider configuration
+still applies to the original news research path.
+
+## Exact continuation
+
+Begin checkpoint 2 by reading this handoff, `backend/question_routing.py`, the `/ask`
+handler, schemas, and existing evidence/cache services. Preserve the deterministic
+bypass and its tests. Implement validated research state, a read-only typed tool registry,
+a deterministic supervisor, and bounded orchestration. Verify dependency compatibility
+before choosing LangGraph; a small Python orchestrator is acceptable if justified.
+Do not represent tool execution as LLM-generated analysis.
+
+Remaining checkpoints:
+
+2. Typed state, tools, supervisor, basic conditional orchestration.
+3. Technical/fundamental/news/risk analysts and synthesis with validated financial evidence
+   IDs, units, dates, numerical claims, and existing exact news excerpts.
+4. Persistent concurrency-safe LLM reservations, shared request budgets, deduplication,
+   observation-aware caches, deadlines, bounded recovery, and partial failures.
+5. Comprehensive research API and dashboard; expose real statuses and financial contexts.
+6. Clearly labeled offline workflow cases, isolated PostgreSQL/migration checks, Docker and
+   browser verification, CI, and complete architecture documentation.
+
+Keep specialist execution conditional, reuse the configured Groq model, and count nested
+provider calls against shared budgets. Current news budgets are not a substitute for the
+pending shared agent/LLM limits. No claims of improved model accuracy have been established.
+Do not migrate the live database, modify private `.env`, send Gmail, or commit/deploy.
+
+Final checkpoint-1 full suite: **213 passed, 9 skipped, 0 failed** in 89.51 seconds;
+two upstream test-client deprecation warnings. The nine skips are PostgreSQL integration
+checks without `TEST_DATABASE_URL`. The first full run exposed a cross-year weekly-session
+counting error (212 passed, 1 failed, 9 skipped); it was corrected and the full rerun passed.
+Backtest fixture reproducibility and news-policy regression tests passed within this suite.
+Python compilation, `pip check`, and `git diff --check` passed. No Docker/browser or isolated
+PostgreSQL rerun was performed in this checkpoint. No live records or private configuration
+were changed. Current modified files: `backend/question_routing.py`, `backend/schemas.py`,
+`tests/test_api.py`, `README.MD`, and this handoff.

@@ -558,3 +558,71 @@ def test_ask_actual_technical_missing_and_price_comparison(client,monkeypatch):
     body=client.post('/ask',json={'question':"Compare Nvidia and Microsoft's closing prices."}).json()
     assert 'NVDA latest stored close: unavailable' in body['answer']
     assert 'MSFT latest stored close: $192.00' in body['answer']
+
+
+def test_ask_multiple_metrics_share_reports_and_cutoff(client, monkeypatch):
+    from backend import technical, fundamentals
+    calls=[]
+    def technical_report(engine,ticker,**kwargs):
+        calls.append((ticker,kwargs))
+        return {'latest':{'date':'2026-01-02','rsi_14':61.,'macd':2.5},
+                'availability':{'stale':True},'status':'ok'}
+    monkeypatch.setattr(technical,'report',technical_report)
+    monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Unexpected research'))
+    body=client.post('/ask',json={'question':"Apple RSI and MACD as of 2026-01-02"}).json()
+    assert body['answer_kind']=='multi_metric'
+    assert '61.000' in body['answer'] and '2.500' in body['answer']
+    assert len(calls)==1 and calls[0][1]['cutoff'].isoformat().startswith('2026-01-03T04:59')
+    assert len(body['components'])==2 and body['analysis_cutoff']
+    calls.clear()
+    def fundamental_report(engine,ticker,**kwargs):
+        calls.append(kwargs)
+        return {'status':'ok','period_end':'2025-12-31','metrics':{
+            'revenue':{'value':100.,'unit':'USD'},'free_cash_flow':{'value':20.,'unit':'USD'}}}
+    monkeypatch.setattr(fundamentals,'report',fundamental_report)
+    body=client.post('/ask',json={'question':'Apple revenue and free cash flow',
+        'cutoff':'2026-01-03T05:00:00Z','period':'annual'}).json()
+    assert len(calls)==1 and calls[0]['period']=='annual' and calls[0]['cutoff']
+    assert set(body['financial_context']['AAPL']['metrics'])=={'revenue','free_cash_flow'}
+
+
+def test_ask_quantitative_multiple_metrics_week_and_cache(client,monkeypatch):
+    from backend import quantitative
+    calls=[]
+    def report(engine,benchmark,sessions,window,**kwargs):
+        calls.append((sessions,kwargs))
+        return {'as_of':'2026-01-02','window':window,'sessions':sessions,'benchmark':benchmark,
+                'stocks':[{'ticker':'AAPL','beta':1.2,'annualized_volatility_pct':25.}]}
+    monkeypatch.setattr(quantitative,'report',report)
+    body=client.post('/ask',json={'question':'Apple beta and volatility this week as of 2026-01-02'}).json()
+    assert 'beta: 1.200' in body['answer'] and 'volatility (%): 25.000' in body['answer']
+    assert len(calls)==1 and calls[0][0]==4  # Dec 29–Jan 2, excluding New Year's Day.
+    assert str(calls[0][1]['as_of'])=='2026-01-02'
+
+
+def test_ask_cutoff_validation_and_price_replay(client,monkeypatch):
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unexpected refresh'))
+    for cutoff in ('2026-01-02T12:00:00','2999-01-02T12:00:00Z'):
+        assert client.post('/ask',json={'question':'Apple closing price','cutoff':cutoff}).status_code==422
+    body=client.post('/ask',json={'question':'Apple closing price as of 2025-12-31'}).json()
+    assert 'unavailable' in body['answer']
+    body=client.post('/ask',json={'question':'Apple closing price as of 2026-01-02'}).json()
+    assert '$104.00' in body['answer'] and 'current stored revisions' in body['answer']
+    body=client.post('/ask',json={'question':'Apple RSI as of 2026-02-30'}).json()
+    assert 'valid past' in body['answer']
+
+
+def test_ask_education_and_bounded_ambiguity_no_analysis(client,monkeypatch):
+    from backend import technical, quantitative, fundamentals
+    for module in (technical,quantitative,fundamentals):
+        monkeypatch.setattr(module,'report',lambda *a,**k:pytest.fail('Unexpected calculation'))
+    monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Unexpected research'))
+    for question in ('Explain MACD','What is beta?','Define free cash flow','What does RSI and MACD measure?'):
+        body=client.post('/ask',json={'question':question}).json()
+        assert body['answer_kind']=='educational' and body['tools_used']==[]
+    body=client.post('/ask',json={'question':'Apple SMA 20 and EMA 50'}).json()
+    assert 'Specify a supported moving-average window' in body['answer']
+    body=client.post('/ask',json={'question':'Apple RSI MACD ATR ADX OBV'}).json()
+    assert 'at most four metrics' in body['answer']
+    body=client.post('/ask',json={'question':'beta volatility sharpe drawdown correlation'}).json()
+    assert 'at most four metrics' in body['answer']

@@ -1,8 +1,8 @@
 """Public response contracts; aliases retain dashboard-friendly column names."""
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class StockRecord(BaseModel):
@@ -51,6 +51,16 @@ class SummaryResponse(BaseModel):
 
 
 class AskRequest(BaseModel):
+    cutoff: datetime | None = None
+    period: Literal['annual', 'quarterly', 'ttm'] = 'ttm'
+
+    @field_validator('cutoff')
+    @classmethod
+    def valid_cutoff(cls, value):
+        if value is not None and (value.tzinfo is None or value > datetime.now(timezone.utc)):
+            raise ValueError('cutoff must be timezone-aware and not in the future')
+        return value
+
     question: str = Field(min_length=1, max_length=1000)
     benchmark: Literal['SPY', 'QQQ'] = 'SPY'
     sessions: int = Field(default=21, ge=1, le=126)
@@ -64,6 +74,7 @@ class WatchlistRequest(BaseModel):
 class AskResponse(SummaryResponse):
     answer: str
     answer_kind: str = 'research'
+    components: list[dict] = Field(default_factory=list)
     technical_context: dict = Field(default_factory=dict)
     financial_context: dict = Field(default_factory=dict)
     price_context: dict = Field(default_factory=dict)
