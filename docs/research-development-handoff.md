@@ -1,6 +1,39 @@
 # Research development handoff — December 1, 2026
 
-## Current milestone
+## Checkpoint 2 increment — December 1, 2026
+
+Implemented `backend/agents/{state,supervisor,tools,budgets,graph}.py` and package init,
+plus focused tests in `tests/test_agents.py`. See [architecture and local invocation](agent-architecture.md).
+The workflow is deterministic and read-only: typed state, conditional domain selection,
+closed tools, shared cutoff, bounded history follow-ups, deduplication, atomic request
+budgets, partial results, and serializable execution events. Existing `/ask` is unchanged.
+LangGraph resolved without pin conflicts but proposed 20 extra packages; a small Python
+workflow was selected for this bounded acyclic milestone. No packages were installed.
+
+News is explicitly unavailable in this workflow until shared provider accounting exists.
+Model-backed specialists and synthesized findings are not implemented. No new endpoint,
+migration, dashboard, provider configuration, or Docker changes were introduced.
+Resume at checkpoint 3 using the new contracts; checkpoints 3–6 remain outstanding.
+Do not mistake cooperative deadline checks for interruption of running database reads.
+
+Checkpoint-2 verification: **243 passed, 9 PostgreSQL checks skipped, zero failures**
+in 78.44 seconds; two existing test-client deprecation warnings. The first focused run
+passed 29 tests; the full run includes all 30 final agent-foundation cases. Compilation,
+`pip check`, and `git diff --check` passed. Existing backtest reproducibility and news-policy
+checks passed within the suite. PostgreSQL, Docker, browser, and live-provider checks were
+not repeated; no schema, API, or UI changes require migration in this increment.
+
+Next concrete work: add specialist findings and stable observation evidence IDs to the
+existing state; validate financial values, units, companies, dates, and source references
+before synthesis. Wrap the existing news/excerpt pipeline only when all nested calls can
+be charged to a shared budget. Add model-backed interpretation using the configured Groq
+model with deterministic fallback; do not advertise the present evidence collector as
+completed analyst intelligence. Preserve the current tests and add evidence-injection,
+unsupported-number, partial-domain, and conditional-follow-up cases before checkpoint 4.
+
+Suggested commit: `feat: add bounded financial research workflow foundation`.
+
+## Checkpoint 1 record
 
 Checkpoint 1: deterministic routing foundation. No agent orchestration, new dependencies,
 database schema changes, or comprehensive research endpoint has been introduced.
@@ -61,7 +94,7 @@ Commands (from the repository root):
 No new environment variables are required. Existing database/provider configuration
 still applies to the original news research path.
 
-## Exact continuation
+## Checkpoint 1 continuation (superseded by checkpoint 2 above)
 
 Begin checkpoint 2 by reading this handoff, `backend/question_routing.py`, the `/ask`
 handler, schemas, and existing evidence/cache services. Preserve the deterministic

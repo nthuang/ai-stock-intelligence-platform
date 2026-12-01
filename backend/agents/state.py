@@ -1,0 +1,100 @@
+"""Serializable contracts: observable execution state, never private reasoning."""
+from datetime import datetime, timezone
+from typing import Literal
+from uuid import uuid4
+
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from backend.schemas import AskRequest
+
+Domain = Literal['technical', 'fundamental', 'risk', 'news']
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra='forbid', validate_assignment=True)
+
+
+class ResearchRequest(AskRequest):
+    model_config = ConfigDict(extra='forbid', validate_assignment=True)
+    companies: list[str] = Field(default_factory=list, max_length=4)
+    domains: list[Domain] = Field(default_factory=list, max_length=4)
+    mode: Literal['learning', 'research'] = 'research'
+
+    @field_validator('question')
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError('question must not be blank')
+        return value.strip()
+
+    @field_validator('companies')
+    @classmethod
+    def symbols(cls, values):
+        import re
+        result = [v.strip().upper() for v in values]
+        if any(not re.fullmatch(r'[A-Z]{1,5}(?:-[A-Z])?', v) for v in result):
+            raise ValueError('Invalid company symbol')
+        if len(set(result)) != len(result):
+            raise ValueError('Duplicate companies')
+        return result
+
+    @field_validator('domains')
+    @classmethod
+    def unique_domains(cls, values):
+        if len(set(values)) != len(values):
+            raise ValueError('Duplicate domains')
+        return values
+
+
+class Plan(Contract):
+    route: Literal['direct', 'workflow', 'clarification']
+    companies: list[str] = Field(default_factory=list, max_length=4)
+    domains: list[Domain] = Field(default_factory=list, max_length=4)
+    objective: str
+    reason: str
+
+
+class Limits(Contract):
+    steps: int = Field(default=16, ge=1, le=32)
+    tool_calls: int = Field(default=12, ge=0, le=12)
+    calls_per_domain: int = Field(default=3, ge=0, le=3)
+    llm_calls: int = Field(default=0, ge=0, le=6)
+    seconds: float = Field(default=30, gt=0, le=120)
+
+
+class Usage(Contract):
+    steps: int = 0
+    tool_calls: int = 0
+    llm_calls: int = 0
+    per_domain: dict[Domain, int] = Field(default_factory=dict)
+
+
+class ToolResult(Contract):
+    name: str
+    domain: Domain
+    status: Literal['ok', 'unavailable', 'error', 'limited']
+    data: dict[str, JsonValue] = Field(default_factory=dict)
+    message: str = ''
+    cached: bool = False
+
+
+class ExecutionEvent(Contract):
+    domain: Domain
+    action: str
+    status: str
+    elapsed_ms: float
+
+
+class ResearchState(Contract):
+    research_id: str = Field(default_factory=lambda: str(uuid4()))
+    request: ResearchRequest
+    plan: Plan
+    analysis_cutoff: datetime
+    started_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    status: Literal['completed', 'partial', 'unavailable', 'clarification', 'direct'] = 'unavailable'
+    results: list[ToolResult] = Field(default_factory=list)
+    events: list[ExecutionEvent] = Field(default_factory=list)
+    usage: Usage = Field(default_factory=Usage)
+    limits: Limits
+    direct_answer: dict[str, JsonValue] | None = None
+    warnings: list[str] = Field(default_factory=list)
+    elapsed_ms: float = 0

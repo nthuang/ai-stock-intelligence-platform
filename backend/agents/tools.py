@@ -1,0 +1,90 @@
+"""Closed read-only registry. Dates and scope come from the validated research request."""
+from datetime import timedelta
+from typing import Literal
+
+from fastapi.encoders import jsonable_encoder
+from pydantic import Field
+from backend import technical, fundamentals, quantitative
+from backend.agents.state import Contract, ToolResult
+from backend.agents.budgets import BudgetExceeded
+from backend.market_calendar import year_schedule
+
+OWNERS = {'technical_summary':'technical', 'technical_history':'technical',
+          'fundamental_summary':'fundamental', 'fundamental_history':'fundamental',
+          'risk_metrics':'risk'}
+
+
+class ToolCall(Contract):
+    name: Literal['technical_summary', 'technical_history', 'fundamental_summary',
+                  'fundamental_history', 'risk_metrics']
+    companies: list[str] = Field(min_length=1, max_length=4)
+
+
+class ToolRegistry:
+    def __init__(self, engine, state, budget):
+        self.engine, self.state, self.budget = engine, state, budget
+        self.cache = {}
+        self.reports = {}
+
+    def execute(self, domain, call):
+        call = ToolCall.model_validate(call.model_dump() if isinstance(call,ToolCall) else call)
+        if OWNERS[call.name] != domain or domain not in self.state.plan.domains:
+            raise ValueError('Tool is not permitted for this analyst')
+        if len(set(call.companies)) != len(call.companies) or not set(call.companies) <= set(self.state.plan.companies):
+            raise ValueError('Tool companies exceed approved research scope')
+        key = (call.name, tuple(sorted(call.companies)))
+        try:
+            self.budget.reserve(domain, tool=key not in self.cache)
+            if key in self.cache:
+                return self.cache[key].model_copy(update={'cached':True},deep=True)
+            data = self._read(call)
+            self.budget.check_deadline()
+            available = any(row.get('status') in ('ok','stale') for row in data.values())
+            result = ToolResult(name=call.name,domain=domain,status='ok' if available else 'unavailable',
+                                data=jsonable_encoder(data),message='' if available else 'No compatible stored observations')
+        except BudgetExceeded as exc:
+            return ToolResult(name=call.name,domain=domain,status='limited',message=str(exc))
+        except Exception as exc:
+            # Provider credentials and raw database errors never enter user-visible state.
+            result = ToolResult(name=call.name,domain=domain,status='error',message=f'Stored analysis failed ({type(exc).__name__})')
+        self.cache[key] = result.model_copy(deep=True)
+        return result
+
+    def _read(self, call):
+        request, cutoff = self.state.request, self.state.analysis_cutoff
+        if call.name == 'risk_metrics':
+            calendar = year_schedule(cutoff.year)
+            closed = calendar[calendar.market_close<=cutoff]
+            if closed.empty:
+                closed = year_schedule(cutoff.year-1)
+            data = quantitative.report(self.engine,request.benchmark,request.sessions,request.window,
+                                       as_of=closed.index[-1].date())
+            data['stocks'] = [row for row in data.get('stocks',[]) if row['ticker'] in call.companies]
+            data['correlations'] = {ticker:{other:value for other,value in values.items() if other in call.companies}
+                                    for ticker,values in data.get('correlations',{}).items() if ticker in call.companies}
+            return {'comparison':data}
+        kind = OWNERS[call.name]
+        result = {}
+        for ticker in call.companies:
+            key = (kind,ticker)
+            if key not in self.reports:
+                if kind == 'technical':
+                    self.reports[key] = technical.report(self.engine,ticker,cutoff=cutoff,
+                                                        start=(cutoff-timedelta(days=120)).date())
+                else:
+                    self.reports[key] = fundamentals.report(self.engine,ticker,cutoff=cutoff,
+                                                           period=request.period,limit=4)
+            report = self.reports[key]
+            if kind == 'technical':
+                fields = ('ticker','status','latest','methodology','availability','analysis_cutoff','observations')
+                output = {field:report.get(field) for field in fields}
+                if call.name.endswith('history'):
+                    output.update(series=report.get('series',[])[-60:],events=report.get('events',[])[-60:])
+            else:
+                fields = ('ticker','status','reason','metrics','period','period_start','period_end','currency',
+                          'sources','retrieved_at','refresh','synthetic','analysis_cutoff','limitations','historical_valuation')
+                output = {field:report.get(field) for field in fields}
+                if call.name.endswith('history'):
+                    output['history'] = report.get('history',[])[-4:]
+            result[ticker] = output
+        return result
