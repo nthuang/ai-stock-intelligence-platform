@@ -1,3 +1,179 @@
+# Research modernization handoff — December 2, 2026
+
+## Continuation baseline
+
+The production workflow is already a compiled LangGraph StateGraph, with scoped
+LangChain tools and ChatGroq. Do not replace it with the historical custom runner.
+The previous interrupted PostgreSQL/migration/agent test session completed with
+**73 passed in 62.09 seconds**. Hash-locked installation in the existing Python 3.13
+environment and `pip check` passed on continuation. The fresh focused baseline passed
+73 tests in 85.48 seconds.
+The working tree was clean at continuation (HEAD `9309cde`).
+
+The continuation completed checkpoint recovery/accounting/security tests, explicit bounded
+retention maintenance, actual graph SSE events and dashboard progress/resume.
+Checkpoint schema setup remains explicit; no live database setup or cleanup was run.
+All PostgreSQL verification uses the disposable localhost port 55441 instance.
+
+## Verified milestone: checkpoint recovery, retention and SSE
+
+Focused clean-environment suite: **128 passed, zero failures/skips**, one upstream
+Starlette/AnyIO deprecation warning, 32.17 seconds. Includes actual PostgreSQL setup,
+recovery after collection/specialist/synthesis, early validation recovery, schema/version
+checks, original cutoff/budget preservation, concurrent resume guard, retired-ID cleanup,
+ambiguous provider slots, custom-runner parity and API/SSE access/cancellation tests.
+
+Confirmed regression fixed: custom-event streaming with max_concurrency=1 deadlocked
+because the event waiter occupied the only executor worker. Sequential execution now uses
+two workers while conditional graph edges keep financial reads ordered. Diagnostic runs
+were interrupted (19 passed in one, no failing assertion); the fresh 128-test run verifies
+the fix. Original pre-event baseline was 73 passed in 85.48 seconds.
+
+Clean Python 3.13 installation from requirements.lock with --require-hashes and pip check
+passed. Both Compose configs passed. Docker image build failed with daemon HTTP 500 on
+/_ping; no container success is claimed. Subsequent audit and full/browser verification results are recorded below.
+
+Production SSE and dashboard progress/stop/resume are implemented. Streams are bounded,
+connection-scoped and have no automatic replay. PostgreSQL checkpoints remain optional.
+Physical cleanup is an explicit dry-run command by default; only disposable test schemas
+have been cleaned. Current architecture documentation is updated; historical custom
+architecture is archived in docs/custom-agent-architecture.md.
+
+Crash-window/news/synthesis and browser verification followed this milestone.
+Never rerun live migrations or provider calls without authorization.
+
+## Full regression milestone
+
+**304 passed, zero failed/skipped**, one upstream Starlette/AnyIO warning, 44.91 seconds
+in the clean Python 3.13 environment with disposable PostgreSQL. Expanded coverage includes
+crashes after reservation/before network, after response/before checkpoint, after specialist
+checkpoint, during synthesis and during physical news retrieval; cross-connection advisory
+locks and retention expiry. Original financial/backtest/news tests are included.
+
+The clean environment's bootstrap pip 25.1.1 had known advisories. Fixed with hash-pinned
+pip 26.3 in requirements-bootstrap.lock, installed before requirements.lock in Docker/CI.
+Repeat audit: no known vulnerabilities. No application package version changed. The actual
+research SSE Chromium harness passed after opening its collapsed event panel in the test.
+Real durable resume, technical, fundamental and research browser checks subsequently
+passed, including mobile views. Isolated public-demo HTTP smoke also passed.
+
+## Final verification and operational handoff
+
+Final suite: **305 passed, zero failed/skipped**, one upstream Starlette/AnyIO deprecation
+warning, **40.20 seconds**. Final extra regression verifies that a crash before validation
+cannot reset the accepted cutoff, request limits or retention age, even if model enablement
+changes before recovery. Full suite includes original backtest reproduction, financial
+calculations, news policy, application migrations, provider accounting and API contracts.
+
+- Clean Python 3.13 install: both hash-verified lockfiles installed successfully; pip check passed.
+- Dependency audit: **85 packages, zero skipped, zero known vulnerabilities** after the pip fix.
+- PostgreSQL: actual disposable database on localhost:55441; isolated fresh/versioned
+  checkpoint setup, idempotence, incompatibility rejection, state recovery, locks, cleanup,
+  application migration rollback/concurrency and ledger tests passed. No live DB touched.
+- Chromium: technical, fundamental, research SSE, and private durable resume/completed
+  replay passed. Private recovery uses random test-created application/checkpoint schemas
+  and a temporary API; the harness removes only those schemas afterward.
+- Public-demo HTTP smoke passed against the isolated port-18059 API.
+- News evaluation: **60/60 retrieval cases, 16/16 guardrails, 0/13 unsupported probes accepted**.
+- Python compilation, pip check, git diff whitespace check and both Compose configs passed.
+- Original stock/benchmark fixtures and committed backtest output are unchanged.
+- Docker build attempted: daemon HTTP **500 on /_ping**; version check also returned 500
+  on `/v1.51/version`. Image build/container smoke remain unverified. No existing containers,
+  volumes, stock-review environment or n8n credentials were changed.
+
+Diagnostic failures are not hidden: the first sandboxed baseline could not reach localhost
+PostgreSQL (1 failed, 12 setup errors, 60 passed); the authorized host run passed all 73.
+Custom SSE initially deadlocked sequential execution; interrupted diagnostic runs exposed
+the waiter-worker issue, corrected before the successful full runs. The first browser
+assertion read innerText from a collapsed details panel; opening the panel fixed the harness.
+The initial clean-environment audit found bootstrap pip advisories; the final pinned audit
+is clear. These are resolved; only Docker verification remains externally blocked.
+
+### Changed files in this continuation
+
+- Runtime: backend/agents/{graph,checkpointing,durability,budgets}.py; new
+  backend/agents/{events,streaming,retention}.py; backend/{main,access}.py.
+- Dashboard: backend/static/dashboard.html.
+- Tests: tests/{test_database_integration,test_api}.py; new tests/test_research_streaming.py;
+  scripts/check_research_dashboard.cjs; new scripts/check_research_resume.{py,cjs}.
+- Dependencies/CI: new requirements-bootstrap.lock; Dockerfile; .github/workflows/ci.yml;
+  .env.example. Existing application requirements.txt and requirements.lock pins are preserved.
+- Documentation: README.MD, docs/agent-architecture.md, this handoff, and the new explicitly
+  superseded historical docs/custom-agent-architecture.md.
+
+### Safe setup and verification commands
+
+Run from the repository with Python 3.13. Substitute a **disposable/approved** database;
+do not paste a live URL into these test commands. Private .env is not needed.
+
+```bash
+export PYTHON_DOTENV_DISABLED=1
+.venv/bin/python -m pip install --require-hashes -r requirements-bootstrap.lock
+.venv/bin/python -m pip install --require-hashes -r requirements.lock
+.venv/bin/python -m pip check
+export TEST_DATABASE_URL='postgresql://USER@127.0.0.1:PORT/DISPOSABLE_DB'
+.venv/bin/python -m pytest -q
+.venv/bin/python -m compileall -q backend scripts tests
+.venv/bin/python -m scripts.evaluate_news --check --output /tmp/news-evaluation.json
+# Existing isolated Playwright installation or a separate npm prefix:
+NODE_PATH=/path/to/browser/node_modules .venv/bin/python -m scripts.check_research_resume
+
+docker compose --env-file .env.example --profile automation config --quiet
+docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml build api
+```
+
+For optional private durable operation, first select an operator-approved application DB
+with its existing application schema. The following setup only creates/verifies the
+separate checkpoint schema; it never runs implicitly at startup:
+
+```bash
+export DATABASE_URL='postgresql://USER@127.0.0.1:PORT/APP_DB'
+export RESEARCH_CHECKPOINT_SCHEMA=research_graph
+.venv/bin/python -m backend.checkpoint_migrations
+export RESEARCH_CHECKPOINTS_ENABLED=true
+export RESEARCH_CHECKPOINT_RETENTION_DAYS=7
+export DATA_MODE=demo DEPLOYMENT_MODE=local RESEARCH_LLM_ENABLED=false NEWS_ENABLED=false
+# Supply RESEARCH_API_KEY via your secret manager/shell; never commit it.
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 18059
+# Separate shell, same approved DB/schema configuration; default is dry run:
+.venv/bin/python -m backend.agents.retention --limit 100
+# --apply deletes expired checkpoint payloads only; run after operator approval.
+```
+
+For public demo use DATA_MODE=demo, DEPLOYMENT_MODE=public_demo and
+RESEARCH_CHECKPOINTS_ENABLED=false with the existing seeded demo database. Live model
+research additionally requires explicit RESEARCH_LLM_ENABLED=true and GROQ_API_KEY;
+none was exercised here. Research requests use X-Research-Key. NEWS_ENABLED/TAVILY_API_KEY
+remain separate opt-in controls. Never use live-provider calls to run automated checks.
+
+CI installs both hash-locked dependency files, runs the PostgreSQL full suite, backtest/news
+verification, Compose and isolated Docker demo checks, three dashboard Chromium harnesses,
+and the new private-recovery browser harness against its PostgreSQL service. The remote
+GitHub Actions job itself was not executed here. Local scripts used the clean verification
+environment `/tmp/market-langgraph-clean-20261202` to avoid slow Windows-mounted imports.
+
+### Remaining limitations and precise continuation
+
+No functional migration milestone is pending. Once Docker is healthy, rerun the documented
+image build and isolated demo/HTTP/browser checks; do not modify existing stock-review
+containers or delete volumes. Optional live provider quality checks need explicit approval.
+External LangSmith tracing remains intentionally disabled, with local structured events
+and counters retained. There is no durable SSE event replay, automatic reconnect or hard
+kill of in-flight DB/network work. Resume is explicit and conservatively skips ambiguous
+provider attempts; exactly-once external execution is not promised. The original deadline
+includes downtime. Shared-key authorization is single-operator, not multi-tenant ownership.
+Legacy /ask and summary Groq limits are separate from research budgets. Minimal retired-ID
+accounting tombstones remain indefinitely; never delete them with generic cache expiry.
+
+The temporary port-18059 API and disposable PostgreSQL cluster were stopped after verification;
+the cluster files and records were retained.
+
+No commits, pushes, deployments, live schema changes or private .env edits were performed.
+Suggested commit: `feat(research): complete durable LangGraph recovery and SSE terminal`
+
+## Historical pre-framework handoff (superseded architecture)
+
 # Research development handoff — December 1, 2026
 
 ## Current milestone — checkpoints 3–5 implemented; checkpoint 6 verification

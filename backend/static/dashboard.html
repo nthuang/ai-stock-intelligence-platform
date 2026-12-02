@@ -107,7 +107,15 @@
 <label>Private research key (live mode) <input id="research-key" type="password" autocomplete="off"></label>
 <button id="research-submit" type="submit">Run research</button>
 </form>
-<p id="research-status" role="status"></p><p id="research-stats" class="note"></p>
+<p id="research-status" role="status"></p>
+<p id="research-execution" class="note"></p>
+<button id="research-stop" type="button" disabled>Stop research</button>
+<button id="research-resume" type="button" hidden>Resume checkpoint</button>
+<details><summary>Recover a private saved execution</summary>
+<label>Execution ID <input id="research-resume-id" maxlength="36" placeholder="Saved execution UUID"></label>
+<button id="research-recover" type="button">Check saved execution</button>
+<p class="note">Requires durable checkpointing and the private research key. Public demo does not store private executions.</p></details>
+<ul id="research-progress" aria-label="Research domain progress" aria-live="polite"></ul><p id="research-stats" class="note"></p>
 <div id="research-report"></div>
 <details><summary>Conflicting observations, gaps and limitations</summary><ul id="research-gaps"></ul></details>
 <details><summary>Financial evidence, periods and provenance</summary><div id="research-evidence"></div></details>
@@ -413,7 +421,13 @@ function renderResearch(data){
   for(const source of sources){try{const url=new URL(source.source_url||source.url);if(!['http:','https:'].includes(url.protocol))continue;const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=source.publisher||'Open source';details.append(a);}catch{}}
   el('research-evidence').append(details);
  }
- researchList('research-events',data.events.map(e=>`${e.domain}: ${e.action} — ${e.status} (${e.elapsed_ms} ms)`));
+ if(!el('research-events').children.length)researchList('research-events',data.events.map(e=>`${e.domain}: ${e.action} — ${e.status} (${e.elapsed_ms} ms)`));
+ el('research-execution').textContent=`Execution ${data.research_id} · cache ${data.cache_hit?'hit':'miss'} · ${data.lifecycle}`;
+ for(const domain of Object.keys(researchProgress)){
+  const analyst=data.analysts.find(a=>a.domain===domain);
+  researchProgress[domain]=!data.plan.domains.includes(domain)?'Not selected':analyst?.status==='completed'?'Completed':analyst?.status==='fallback'?'Completed (deterministic fallback)':data.lifecycle==='interrupted'?'Interrupted':analyst?.status||'Unavailable';
+ }
+ showResearchProgress();
 }
 el('research-example').onclick=()=>{
  el('research-question').value='Compare AAPL and DEMO across technical momentum, profitability and historical risk';
@@ -421,19 +435,86 @@ el('research-example').onclick=()=>{
  for(const option of el('research-domains').options)option.selected=true;
  el('research-cutoff').value='2026-04-24T23:00';el('research-period').value='annual';
 };
-el('research-form').onsubmit=async event=>{
- event.preventDefault();el('research-submit').disabled=true;el('research-status').textContent='Research request in progress…';
- for(const id of ['research-report','research-evidence','research-events','research-gaps'])el(id).replaceChildren();el('research-stats').textContent='';
+let researchController=null,researchID=null,researchDurable=false;
+const researchProgress={technical:'Not selected',fundamental:'Not selected',risk:'Not selected',news:'Not selected'};
+function showResearchProgress(){researchList('research-progress',Object.entries(researchProgress).map(([d,s])=>`${d}: ${s}`));}
+function researchEvent(event){
+ if(event.event==='research_accepted'){
+  researchID=event.research_id;researchDurable=event.durable;
+  el('research-execution').textContent=`Execution ${researchID} · ${researchDurable?'durable checkpointing':'connection-scoped execution'}`;
+ }
+ if(event.domains){for(const d of Object.keys(researchProgress))researchProgress[d]=event.domains.includes(d)?'Pending':'Not selected';}
+ if(event.domain){
+  const stage=event.node?.endsWith('_evidence')?'Evidence':'Specialist';
+  const status=event.event==='node_started'?'Running':event.event==='node_failed'?'Failed':event.status==='ok'||event.status==='completed'?'Completed':event.status==='fallback'?'Unavailable':event.status||'Completed';
+  researchProgress[event.domain]=`${stage}: ${status}`;
+ }
+ showResearchProgress();
+ if(event.node==='synthesis')el('research-status').textContent=event.event==='node_started'?'Research synthesis running':'Research synthesis completed';
+ if(event.usage)el('research-stats').textContent=`${event.elapsed_ms} ms · ${event.usage.tool_calls||0} tool calls · ${event.usage.llm_calls||0} model attempt reservations · ${event.usage.news_calls||0} news requests`;
+ const li=document.createElement('li');li.textContent=`${event.event}${event.node?' · '+event.node:''}${event.status?' · '+event.status:''}${event.cache_status?' · cache '+event.cache_status:''}`;el('research-events').append(li);
+ if(event.report)renderResearch(event.report);
+ if(event.event==='research_error'||event.event==='research_interrupted'){
+  el('research-status').textContent=event.message||'Research interrupted';
+  el('research-resume').hidden=!event.resumable;
+ }
+}
+async function streamResearch(url,body){
+ researchController=new AbortController();el('research-submit').disabled=true;el('research-stop').disabled=false;el('research-resume').hidden=true;el('research-recover').disabled=true;
+ el('research-status').textContent='Research request in progress…';
  try{
-  const body={question:el('research-question').value,companies:[...el('research-companies').selectedOptions].map(o=>o.value),domains:[...el('research-domains').selectedOptions].map(o=>o.value),mode:el('research-style').value,benchmark:el('research-benchmark').value,period:el('research-period').value};
-  if(el('research-cutoff').value)body.cutoff=el('research-cutoff').value+':00Z';
-  const response=await fetch('/research/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value},body:JSON.stringify(body)});
-  const data=await response.json();if(!response.ok)throw new Error(typeof data.detail==='string'?data.detail:'Invalid research request');renderResearch(data);
- }catch(error){el('research-status').textContent=error.message;}finally{el('research-submit').disabled=false;}
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value},...(body?{body:JSON.stringify(body)}:{}),signal:researchController.signal});
+  if(!response.ok){const data=await response.json();throw new Error(typeof data.detail==='string'?data.detail:'Invalid research request');}
+  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',finished=false;
+  while(true){
+   const {value,done}=await reader.read();if(done)break;
+   buffer+=decoder.decode(value,{stream:true});let end;
+   while((end=buffer.indexOf('\n\n'))>=0){
+    const frame=buffer.slice(0,end);buffer=buffer.slice(end+2);
+    const line=frame.split('\n').find(l=>l.startsWith('data: '));
+    if(line){const event=JSON.parse(line.slice(6));researchEvent(event);if(['research_completed','research_interrupted','research_error'].includes(event.event))finished=true;}
+   }
+  }
+  if(!finished)throw new Error('Research stream ended before a final report');
+ }catch(error){
+  el('research-status').textContent=error.name==='AbortError'?'Interrupted: in-flight work may finish; no automatic retry.':error.message;
+  el('research-resume').hidden=!(researchDurable&&researchID);
+  for(const d of Object.keys(researchProgress))if(/Running|Pending/.test(researchProgress[d]))researchProgress[d]='Interrupted';showResearchProgress();
+ }finally{
+  researchController=null;el('research-submit').disabled=false;el('research-stop').disabled=true;el('research-recover').disabled=false;
+  if(!el('research-resume').hidden && researchDurable && researchID){
+   try{
+    const response=await fetch(`/research/${encodeURIComponent(researchID)}/checkpoint`,{headers:{'X-Research-Key':el('research-key').value}});
+    if(response.ok){const status=await response.json();el('research-resume').hidden=!status.resumable;}
+   }catch{/* A later explicit resume can retry after the in-flight node finishes. */}
+  }
+ }
+}
+el('research-recover').onclick=async()=>{
+ const identifier=el('research-resume-id').value.trim();
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier)){el('research-status').textContent='Enter a valid execution UUID';return;}
+ try{
+  const response=await fetch(`/research/${encodeURIComponent(identifier)}/checkpoint`,{headers:{'X-Research-Key':el('research-key').value}});
+  const data=await response.json();if(!response.ok)throw new Error(data.detail||'Checkpoint unavailable');
+  researchID=identifier;researchDurable=true;
+  el('research-resume').hidden=!(data.resumable||data.completed&&!data.expired&&data.compatible);
+  el('research-resume').textContent=data.completed?'Load saved report':'Resume checkpoint';
+  el('research-status').textContent=data.resumable?'Saved checkpoint available':data.expired?'Checkpoint expired':data.completed?'Completed report available':'Checkpoint incompatible';
+ }catch(error){el('research-status').textContent=error.message;el('research-resume').hidden=true;}
+};
+el('research-stop').onclick=()=>researchController?.abort();
+el('research-resume').onclick=()=>{if(researchID)streamResearch(`/research/${encodeURIComponent(researchID)}/resume/stream`);};
+el('research-form').onsubmit=event=>{
+ event.preventDefault();researchID=null;researchDurable=false;
+ for(const id of ['research-report','research-evidence','research-events','research-gaps','research-execution'])el(id).replaceChildren();el('research-stats').textContent='';
+ for(const d of Object.keys(researchProgress))researchProgress[d]='Not selected';showResearchProgress();
+ const body={question:el('research-question').value,companies:[...el('research-companies').selectedOptions].map(o=>o.value),domains:[...el('research-domains').selectedOptions].map(o=>o.value),mode:el('research-style').value,benchmark:el('research-benchmark').value,period:el('research-period').value};
+ if(el('research-cutoff').value)body.cutoff=el('research-cutoff').value+':00Z';
+ streamResearch('/research/stream',body);
 };
 Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{
  for(const ticker of [...tickers.tickers,...(health.mode==='demo'?['DEMO']:[])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — synthetic financial company':ticker;el('research-companies').append(option);}
- if(health.mode==='demo'){el('research-mode-note').textContent='Offline demonstration: deterministic evidence and interpretations, no model or external provider calls. DEMO financial statements are synthetic. Missing domains are shown explicitly.';el('research-key').disabled=true;el('research-example').hidden=false;}
+ if(health.mode==='demo'){el('research-mode-note').textContent='Offline demonstration: deterministic evidence and interpretations, no model or external provider calls. DEMO financial statements are synthetic. Missing domains are shown explicitly.';el('research-example').hidden=false;}
 }).catch(error=>{el('research-status').textContent=error.message;});
 
 </script></body></html>

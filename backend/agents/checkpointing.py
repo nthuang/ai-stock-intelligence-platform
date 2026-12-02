@@ -86,25 +86,25 @@ def execution_lock(engine,thread_id):
     finally:lock.release()
 
 
-def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema=None,interrupt_after=None,on_event=None):
-    from backend.agents.graph import build_graph,ExecutionContext,report_of
+def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema=None,interrupt_after=None,on_event=None,cancel=None):
+    from backend.agents.graph import build_graph,ExecutionContext,report_of,resolve_limits
     from backend.agents import cache,provider
     if engine.dialect.name!='postgresql':raise CheckpointUnavailable('Durable research requires PostgreSQL')
     identifier=str(UUID(thread_id)) if thread_id else str(uuid4())
-    context=ExecutionContext(engine,journal=ExecutionJournal(engine,identifier))
+    context=ExecutionContext(engine,journal=ExecutionJournal(engine,identifier),cancel=cancel)
     config={'configurable':{'thread_id':identifier},'recursion_limit':32,
-            'max_concurrency':4 if os.getenv('RESEARCH_PARALLEL','true').lower()=='true' else 1,'callbacks':[]}
+            'max_concurrency':4 if os.getenv('RESEARCH_PARALLEL','true').lower()=='true' else 2,'callbacks':[]}
     with execution_lock(engine,identifier),saver_for(engine,schema=schema) as saver:
         graph=build_graph(checkpointer=saver,interrupt_after=interrupt_after)
         snapshot=graph.get_state(config)
         if resume:
             if not snapshot.values:raise CheckpointUnavailable('Research execution not found')
             if snapshot.values.get('graph_version')!=GRAPH_VERSION:raise CheckpointUnavailable('Checkpoint methodology version differs')
-            report=report_of(snapshot.values)
-            if (datetime.now(timezone.utc)-report.started_at).total_seconds()>setting('RESEARCH_CHECKPOINT_RETENTION_DAYS',7,1,30)*86400:
+            report=report_of(snapshot.values) if snapshot.values.get('report_state') else None
+            if expired(snapshot,report):
                 raise CheckpointUnavailable('Research checkpoint retention window expired')
-            if not snapshot.next:return report
-            context.budget=Budget(report.limits,journal=context.journal,started_at=report.started_at)
+            if not snapshot.next and report:return report
+            if report:context.budget=Budget(report.limits,journal=context.journal,started_at=report.started_at,cancel=cancel)
             if snapshot.values.get('cache_status')=='miss' and provider.enabled():
                 context.cache_key=snapshot.values.get('cache_key')
                 if context.cache_key:
@@ -116,13 +116,15 @@ def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema
         else:
             if snapshot.values:raise CheckpointUnavailable('Research execution already exists; use resume')
             req=ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
-            inputs={'request':req.model_dump(mode='json'),'limits':limits.model_dump() if isinstance(limits,Limits) else limits or {},
-                    'thread_id':identifier,'graph_version':GRAPH_VERSION,'collected':{},'collection_events':{}}
+            inputs={'request':req.model_dump(mode='json'),'limits':resolve_limits(limits.model_dump() if isinstance(limits,Limits) else limits).model_dump(),
+                    'thread_id':identifier,'graph_version':GRAPH_VERSION,'accepted_at':datetime.now(timezone.utc).isoformat(),
+                    'collected':{},'collection_events':{}}
         output=snapshot.values
         try:
             with tracing_context(enabled=False):
-                for output in graph.stream(inputs,config,context=context,stream_mode='values'):
-                    if on_event:on_event(output)
+                for mode,value in graph.stream(inputs,config,context=context,stream_mode=['values','custom']):
+                    if mode=='values':output=value
+                    elif on_event:on_event(value)
             report=report_of(output)
             latest=graph.get_state(config)
             if latest.next:
@@ -131,3 +133,23 @@ def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema
                 report.usage=context.budget.usage.model_copy(deep=True)
             return report
         finally:context.close()
+
+
+def describe(engine,thread_id,*,schema=None):
+    """Private status only; never returns checkpoint internals or provider payloads."""
+    from backend.agents.graph import build_graph,report_of
+    identifier=str(UUID(thread_id))
+    with saver_for(engine,schema=schema) as saver:
+        snapshot=build_graph(checkpointer=saver).get_state({'configurable':{'thread_id':identifier}})
+        if not snapshot.values:raise CheckpointUnavailable('Research execution not found')
+        report=report_of(snapshot.values) if snapshot.values.get('report_state') else None
+        is_expired=expired(snapshot,report)
+        compatible=snapshot.values.get('graph_version')==GRAPH_VERSION
+        return {'research_id':identifier,'resumable':bool(snapshot.next) and compatible and not is_expired,
+                'completed':not bool(snapshot.next),'expired':is_expired,'compatible':compatible}
+
+
+def expired(snapshot,report):
+    started=report.started_at if report else datetime.fromisoformat(
+        snapshot.values.get('accepted_at') or snapshot.created_at)
+    return (datetime.now(timezone.utc)-started).total_seconds()>setting('RESEARCH_CHECKPOINT_RETENTION_DAYS',7,1,30)*86400

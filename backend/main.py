@@ -303,6 +303,26 @@ def analyze_research(request: ResearchRequest):
 from uuid import UUID
 
 
+@app.get('/research/{research_id}/checkpoint')
+def research_checkpoint_status(research_id: UUID):
+    from backend.agents.checkpointing import describe,enabled,CheckpointUnavailable
+    if not enabled():raise HTTPException(503,detail='Durable research is not enabled')
+    try:return describe(engine,str(research_id))
+    except CheckpointUnavailable as exc:raise HTTPException(409,detail=str(exc)) from None
+
+
+@app.post('/research/stream')
+def stream_research(request: ResearchRequest):
+    from backend.agents.streaming import response
+    return response(engine,request)
+
+
+@app.post('/research/{research_id}/resume/stream')
+def stream_resume_research(research_id: UUID):
+    from backend.agents.streaming import response
+    return response(engine,research_id=str(research_id),resume=True)
+
+
 @app.post('/research/{research_id}/resume', response_model=ResearchState)
 def resume_research(research_id: UUID):
     from backend.agents.checkpointing import execute,enabled,CheckpointUnavailable

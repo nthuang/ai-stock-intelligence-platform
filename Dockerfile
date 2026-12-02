@@ -3,8 +3,9 @@ FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY requirements.txt requirements.lock .
-RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+COPY requirements.txt requirements.lock requirements-bootstrap.lock .
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements-bootstrap.lock \
+    && python -m pip install --no-cache-dir --require-hashes -r requirements.lock
 RUN useradd --create-home appuser
 COPY --chown=appuser:appuser backend ./backend
 COPY --chown=appuser:appuser scripts ./scripts

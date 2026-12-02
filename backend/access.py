@@ -34,8 +34,10 @@ async def access_control(request, call_next):
     mode = os.getenv('DEPLOYMENT_MODE', 'local')
     if mode not in {'local', 'public_demo'} or (mode == 'public_demo' and os.getenv('DATA_MODE') != 'demo'):
         return JSONResponse(status_code=503, content={'detail': 'Invalid deployment mode configuration'})
-    if request.url.path.startswith('/research/') and (os.getenv('DATA_MODE','live') == 'live' or request.url.path.endswith('/resume')):
-        if mode=='public_demo' and request.url.path.endswith('/resume'):
+    durable_route=request.url.path.endswith(('/resume','/resume/stream','/checkpoint'))
+    durable_enabled=os.getenv('RESEARCH_CHECKPOINTS_ENABLED','false').lower()=='true' and mode!='public_demo'
+    if request.url.path.startswith('/research/') and (os.getenv('DATA_MODE','live')=='live' or durable_enabled or durable_route):
+        if mode=='public_demo' and durable_route:
             return JSONResponse(status_code=403,content={'detail':'Durable research access is disabled in the public demo'})
         configured = os.getenv('RESEARCH_API_KEY') or os.getenv('NOTIFICATION_API_KEY','')
         supplied = request.headers.get('X-Research-Key','')

@@ -648,3 +648,26 @@ def test_research_api_live_requires_private_key(client,monkeypatch):
     assert client.post('/research/analyze',json={'question':'Apple RSI'}).status_code==403
     response=client.post('/research/analyze',json={'question':'Apple closing price'},headers={'X-Research-Key':'test-research-key'})
     assert response.status_code==200 and response.json()['status']=='direct'
+
+
+def test_research_sse_actual_events_and_private_resume(client,monkeypatch):
+    import json
+    response=client.post('/research/stream',json={'question':'Analyze Apple momentum'})
+    assert response.status_code==200 and response.headers['content-type'].startswith('text/event-stream')
+    events=[json.loads(line[6:]) for line in response.text.splitlines() if line.startswith('data: ')]
+    assert events[0]['event']=='research_accepted'
+    assert any(e.get('node')=='technical_evidence' and e['event']=='node_started' for e in events)
+    assert any(e['event']=='validation_completed' for e in events)
+    final=events[-1]
+    assert final['event']=='research_completed'
+    assert final['report']['research_id']==events[0]['research_id']
+    assert final['report']['usage']['llm_calls']==final['report']['usage']['news_calls']==0
+    assert all('report_state' not in e and 'request' not in e for e in events)
+    monkeypatch.setenv('DEPLOYMENT_MODE','public_demo')
+    assert client.post('/research/'+final['research_id']+'/resume/stream').status_code==403
+    monkeypatch.setenv('DEPLOYMENT_MODE','local')
+    monkeypatch.setenv('RESEARCH_API_KEY','private-test')
+    assert client.post('/research/'+final['research_id']+'/resume').status_code==403
+    assert client.post('/research/not-a-uuid/resume',headers={'X-Research-Key':'private-test'}).status_code==422
+    monkeypatch.setenv('RESEARCH_CHECKPOINTS_ENABLED','true')
+    assert client.post('/research/stream',json={'question':'What does P/E mean?'}).status_code==403

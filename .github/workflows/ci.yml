@@ -35,9 +35,13 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: requirements.lock
+          cache-dependency-path: |
+            requirements-bootstrap.lock
+            requirements.lock
       - name: Install dependencies
-        run: python -m pip install --require-hashes -r requirements.lock
+        run: |
+          python -m pip install --require-hashes -r requirements-bootstrap.lock
+          python -m pip install --require-hashes -r requirements.lock
       - name: Validate Python syntax
         run: python -m compileall -q backend scripts tests
       - name: Run unit and PostgreSQL integration tests
@@ -75,6 +79,8 @@ jobs:
           NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_fundamental_dashboard.cjs
           sleep 65
           NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_research_dashboard.cjs
+      - name: Verify private checkpoint recovery in Chromium
+        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_research_resume
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down

@@ -1,0 +1,27 @@
+/* Run only against an isolated local demo with a test-created durable checkpoint. */
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.env.TEST_BASE_URL+'/dashboard');
+  await page.locator('#research-key').fill(process.env.TEST_RESEARCH_KEY);
+  await page.getByText('Recover a private saved execution',{exact:true}).click();
+  await page.locator('#research-resume-id').fill(process.env.TEST_RESEARCH_ID);
+  await page.locator('#research-recover').click();
+  await page.waitForFunction(()=>document.querySelector('#research-status').textContent==='Saved checkpoint available');
+  await page.locator('#research-resume').click();
+  await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled && document.querySelector('#research-stats').textContent.includes('tool calls'));
+  assert.match(await page.locator('#research-execution').innerText(),new RegExp(process.env.TEST_RESEARCH_ID));
+  assert.match(await page.locator('#research-stats').innerText(),/0 model attempt reservations.*0 news requests/);
+  assert.match(await page.locator('#research-progress').innerText(),/technical: (Completed|unavailable|Unavailable)/);
+  await page.locator('#research-recover').click();
+  await page.waitForFunction(()=>document.querySelector('#research-status').textContent==='Completed report available');
+  await page.locator('#research-resume').click();
+  await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled && document.querySelector('#research-status').textContent.includes('deterministic_fallback'));
+  assert.deepEqual(errors,[]);
+  console.log('Research resume: private checkpoint lookup, real SSE recovery, stable ID, completed replay and mobile viewport passed');
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

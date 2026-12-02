@@ -9,19 +9,22 @@ class BudgetExceeded(RuntimeError):
 
 
 class Budget:
-    def __init__(self, limits: Limits, clock=monotonic, *, journal=None, started_at=None):
+    def __init__(self, limits: Limits, clock=monotonic, *, journal=None, started_at=None, cancel=None):
         self.limits = limits.model_copy(deep=True)
         self.usage = Usage()
         self.clock = clock
         self.started = clock()
         self.lock = Lock()
         self.journal=journal
+        self.cancel=cancel
         if journal is not None:
             from datetime import datetime,timezone
             self.usage=journal.initialize(limits,started_at)
             self.started-=max(0.,(datetime.now(timezone.utc)-started_at).total_seconds())
 
     def check_deadline(self):
+        if self.cancel is not None and self.cancel.is_set():
+            raise BudgetExceeded('Research client disconnected or interrupted')
         if self.clock() - self.started >= self.limits.seconds:
             raise BudgetExceeded('Research deadline reached')
 

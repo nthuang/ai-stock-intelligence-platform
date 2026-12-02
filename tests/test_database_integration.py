@@ -316,13 +316,14 @@ def graph_schema(postgres_news_engine):
         connection.execute(text(f'DROP SCHEMA "{name}" CASCADE'))
 
 
-def test_langgraph_checkpoint_resume_and_isolation(postgres_news_engine,graph_schema,monkeypatch):
+@pytest.mark.parametrize('stop',['cache_lookup','technical_analyst','synthesis'])
+def test_langgraph_checkpoint_resume_and_isolation(postgres_news_engine,graph_schema,monkeypatch,stop):
     from backend.agents.checkpointing import execute,saver_for
     from backend import technical
     monkeypatch.setattr(technical,'report',lambda *a,**k:{'status':'ok','latest':{'date':'2026-01-02','rsi_14':72}})
     thread=str(uuid4())
     initial=execute(postgres_news_engine,{'question':'Analyze Apple momentum','cutoff':'2026-01-03T00:00:00Z'},
-        thread_id=thread,schema=graph_schema,interrupt_after=['cache_lookup'])
+        thread_id=thread,schema=graph_schema,interrupt_after=[stop])
     assert initial.lifecycle=='interrupted' and initial.research_id==thread
     resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
     assert resumed.lifecycle=='completed' and resumed.analysis_cutoff==initial.analysis_cutoff
@@ -367,3 +368,203 @@ def test_graph_setup_is_explicit_and_schema_scoped(postgres_news_engine):
     with pytest.raises(CheckpointUnavailable):
         execute(postgres_news_engine,{'question':'Analyze Apple momentum'},schema=schema)
     with pytest.raises(ValueError):setup(postgres_news_engine,schema='public')
+
+
+def test_checkpoint_schema_version_and_execution_guards(postgres_news_engine,graph_schema):
+    from backend.agents.checkpointing import setup,execute,execution_lock,saver_for,CheckpointUnavailable,connection_for
+    from backend.agents.graph import build_graph
+    setup(postgres_news_engine,schema=graph_schema)  # idempotent
+    thread=str(uuid4())
+    with pytest.raises(CheckpointUnavailable,match='not found'):
+        execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    with execution_lock(postgres_news_engine,thread):
+        with pytest.raises(CheckpointUnavailable,match='in progress'):
+            execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    result=execute(postgres_news_engine,{'question':'What does P/E mean?'},thread_id=thread,schema=graph_schema)
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        graph=build_graph(checkpointer=saver)
+        graph.update_state({'configurable':{'thread_id':thread}},{'graph_version':'incompatible'})
+    with pytest.raises(CheckpointUnavailable,match='version differs'):
+        execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    with connection_for(postgres_news_engine,graph_schema) as c:
+        c.execute("UPDATE research_schema_revision SET package_version='incompatible'")
+    with pytest.raises(RuntimeError,match='Unsupported'):
+        setup(postgres_news_engine,schema=graph_schema)
+
+
+@pytest.mark.parametrize('kind',['llm','news'])
+def test_durable_reservations_and_retained_limits(postgres_news_engine,kind):
+    from datetime import datetime,timezone,timedelta
+    from backend.agents.durability import ExecutionJournal
+    from backend.agents.budgets import Budget,BudgetExceeded
+    from backend.agents.state import Limits
+    thread=str(uuid4());start=datetime.now(timezone.utc);limits=Limits(llm_calls=2)
+    journal=ExecutionJournal(postgres_news_engine,thread)
+    budget=Budget(limits,journal=journal,started_at=start)
+    # Before reservation, recovery can safely reserve; after reservation, no retry.
+    recovered=Budget(limits,journal=journal,started_at=start)
+    recovered.reserve('news' if kind=='news' else 'technical',**{kind:True},slot='attempt:0')
+    again=Budget(limits,journal=journal,started_at=start)
+    with pytest.raises(BudgetExceeded,match='already reserved'):
+        again.reserve('news' if kind=='news' else 'technical',**{kind:True},slot='attempt:0')
+    assert getattr(again.usage,kind+'_calls')==1
+    again.add_tokens(7)
+    assert Budget(limits,journal=journal,started_at=start).usage.tokens==7
+    with pytest.raises(ValueError,match='change limits'):
+        Budget(Limits(llm_calls=1),journal=journal,started_at=start)
+    expired=Budget(limits,journal=journal,started_at=start-timedelta(seconds=31))
+    with pytest.raises(BudgetExceeded,match='deadline'):
+        expired.reserve('technical',tool=True)
+
+
+def test_checkpoint_retention_compacts_journal_atomically(postgres_news_engine,graph_schema):
+    from datetime import datetime,timezone,timedelta
+    from backend.agents.checkpointing import execute,saver_for,CheckpointUnavailable,execution_lock
+    from backend.agents.retention import cleanup
+    from backend.agents.durability import ExecutionJournal
+    from backend.agents.budgets import Budget,BudgetExceeded
+    from backend.agents.state import Limits
+    thread=str(uuid4())
+    execute(postgres_news_engine,{'question':'What does P/E mean?'},thread_id=thread,schema=graph_schema)
+    future=datetime.now(timezone.utc)+timedelta(days=8)
+    assert cleanup(postgres_news_engine,schema=graph_schema,now=future)['candidates']==1
+    with execution_lock(postgres_news_engine,thread):
+        assert cleanup(postgres_news_engine,schema=graph_schema,now=future,apply=True)['busy']==1
+    assert cleanup(postgres_news_engine,schema=graph_schema,now=future,apply=True)['removed']==1
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        assert saver.get_tuple({'configurable':{'thread_id':thread}}) is None
+    with pytest.raises(CheckpointUnavailable,match='not found'):
+        execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    with pytest.raises(BudgetExceeded,match='retired'):
+        Budget(Limits(),journal=ExecutionJournal(postgres_news_engine,thread),started_at=datetime.now(timezone.utc))
+    assert cleanup(postgres_news_engine,schema=graph_schema,now=future,apply=True)['removed']==0
+
+
+def test_checkpoint_before_validation_keeps_original_acceptance(postgres_news_engine,graph_schema):
+    from datetime import datetime,timezone
+    from backend.agents.checkpointing import saver_for,execute,GRAPH_VERSION
+    from backend.agents.graph import build_graph
+    from backend.agents.state import ResearchRequest
+    identifier=str(uuid4());accepted=datetime.now(timezone.utc).isoformat()
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        graph=build_graph(checkpointer=saver)
+        graph.update_state({'configurable':{'thread_id':identifier}},
+            {'request':ResearchRequest(question='What does P/E mean?').model_dump(mode='json'),
+             'limits':{},'thread_id':identifier,'graph_version':GRAPH_VERSION,'accepted_at':accepted,
+             'collected':{},'collection_events':{}},as_node='__start__')
+    result=execute(postgres_news_engine,thread_id=identifier,resume=True,schema=graph_schema)
+    assert result.started_at.isoformat()==accepted and result.analysis_cutoff.isoformat()==accepted
+
+
+@pytest.mark.parametrize('crash_at',['reservation','response','specialist_checkpoint','synthesis'])
+def test_provider_crash_windows_do_not_replay(postgres_news_engine,graph_schema,monkeypatch,crash_at):
+    import json
+    from langchain_core.messages import AIMessage
+    from backend.agents import provider
+    from backend.agents.checkpointing import execute
+    from backend import technical
+    class Crash(BaseException):pass
+    physical=[]
+    class Model:
+        def __init__(self,**kwargs):assert kwargs['max_retries']==0
+        def bind(self,**kwargs):return self
+        def invoke(self,messages,**kwargs):
+            context=json.loads(messages[-1].content);physical.append(context)
+            if 'evidence' in context:
+                item=next(e for e in context['evidence'] if e['metric']=='distance_sma_200_pct')
+                payload={'findings':[{'evidence_id':item['id'],'company':'AAPL','interpretation':'above_average'}],'tool_calls':[]}
+            else:
+                if crash_at=='synthesis':raise Crash()
+                payload={'finding_ids':[f['id'] for f in context['findings']]}
+            return AIMessage(content=json.dumps(payload),usage_metadata={'input_tokens':3,'output_tokens':4,'total_tokens':7})
+    monkeypatch.setenv('DATA_MODE','live');monkeypatch.setenv('RESEARCH_LLM_ENABLED','true');monkeypatch.setenv('GROQ_API_KEY','test-only')
+    monkeypatch.setattr(provider,'ChatGroq',Model)
+    monkeypatch.setattr(technical,'report',lambda *a,**k:{'status':'ok','latest':{'date':'2026-01-02','distance_sma_200_pct':3}})
+    original_account=provider.account
+    def account(engine,*,tokens=0):
+        if crash_at=='reservation' and not tokens:raise Crash()
+        if crash_at=='response' and tokens:raise Crash()
+        return original_account(engine,tokens=tokens)
+    monkeypatch.setattr(provider,'account',account)
+    thread=str(uuid4())
+    if crash_at=='specialist_checkpoint':
+        initial=execute(postgres_news_engine,{'question':'Analyze Apple momentum'},thread_id=thread,schema=graph_schema,interrupt_after=['technical_analyst'])
+        assert initial.lifecycle=='interrupted' and len(physical)==1
+    else:
+        with pytest.raises(Crash):execute(postgres_news_engine,{'question':'Analyze Apple momentum'},thread_id=thread,schema=graph_schema)
+    monkeypatch.setattr(provider,'account',original_account)
+    resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    expected={'reservation':0,'response':1,'specialist_checkpoint':2,'synthesis':2}[crash_at]
+    assert len(physical)==expected
+    assert resumed.usage.llm_calls==(2 if crash_at in ('specialist_checkpoint','synthesis') else 1)
+    assert resumed.lifecycle=='completed'
+    assert execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema).model_dump()==resumed.model_dump()
+
+
+def test_news_crash_after_physical_request_not_repeated(postgres_news_engine,graph_schema,monkeypatch):
+    from backend import news
+    from backend.agents.checkpointing import execute
+    class Crash(BaseException):pass
+    calls=[]
+    def search(*args,**kwargs):calls.append(1);raise Crash()
+    monkeypatch.setenv('DATA_MODE','live');monkeypatch.setenv('RESEARCH_LLM_ENABLED','true');monkeypatch.setenv('GROQ_API_KEY','test-only')
+    monkeypatch.setenv('NEWS_ENABLED','true');monkeypatch.setenv('TAVILY_API_KEY','test-only')
+    monkeypatch.setattr(news.TavilyClient,'search',search)
+    thread=str(uuid4())
+    with pytest.raises(Crash):
+        execute(postgres_news_engine,{'question':'Analyze Apple news','domains':['news'],'cutoff':'2026-01-03T00:00:00Z'},thread_id=thread,schema=graph_schema)
+    resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    assert calls==[1] and resumed.usage.news_calls==1
+    assert resumed.status in ('partial','unavailable')
+
+
+def test_cross_connection_resume_lock_and_expiry(postgres_news_engine,graph_schema):
+    from datetime import datetime,timezone,timedelta
+    from backend.agents.checkpointing import execute,describe,CheckpointUnavailable,saver_for
+    from backend.agents.graph import build_graph
+    from backend.news_cache import digest
+    thread=str(uuid4());key=int(digest(['graph-execution',thread])[:15],16)
+    with postgres_news_engine.connect() as c:
+        c.execute(text('SELECT pg_advisory_lock(:key)'),{'key':key});c.commit()
+        try:
+            with pytest.raises(CheckpointUnavailable,match='in progress'):
+                execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+        finally:c.execute(text('SELECT pg_advisory_unlock(:key)'),{'key':key});c.commit()
+    result=execute(postgres_news_engine,{'question':'What does P/E mean?'},thread_id=thread,schema=graph_schema)
+    assert describe(postgres_news_engine,thread,schema=graph_schema)['completed']
+    result.started_at=datetime.now(timezone.utc)-timedelta(days=8)
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        build_graph(checkpointer=saver).update_state({'configurable':{'thread_id':thread}},{'report_state':result.model_dump(mode='json')},as_node='final_report')
+    assert describe(postgres_news_engine,thread,schema=graph_schema)['expired']
+    with pytest.raises(CheckpointUnavailable,match='retention window'):
+        execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+
+
+def test_prevalidation_recovery_preserves_limits_and_retention(postgres_news_engine,graph_schema,monkeypatch):
+    from datetime import datetime,timezone,timedelta
+    from backend.agents import graph,provider
+    from backend.agents.checkpointing import execute,saver_for,describe,CheckpointUnavailable
+    class Crash(BaseException):pass
+    original=graph.validate_request
+    def fail(state,runtime):raise Crash()
+    monkeypatch.setattr(provider,'enabled',lambda:False)
+    monkeypatch.setattr(graph,'validate_request',fail)
+    identifier=str(uuid4())
+    with pytest.raises(Crash):
+        execute(postgres_news_engine,{'question':'What does P/E mean?'},thread_id=identifier,schema=graph_schema)
+    monkeypatch.setattr(graph,'validate_request',original)
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        snapshot=graph.build_graph(checkpointer=saver).get_state({'configurable':{'thread_id':identifier}})
+        assert snapshot.values['limits']['llm_calls']==0
+        assert 'report_state' not in snapshot.values
+        graph.build_graph(checkpointer=saver).update_state({'configurable':{'thread_id':identifier}},
+            {'accepted_at':(datetime.now(timezone.utc)-timedelta(days=8)).isoformat()},as_node='__start__')
+    assert describe(postgres_news_engine,identifier,schema=graph_schema)['expired']
+    with pytest.raises(CheckpointUnavailable,match='retention window'):
+        execute(postgres_news_engine,thread_id=identifier,resume=True,schema=graph_schema)
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        graph.build_graph(checkpointer=saver).update_state({'configurable':{'thread_id':identifier}},
+            {'accepted_at':snapshot.values['accepted_at']},as_node='__start__')
+    monkeypatch.setattr(provider,'enabled',lambda:True)
+    resumed=execute(postgres_news_engine,thread_id=identifier,resume=True,schema=graph_schema)
+    assert resumed.limits.llm_calls==0 and resumed.usage.llm_calls==0

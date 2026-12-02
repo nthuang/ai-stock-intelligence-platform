@@ -260,7 +260,36 @@ and key-protected. The public demo uses labeled deterministic fallbacks and synt
 financials, with no external requests. See [architecture and configuration](docs/agent-architecture.md)
 and [verification results and handoff](docs/research-development-handoff.md).
 
-Latest full verification: **277 tests passed, zero failed/skipped**, including isolated
+Pre-LangGraph full verification: **277 tests passed, zero failed/skipped**, including isolated
 PostgreSQL migration/concurrency tests. The local Docker daemon currently returns HTTP 500,
 so the latest Docker build/smoke verification is outstanding; no live-provider accuracy
 claims are made.
+
+
+The production research workflow now uses **compiled LangGraph** nodes and bounded
+specialist subgraphs, scoped LangChain tools and ChatGroq. The existing financial engines
+remain framework-independent. `POST /research/stream` adds actual SSE progress to the
+terminal; `/research/analyze` remains available. Optional PostgreSQL checkpoints support
+explicit recovery with conservative provider-attempt accounting. Streaming reconnection
+never automatically repeats a workflow.
+
+Install the pinned installer with `python -m pip install --require-hashes -r requirements-bootstrap.lock`,
+then Python 3.13 dependencies with `python -m pip install --require-hashes -r requirements.lock`.
+Checkpoint setup is explicit: `python -m backend.checkpoint_migrations`, using an approved
+database and a dedicated `RESEARCH_CHECKPOINT_SCHEMA`. Enable with
+`RESEARCH_CHECKPOINTS_ENABLED=true`; all durable access requires `X-Research-Key`.
+Public demo always disables durable access and live generation. Physical retention
+cleanup defaults to dry-run: `python -m backend.agents.retention --limit 100`.
+
+See [current architecture, API and safe operational commands](docs/agent-architecture.md)
+and [incremental verification and continuation notes](docs/research-development-handoff.md).
+The prior custom architecture is retained as an explicitly superseded historical document.
+
+
+LangGraph completion verification (December 2, 2026): **305 passed, zero failed/skipped**,
+one upstream deprecation warning; actual disposable PostgreSQL recovery/accounting and
+retention tests passed. Technical, fundamental, research streaming and private-resume
+Chromium checks plus isolated HTTP smoke passed. Clean Python 3.13 hash-locked installation,
+pip check, 85-package vulnerability audit (zero findings/skips), news evaluation and Compose
+configuration passed. Docker image/container verification remains blocked by daemon HTTP
+500. See the handoff for commands, resolved diagnostic failures and recovery limitations.

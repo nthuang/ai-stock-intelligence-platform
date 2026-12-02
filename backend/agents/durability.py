@@ -32,6 +32,8 @@ class ExecutionJournal:
                 payload={'usage':Usage().model_dump(),'slots':{},'limits':limits.model_dump(),
                          'started_at':started_at.isoformat()}
                 self._write(connection,payload)
+            elif payload.get('retired'):
+                raise BudgetExceeded('Research execution has been retired')
             elif payload['limits']!=limits.model_dump():
                 raise ValueError('Cannot change limits when resuming research')
             return Usage.model_validate(payload['usage'])

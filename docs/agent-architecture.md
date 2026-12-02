@@ -1,198 +1,183 @@
-# Evidence-grounded financial research
+# Financial research architecture — LangGraph
 
-Checkpoints 3–5 are implemented; checkpoint 6 has offline workflows, CI and local
-verification, with Docker build/smoke verification blocked by the local Docker daemon.
-This is bounded model-assisted research: Groq selects observations, interpretation types,
-follow-up tools and report order. Python validates predicates and renders factual values
-and explanatory text. It is not unconstrained prose generation or autonomous trading.
-
-## Architectural decision
-
-A dry-run resolver check on December 1, 2026 used the actual Python 3.13 environment and
-all pins in `requirements.txt`:
-
-```bash
-.venv/bin/python -m pip install --dry-run langgraph -r requirements.txt --disable-pip-version-check
-```
-
-Resolution succeeded for LangGraph 1.2.25; no pinned dependency conflict was reported.
-It proposed 20 additional packages, including langchain-core 1.8.5, LangGraph checkpoint,
-prebuilt and SDK packages, and LangSmith. Nothing was installed. This checks package
-metadata compatibility, not runtime interoperability.
-
-The chosen implementation is a small Python workflow with Pydantic contracts. The current
-execution is a bounded, acyclic sequence of optional domain nodes with conditional history
-reads. Native Python makes its allowlist, budget reservations, and state transitions easy
-to inspect without adding an unused persistence/runtime stack. Reevaluate LangGraph when
-durable resume or more complex recovery becomes a demonstrated requirement. Existing Groq
-uses the OpenAI-compatible client; no separate Groq SDK or model is required.
+The production execution path is `backend/agents/graph.py`, a compiled LangGraph
+StateGraph. Financial calculations remain in the existing technical, fundamental,
+quantitative and question-routing modules. The old orchestration description is a
+[superseded historical record](custom-agent-architecture.md); the only executable
+custom runner is a temporary parity reference under `tests/reference/`.
 
 ```mermaid
 flowchart TD
- R[Validated request] --> S[Deterministic supervisor]
- S --> D[Provider-free simple answer]
- S --> C[Clarification]
- S --> E[Scoped financial and news tools]
- E --> P[Parallel PostgreSQL evidence collection]
- P --> K[Observation-aware cache and single-flight lock]
- K --> A[Domain specialist selects evidence and interpretation]
- A --> T[Optional permitted follow-up tool]
- T --> A
- A --> V[Evidence and predicate validation]
- V --> Y[Model orders validated findings]
- Y --> Z[Server-rendered research report]
- K --> Z
+    START --> validate_request --> supervisor
+    supervisor -->|simple question| direct --> final_report
+    supervisor -->|ambiguous request| clarification --> final_report
+    supervisor -->|selected domains only| Evidence
+    subgraph Evidence[Evidence collection: PostgreSQL fan-out; SQLite plan order]
+      technical_evidence
+      fundamental_evidence
+      risk_evidence
+      news_evidence
+    end
+    Evidence --> cache_lookup
+    cache_lookup -->|hit, busy or error| final_report
+    cache_lookup -->|miss| Analysts
+    subgraph Analysts[Selected specialists in plan order]
+      model_and_validate -->|one authorized follow-up| follow_up_tool
+      follow_up_tool -->|one additional model turn| model_and_validate
+      model_and_validate --> finish_specialist
+    end
+    Analysts --> synthesis --> final_report --> END
 ```
 
-## Specialist behavior and shared state
+The root has separate evidence and analyst nodes for each domain. Keyed reducers merge
+`collected` results and `collection_events`; each parallel branch owns one domain.
+PostgreSQL evidence reads run concurrently, up to four branches. SQLite executes in
+plan order to preserve deterministic tight-budget behavior. Analysts execute sequentially
+to share six model-attempt reservations predictably. Each specialist runs its own compiled
+subgraph with at most one follow-up. Root recursion is bounded at 32; specialist recursion
+at 8. No multi-agent framework performs financial calculations.
 
-`analysts.py` keeps four distinct policies with a common validation/execution loop:
+## LangChain boundary and evidence validation
 
-- Technical: historical trend, momentum, SMA/EMA position, RSI/MACD, ranges, volume and
-  crossover context; permitted technical summary/history tools.
-- Fundamental: profitability, comparable growth, cash generation, leverage, liquidity,
-  valuation and filing evidence; permitted fundamental summary/history tools.
-- Risk: volatility, beta, Sharpe, drawdown, returns and correlations; risk metrics tool.
-- News: reported events and uncertain possible influences; financial news tool with
-  existing publication/session filters, Tavily, bounded RSS fallback and exact excerpts.
+Scoped `StructuredTool` objects expose only the selected domain's approved financial
+reads and monitored companies. Pydantic rejects unexpected arguments. Tool execution
+always passes through the existing registry, request budgets and duplicate-read cache.
 
-A specialist receives eligible observations and can choose one follow-up tool on its first
-model turn. Every proposal is validated for tool name, domain ownership, approved company
-scope, and extra fields. A second model turn can interpret the new evidence but cannot
-start another loop. Rejected proposals are recorded; no arbitrary code, SQL, URLs,
-financial refresh, notifications or trades are exposed. Existing deterministic history
-requests remain supported. These are observable decisions, not stored chain-of-thought.
+`ChatPromptTemplate` formats inputs; `ChatGroq` invokes the configured `GROQ_MODEL`
+with temperature zero, JSON-object response mode, bounded input/output and timeout,
+and `max_retries=0`. `JsonOutputParser` parses the result. Native strict JSON-schema or
+provider tool calling is not assumed. There is no capability probe, hidden retry or
+automatic repair request. No live Groq compatibility/quality claim follows from mocked tests.
 
-Typed state contains request/plan, captured cutoff, evidence, provenance, analyst findings,
-rejections, warnings, execution events, usage, cache status and final report. Model-backed
-findings and deterministic fallback findings are explicitly distinguished. No claim of
-higher accuracy than a single-agent system has been measured.
+Model output and application validation share a graph node: unsupported raw prose never
+becomes checkpoint state. Models select stable evidence IDs and finite interpretations;
+predicates check the actual numerical evidence. The server renders financial facts,
+periods, units and provenance. News requires an exact eligible source excerpt. Synthesis
+may order validated findings, but cannot invent claims or suppress contrary evidence.
+Simple numerical and educational answers retain provider-free deterministic routing.
 
-## Evidence and validation
+## Accounting, caching and recovery
 
-`validation.py` assigns content-addressed IDs incorporating company, metric, exact value,
-unit, period and provenance. Financial evidence preserves SEC observation IDs, supporting
-rows, currency and input periods. Technical evidence preserves sessions and observation
-status; risk evidence preserves windows, benchmark and methodology. News evidence retains
-publication timestamps, article metadata and retrieved text.
+Per-request tool/model/news/step limits and cooperative deadlines are shared by all nodes.
+Daily/monthly research LLM reservations and reported token totals use the existing
+`NewsUsage` ledger. News also retains its existing persistent search quota; each physical
+Tavily/RSS request passes the research request guard. **Legacy `/ask` and daily summary
+Groq requests do not share the research LLM ledger.** Their existing limits remain
+separate; the research workflow never invokes their nested model-generation paths.
 
-Models cannot supply free-form numeric claims or replacement units/dates. The accepted
-schema identifies an eligible evidence ID, matching company, and allowed interpretation.
-Extra numerical fields, prose, URLs and fabricated references are rejected. Predicate
-checks go beyond citation existence: positive growth, negative free cash flow, elevated
-RSI and above/below-average positions must match the stored values. Other metrics receive
-fact/definition context rather than unsupported evaluative conclusions.
+Report cache identity includes source observations, financial periods, cutoff semantics,
+configuration and methodology. PostgreSQL advisory locks deduplicate equivalent model
+research across workers. Cached reports preserve current request identity and usage.
 
-News uses the existing exact source excerpt and topic validator. Its conditional influence
-text does not assert causation. Retrieved text remains untrusted; source errors, omitted
-context and ambiguous publication timing remain limitations. Browser rendering uses text
-nodes and only HTTP(S) source links.
+Optional `PostgresSaver` persistence uses a dedicated schema, strict JSON/msgpack allowed
+modules and no pickle fallback. Runtime resources (engines, connections, clients, locks,
+cancellation flags) live in `ExecutionContext`, not graph state. Stored state contains the
+user's research question, financial evidence and validated findings; protect it as private
+application data. Do not place credentials in questions. Execution elapsed time is measured per invocation (resume downtime is included in the
+original deadline, not active execution duration). Private model reasoning is neither
+requested nor stored. Automatic LangSmith export is disabled even if a legacy tracing
+variable is set.
 
-`synthesizer.py` accepts only an
-ordering of already validated finding IDs and preserves omitted contrary findings. The
-server assembles domain sections, potential financial strengths/weaknesses, data gaps and
-limitations. Positive reported growth alongside a negative moving-average distance is
-explicitly presented as coexisting observations, not forced agreement. Unsupported
-synthesis falls back to the validated findings. Interpretation taxonomy is deliberately
-finite; open-ended business narratives and complex causal theses remain outside its scope.
+Execution UUIDs are server generated. Resume uses the saved methodology, cutoff, original
+acceptance time and request limits. The original deadline includes downtime; resuming an
+old run can therefore produce only a partial/fallback result. Completed resume returns the
+persisted final report without executing providers. Missing, expired or incompatible
+sessions fail closed. PostgreSQL advisory locks prevent simultaneous execution/resume of
+the same ID across workers; equivalent cache work has its own lock.
 
-## Current versus historical research
+`ExecutionJournal` commits a stable provider-attempt slot **before** physical I/O. If a
+process fails after reservation, recovery will not repeat that slot, even if it cannot tell
+whether the request reached the provider. Results or token usage may be lost in that
+window; missing results become explicit fallbacks. This is conservative at-most-once
+attempt replay, **not exactly-once external execution**. Persistent daily/monthly charges
+are not refunded. Deterministic reads may repeat after a crash and consume the remaining
+original budget. No provider call is permitted when reservation storage fails.
 
-All workflow reads share a captured UTC boundary. An explicit historical cutoff is passed
-through to fundamentals and excludes current Yahoo snapshots. For current research,
-fundamentals receives `cutoff=None, now=captured_boundary`: existing valuation checks
-require a cached dated snapshot no later than that boundary. No Yahoo refresh occurs.
-Price replay uses current stored revisions, not vintage quotes. Technical/risk/news tools
-use completed exchange sessions; intraday market-move explanation is not implemented.
+## Explicit schema setup and retention
 
-Tools bound companies to four, histories to four financial periods / 60 technical rows,
-and return windows to 126 sessions. Financial audit rows remain available in evidence.
-Technical evidence indexes at most three recent indicator snapshots and ten events per
-company; raw tool history remains bounded separately. Prompts include at most 40 evidence
-items per company and omit repeated SEC audit rows. Serialized model input is capped at
-120,000 characters and model output at 32,000 characters / 2,000 completion tokens.
+No API startup path runs checkpoint migrations. With an operator-selected disposable or
+approved database URL, run:
 
-## Budgets, caching and execution
-
-`provider.py` is the sole Groq boundary reachable through the agent workflow. It uses the
-existing configured model and OpenAI-compatible client with **SDK retries disabled**.
-Neither `research.grounded_narrative` nor `ai_summary.generate_summary` is nested; their
-legacy retry paths cannot evade workflow accounting. Existing `/ask` news remains on its
-original path and is not governed by the new agent-only LLM quota.
-
-Default live limits: four domains, three tool invocations per domain, twelve total tools,
-six LLM attempt reservations including follow-ups and synthesis, eight physical news
-requests, 32 steps and a 90-second deadline. Each specialist interpretation has a 25-second
-cooperative deadline; model HTTP timeout is at most 20 seconds and remaining request time.
-Offline default LLM allowance is zero. One tool can batch up to four companies; it is not
-one SQL query. Cache hits consume steps but not duplicate tool reservations. Failed and
-malformed attempts are not refunded. There are no automatic model retries.
-
-Persistent counters reuse `NewsUsage` with separate `ld:/lm:` request and `td:/tm:` token
-namespaces, fitting its existing 16-character key. PostgreSQL advisory locks serialize
-reservations; process locks support SQLite tests. Charges commit before network access.
-Defaults are 20 requests/day and 200/month, configurable; zero disables consumption.
-Provider-reported total tokens are recorded when available. A ledger failure fails closed;
-missing token metadata is not estimated. No schema migration is required.
-
-News retains its persistent Tavily limits/cache. A context-local guard reserves shared
-request allowance immediately before each actual Tavily or RSS operation; cache hits do
-not reserve network calls. Historical cutoff searches have separate cache identities.
-Tavily and RSS transport calls are bounded; no legacy nested LLM calls are used.
-
-`cache.py` reuses `NewsCache` with hashed agent-specific identities. Keys include request,
-model, methodology version, full source-report fingerprints and news evidence. Revisions
-to warm-up prices or older financial inputs invalidate cached results even if latest
-headline values happen to match. Current request timestamps are excluded from identity;
-explicit historical cutoffs are included. Successful reports default to a five-minute TTL.
-Partial generations are not cached as successes. A cross-worker advisory lock deduplicates
-model work; concurrent equivalent requests receive an explicit in-progress warning.
-Financial evidence is still read before cache lookup to establish freshness.
-
-Independent initial evidence reads run concurrently on PostgreSQL with separate service
-connections; SQLite remains sequential. Results merge in plan order. Model interpretation
-runs sequentially to share the six-call allowance conservatively. Pending futures can be
-cancelled, but running database reads are **not forcibly interrupted**. Deadlines are
-checked between operations; HTTP transport timeouts do not guarantee hard wall-clock
-cancellation of all underlying work. Partial failures retain available observations.
-
-## API, dashboard and offline mode
-
-`POST /research/analyze` accepts `ResearchRequest`; `/ask` remains unchanged. Example:
-
-```json
-{"question":"Analyze Apple momentum and profitability","companies":["AAPL"],
- "domains":["technical","fundamental"],"mode":"learning","benchmark":"SPY",
- "period":"annual","cutoff":"2026-04-24T23:00:00Z"}
+```bash
+export PYTHON_DOTENV_DISABLED=1
+export DATABASE_URL='postgresql://USER@127.0.0.1:PORT/APP_DATABASE'
+export RESEARCH_CHECKPOINT_SCHEMA=research_graph
+.venv/bin/python -m backend.checkpoint_migrations
+export RESEARCH_CHECKPOINTS_ENABLED=true
 ```
 
-For live access, supply `X-Research-Key` matching `RESEARCH_API_KEY` (or the existing
-notification key if no separate research key is configured). Model execution requires
-`RESEARCH_LLM_ENABLED=true` and the existing Groq key/model. `RESEARCH_LLM_DAILY_LIMIT`,
-`RESEARCH_LLM_MONTHLY_LIMIT`, `RESEARCH_CACHE_TTL_SECONDS` and `RESEARCH_PARALLEL` are
-optional controls documented in `.env.example`. No private `.env` was edited.
+The versioned setup wraps pinned `langgraph-checkpoint-postgres==3.2.1` setup in the
+dedicated schema and verifies its revision. It rejects unversioned nonempty schemas and
+incompatible revisions. Application migrations and financial tables are separate. Do not
+point this command at a live database without operator approval.
 
-The AI Research Terminal has company/domain selection, learning/research styles,
-benchmark/period/cutoff controls, findings, evidence/provenance, gaps and actual execution
-statistics. It shows request loading only, not fabricated intermediate agent progress.
-Existing simple answers expose their technical/fundamental/price contexts in a detail view.
+`RESEARCH_CHECKPOINT_RETENTION_DAYS` defaults to 7, clamped to 1–30. It limits resume
+access from the original start. Physical cleanup is explicit and bounded:
 
-Public demo always disables models and external news, even if credentials are present.
-The offline-example button selects committed price fixtures and the explicitly synthetic
-DEMO financial company at a historical cutoff. Missing company financials and news are
-shown as gaps. No fake actual-company filings or invented news are introduced. Fallback
-interpretations are deterministic and labeled; this demonstrates workflow and validation,
-not a live model run. Existing notification/watchlist protections remain intact.
+```bash
+.venv/bin/python -m backend.agents.retention --limit 100          # dry run
+.venv/bin/python -m backend.agents.retention --limit 100 --apply  # approved DB only
+```
 
-## Verification and limitations
+Cleanup selects at most 100 executions by default (maximum 1000) whose most recent
+checkpoint predates retention. A recent write conservatively delays deletion beyond the
+resume window. It skips executing threads. In one transaction it removes only their
+checkpoint blobs/writes/state and compacts their execution journals into minimal retired-ID
+and usage tombstones. Tombstones are retained indefinitely to prevent ID reuse; daily and
+monthly provider accounting is untouched. Never sweep these journal rows by generic cache
+expiry. No automatic background cleanup or live cleanup is configured.
 
-Focused and full verification results, startup commands and remaining checks are in
-[the handoff](research-development-handoff.md). New tests cover tool selection, rejected
-claims, stable IDs, numerical identity, source excerpts, offline restrictions, current vs
-historical valuation behavior, persistent reservations, token accounting, cache reuse and
-invalidation, timeouts, API controls and parallel PostgreSQL evidence collection.
+## API, SSE and terminal
 
-Live Groq/Tavily/SEC/Yahoo quality and rate-limit behavior were not exercised. Model
-selection quality is not measured by mocked tests. The finite interpretation catalog,
-completed-session news, cooperative cancellation, and in-process demo rate limits are
-intentional boundaries, not claims of unrestricted research autonomy.
+- `POST /research/analyze`: existing synchronous `ResearchState` response.
+- `POST /research/stream`: connection-scoped SSE for a new execution.
+- `POST /research/{uuid}/resume`: explicit durable resume, synchronous response.
+- `POST /research/{uuid}/resume/stream`: explicit durable resume over SSE.
+- `GET /research/{uuid}/checkpoint`: private compatibility/expiry/resumability metadata.
+
+Live research and all durable access require `X-Research-Key` (configured with
+`RESEARCH_API_KEY`, falling back to `NOTIFICATION_API_KEY`). This is a single-operator
+shared-key boundary, not per-user tenancy. IDs do not grant access. Public demo disables
+models and durable access even when keys/settings exist. Local demo with persistence
+enabled also requires the private key.
+
+SSE emits actual graph-node start/completion/failure events, supervisor domain selection,
+evidence-validation counts, cache status, usage and elapsed time. Intermediate messages
+contain only allowlisted metadata, never prompts or raw tool/model output. Only the
+validated final `ResearchState` is transmitted as a report. Local structured counters
+record fixed event names without research content. Optional external LangSmith integration
+was evaluated and deferred; no paid tracing service is required.
+
+Two stream workers per API process and queues of 128 events bound concurrent work and
+queued messages. A slow/full queue or disconnect signals cancellation. Budget reservations
+and subsequent graph nodes stop; an in-flight network or database operation may finish.
+Timeouts are cooperative, not a hard kill of database work. There is no durable SSE event
+replay or automatic reconnection. `Last-Event-ID` does not restart execution. Repeating a
+new POST starts a new execution; use the saved UUID and explicit resume for recovery.
+Process restart loses event queues but retains PostgreSQL checkpoints when enabled.
+
+The existing terminal uses fetch streaming so it can send private headers. It displays
+selected/not-selected domains, pending/running/completed/failed/unavailable/interrupted
+states, actual collection and synthesis progress, counters, cache status, execution UUID,
+partial failures and the validated final report. Stop aborts the connection. Resume is
+explicit and retains the original request. Keys remain in the password input, not storage.
+
+## Dependencies and verification
+
+Runtime pins are in `requirements.txt`; all transitives and hashes are in
+`requirements.lock`, generated for Python 3.13. Docker and CI first install the security-pinned installer with
+`python -m pip install --require-hashes -r requirements-bootstrap.lock`, then install
+`python -m pip install --require-hashes -r requirements.lock`. The optional developer
+command to regenerate the lock is `uv pip compile requirements.txt --universal
+--python-version 3.13 --generate-hashes --output-file requirements.lock`; uv is not a
+runtime dependency. Review dependency changes and rerun parity/security tests afterward.
+
+Actual verification results and continuation instructions are recorded incrementally in
+[the development handoff](research-development-handoff.md). Original backtest fixtures and
+financial formulas remain unchanged. No live providers are used during automated tests.
+
+Framework design references: [LangGraph graph API](https://docs.langchain.com/oss/python/langgraph/graph-api),
+[persistence](https://docs.langchain.com/oss/python/langgraph/persistence),
+[PostgreSQL setup](https://docs.langchain.com/oss/python/langgraph/add-memory),
+[ChatGroq](https://docs.langchain.com/oss/python/integrations/chat/groq), and
+[Groq structured outputs](https://console.groq.com/docs/structured-outputs).

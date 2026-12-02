@@ -41,6 +41,7 @@ class WorkflowState(TypedDict,total=False):
     thread_id: str
     graph_version: str
     cache_key: str | None
+    accepted_at: str
 
 
 @dataclass
@@ -49,6 +50,7 @@ class ExecutionContext:
     started: float=field(default_factory=monotonic)
     budget: Budget | None=None
     journal: object=None
+    cancel: object=None
     registries: dict=field(default_factory=dict)
     cache_lease: object=None
     cache_connection: object=None
@@ -73,14 +75,19 @@ def save(report,**updates):
     return {'report_state':report.model_dump(mode='json'),**updates}
 
 
+def resolve_limits(limits=None):
+    return Limits.model_validate(limits or
+        ({'llm_calls':6,'steps':32,'seconds':90} if provider.enabled() else {}))
+
+
 def validate_request(state,runtime: Runtime[ExecutionContext]):
     request=ResearchRequest.model_validate(state['request'])
-    limits=Limits.model_validate(state.get('limits') or
-        ({'llm_calls':6,'steps':32,'seconds':90} if provider.enabled() else {}))
+    limits=resolve_limits(state.get('limits'))
+    accepted=datetime.fromisoformat(state['accepted_at']) if state.get('accepted_at') else datetime.now(timezone.utc)
     report=ResearchState(request=request,plan=Plan(route='clarification',objective=request.question,reason='Awaiting supervisor'),
-        analysis_cutoff=request.cutoff or datetime.now(timezone.utc),limits=limits,
+        analysis_cutoff=request.cutoff or accepted,started_at=accepted,limits=limits,
         **({'research_id':state['thread_id']} if state.get('thread_id') else {}))
-    runtime.context.budget=Budget(limits,journal=runtime.context.journal,started_at=report.started_at)
+    runtime.context.budget=Budget(limits,journal=runtime.context.journal,started_at=report.started_at,cancel=runtime.context.cancel)
     return save(report,parallel=runtime.context.engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true')
 
 
@@ -105,7 +112,7 @@ def direct_answer(state,runtime: Runtime[ExecutionContext]):
     return save(report)
 
 
-def clarify(state):
+def clarify(state,runtime):
     report=report_of(state);report.status='clarification';report.warnings.append(report.plan.reason)
     return save(report)
 
@@ -220,17 +227,19 @@ def final_report(state,runtime: Runtime[ExecutionContext]):
 
 
 def build_graph(*,checkpointer=None,interrupt_after=None):
+    from backend.agents.events import observed
     builder=StateGraph(WorkflowState,context_schema=ExecutionContext)
-    builder.add_node('validate_request',validate_request)
-    builder.add_node('supervisor',supervise)
-    builder.add_node('direct',direct_answer)
-    builder.add_node('clarification',clarify)
-    builder.add_node('cache_lookup',cache_lookup)
-    builder.add_node('synthesis',synthesis)
-    builder.add_node('final_report',final_report)
+    def add(name,function):builder.add_node(name,observed(name,function))
+    add('validate_request',validate_request)
+    add('supervisor',supervise)
+    add('direct',direct_answer)
+    add('clarification',clarify)
+    add('cache_lookup',cache_lookup)
+    add('synthesis',synthesis)
+    add('final_report',final_report)
     for domain in DOMAINS:
-        builder.add_node(domain+'_evidence',evidence_node(domain))
-        builder.add_node(domain+'_analyst',analyst_node(domain))
+        add(domain+'_evidence',evidence_node(domain))
+        add(domain+'_analyst',analyst_node(domain))
         builder.add_conditional_edges(domain+'_evidence',next_evidence(domain),[d+'_evidence' for d in DOMAINS if d!=domain]+['cache_lookup'])
         builder.add_conditional_edges(domain+'_analyst',next_analyst(domain),[d+'_analyst' for d in DOMAINS if d!=domain]+['synthesis'])
     builder.add_edge(START,'validate_request');builder.add_edge('validate_request','supervisor')
@@ -244,20 +253,24 @@ def build_graph(*,checkpointer=None,interrupt_after=None):
 WORKFLOW=build_graph()
 
 
-def run(engine,request,*,limits=None,graph_limit=32):
+def run(engine,request,*,limits=None,graph_limit=32,on_event=None,cancel=None,thread_id=None):
     from backend.agents.checkpointing import enabled,execute
-    if enabled():return execute(engine,request,limits=limits)
+    if enabled():return execute(engine,request,limits=limits,on_event=on_event,cancel=cancel,thread_id=thread_id)
     request=ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
     limits=limits.model_dump() if isinstance(limits,Limits) else limits
-    ctx=ExecutionContext(engine)
-    concurrency=4 if engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true' else 1
+    ctx=ExecutionContext(engine,cancel=cancel)
+    # Custom streaming needs a waiter worker in addition to the graph task.
+    # SQLite remains sequential through conditional edges, not executor starvation.
+    concurrency=4 if engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true' else 2
     output=None
     try:
         with tracing_context(enabled=False):
-            for output in WORKFLOW.stream({'request':request.model_dump(mode='json'),'limits':limits or {},'collected':{},'collection_events':{}},
+            for mode,value in WORKFLOW.stream({'request':request.model_dump(mode='json'),'limits':limits or {},'collected':{},'collection_events':{},
+                    **({'thread_id':thread_id} if thread_id else {})},
                     config={'recursion_limit':min(32,max(1,graph_limit)),'max_concurrency':concurrency,'callbacks':[]},
-                    context=ctx,stream_mode='values'):
-                pass
+                    context=ctx,stream_mode=['values','custom']):
+                if mode=='values':output=value
+                elif on_event:on_event(value)
         return report_of(output)
     except GraphRecursionError:
         if output and output.get('report_state'):
