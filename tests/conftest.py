@@ -16,12 +16,14 @@ def block_external_ai(monkeypatch):
     """Tests must explicitly mock providers; developer keys never reach a network."""
     from openai._base_client import SyncAPIClient
     from tavily import TavilyClient
+    from groq._base_client import SyncAPIClient as GroqSyncAPIClient
     from backend import news
     import yfinance as yf
 
     def blocked(*args, **kwargs):
         raise AssertionError("Unmocked external AI request in automated test")
     monkeypatch.setattr(SyncAPIClient, "request", blocked)
+    monkeypatch.setattr(GroqSyncAPIClient, "request", blocked)
     monkeypatch.setattr(TavilyClient, "search", blocked)
     monkeypatch.setattr(yf, 'download', blocked)
     monkeypatch.setattr(yf, 'Search', blocked)

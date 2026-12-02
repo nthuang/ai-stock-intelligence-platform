@@ -1,124 +1,270 @@
-"""Bounded specialists, validated evidence and synthesis; simple requests bypass it."""
-from datetime import datetime, timezone
-import re
+"""Compiled LangGraph orchestration; calculations and policy remain framework-independent."""
+from dataclasses import dataclass,field
+from datetime import datetime,timezone
 from time import monotonic
+from typing import Annotated,TypedDict
+import os
+import re
 
 from fastapi.encoders import jsonable_encoder
-from backend.agents.state import ResearchRequest, ResearchState, Limits, ExecutionEvent, ToolResult, AnalystResult
+from langgraph.graph import StateGraph,START,END
+from langgraph.runtime import Runtime
+from langgraph.errors import GraphRecursionError
+from langsmith import tracing_context
+from backend.agents.state import ResearchRequest,ResearchState,Limits,Plan,ExecutionEvent,ToolResult,AnalystResult
 from backend.agents.supervisor import plan
 from backend.agents.tools import ToolRegistry
+from backend.agents.framework_tools import scoped_tools
 from backend.agents.budgets import Budget
-from backend.question_routing import answer
-from backend.agents import provider, cache
+from backend.agents import provider,cache
 from backend.agents.analysts import investigate
 from backend.agents.validation import evidence_for
 from backend.agents.synthesizer import synthesize
+from backend.question_routing import answer
+
+DOMAINS=('technical','fundamental','risk','news')
 
 
-def run(engine, request, *, limits=None):
-    # Revalidate even model inputs: do not trust model_copy/model_construct bypasses.
-    request = ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
-    limits = Limits.model_validate(limits.model_dump() if isinstance(limits,Limits) else limits or
+def merge_domains(left,right):
+    """Associative keyed reducer; branches own distinct domains, merge in stable order."""
+    return dict(sorted({**left,**right}.items()))
+
+
+class WorkflowState(TypedDict,total=False):
+    request: dict
+    limits: dict
+    report_state: dict
+    collected: Annotated[dict,merge_domains]
+    collection_events: Annotated[dict,merge_domains]
+    cache_status: str
+    parallel: bool
+    thread_id: str
+    graph_version: str
+    cache_key: str | None
+
+
+@dataclass
+class ExecutionContext:
+    engine: object
+    started: float=field(default_factory=monotonic)
+    budget: Budget | None=None
+    journal: object=None
+    registries: dict=field(default_factory=dict)
+    cache_lease: object=None
+    cache_connection: object=None
+    cache_key: str | None=None
+
+    def registry(self,domain,report):
+        if domain not in self.registries:
+            self.registries[domain]=ToolRegistry(self.engine,report,self.budget)
+        return self.registries[domain]
+
+    def close(self):
+        if self.cache_lease is not None:
+            self.cache_lease.__exit__(None,None,None)
+            self.cache_lease=None
+
+
+def report_of(state):
+    return ResearchState.model_validate(state['report_state'])
+
+
+def save(report,**updates):
+    return {'report_state':report.model_dump(mode='json'),**updates}
+
+
+def validate_request(state,runtime: Runtime[ExecutionContext]):
+    request=ResearchRequest.model_validate(state['request'])
+    limits=Limits.model_validate(state.get('limits') or
         ({'llm_calls':6,'steps':32,'seconds':90} if provider.enabled() else {}))
-    started = monotonic()
-    selected = plan(engine,request)
-    state = ResearchState(request=request,plan=selected,analysis_cutoff=request.cutoff or datetime.now(timezone.utc),limits=limits)
-    if selected.route == 'clarification':
-        state.status = 'clarification'
-        state.warnings.append(selected.reason)
-    elif selected.route == 'direct':
-        direct_request = request.model_copy(update={'question':request.question+' '+' '.join(request.companies)})
-        direct = answer(engine,direct_request)
-        state.status = 'direct'
-        state.direct_answer = jsonable_encoder(direct)
-    else:
-        budget = Budget(limits)
-        registries={domain:ToolRegistry(engine,state,budget) for domain in selected.domains}
-        def collect(domain):
-            domain_started=monotonic()
-            registry=registries[domain]
-            from backend import news
-            results=[]
-            if domain=='news' and (not provider.enabled() or news.availability()):
-                results.append(ToolResult(name='news',domain=domain,status='unavailable',
-                    message='News provider access disabled or unavailable; no external request made.'))
+    report=ResearchState(request=request,plan=Plan(route='clarification',objective=request.question,reason='Awaiting supervisor'),
+        analysis_cutoff=request.cutoff or datetime.now(timezone.utc),limits=limits,
+        **({'research_id':state['thread_id']} if state.get('thread_id') else {}))
+    runtime.context.budget=Budget(limits,journal=runtime.context.journal,started_at=report.started_at)
+    return save(report,parallel=runtime.context.engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true')
+
+
+def supervise(state,runtime: Runtime[ExecutionContext]):
+    report=report_of(state)
+    report.plan=plan(runtime.context.engine,report.request)
+    return save(report)
+
+
+def route_plan(state):
+    report=report_of(state)
+    if report.plan.route!='workflow':return report.plan.route
+    if not state['parallel']:return report.plan.domains[0]+'_evidence'
+    return [domain+'_evidence' for domain in report.plan.domains]
+
+
+def direct_answer(state,runtime: Runtime[ExecutionContext]):
+    report=report_of(state)
+    request=report.request.model_copy(update={'question':report.request.question+' '+' '.join(report.request.companies)})
+    report.direct_answer=jsonable_encoder(answer(runtime.context.engine,request))
+    report.status='direct'
+    return save(report)
+
+
+def clarify(state):
+    report=report_of(state);report.status='clarification';report.warnings.append(report.plan.reason)
+    return save(report)
+
+
+def evidence_node(domain):
+    def collect(state,runtime: Runtime[ExecutionContext]):
+        from backend import news
+        report=report_of(state);ctx=runtime.context;started=monotonic()
+        registry=ctx.registry(domain,report)
+        results=[]
+        if domain=='news' and (not provider.enabled() or news.availability()):
+            results.append(ToolResult(name='news',domain=domain,status='unavailable',
+                message='News provider access disabled or unavailable; no external request made.'))
+        else:
+            name={'technical':'technical_summary','fundamental':'fundamental_summary','risk':'risk_metrics','news':'financial_news'}[domain]
+            tools=scoped_tools(registry,domain)
+            result=ToolResult.model_validate(tools[name].invoke({'companies':report.plan.companies}))
+            results.append(result)
+            if result.status=='ok' and domain in ('technical','fundamental') and re.search(
+                    r'history|historical|crossovers?|over time|statement trends',report.request.question,re.I):
+                results.append(ToolResult.model_validate(tools[domain+'_history'].invoke({'companies':report.plan.companies})))
+        event=ExecutionEvent(domain=domain,action='evidence collection',status=results[-1].status,
+                             elapsed_ms=round((monotonic()-started)*1000,2))
+        return {'collected':{domain:[r.model_dump(mode='json') for r in results]},
+                'collection_events':{domain:event.model_dump(mode='json')}}
+    return collect
+
+
+def next_evidence(domain):
+    def route(state):
+        if state['parallel']:return 'cache_lookup'
+        domains=report_of(state).plan.domains;index=domains.index(domain)+1
+        return domains[index]+'_evidence' if index<len(domains) else 'cache_lookup'
+    return route
+
+
+def cache_lookup(state,runtime: Runtime[ExecutionContext]):
+    report=report_of(state);ctx=runtime.context
+    report.results=[ToolResult.model_validate(r) for domain in report.plan.domains for r in state['collected'][domain]]
+    report.events=[ExecutionEvent.model_validate(state['collection_events'][domain]) for domain in report.plan.domains]
+    status='miss'
+    if provider.enabled():
+        try:
+            ctx.cache_key=cache.key_for(report)
+            ctx.cache_lease=cache.singleflight(ctx.engine,ctx.cache_key)
+            ctx.cache_connection=ctx.cache_lease.__enter__()
+            if ctx.cache_connection is None:
+                status='busy';report.warnings.append('Equivalent research is in progress; retry to use its cache')
             else:
-                name={'technical':'technical_summary','fundamental':'fundamental_summary',
-                      'risk':'risk_metrics','news':'financial_news'}[domain]
-                result=registry.execute(domain,{'name':name,'companies':selected.companies})
-                results.append(result)
-                if result.status=='ok' and domain in ('technical','fundamental') and re.search(
-                        r'history|historical|crossovers?|over time|statement trends',request.question,re.I):
-                    results.append(registry.execute(domain,{'name':domain+'_history','companies':selected.companies}))
-            return results,ExecutionEvent(domain=domain,action='evidence collection',status=results[-1].status,
-                elapsed_ms=round((monotonic()-domain_started)*1000,2))
-        # PostgreSQL readers own separate connections. SQLite StaticPool tests must remain sequential.
-        import os
-        if engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true' and len(selected.domains)>1:
-            from concurrent.futures import ThreadPoolExecutor,TimeoutError
-            pool=ThreadPoolExecutor(max_workers=min(4,len(selected.domains)))
-            futures={domain:pool.submit(collect,domain) for domain in selected.domains}
-            try:
-                for domain in selected.domains:
-                    try:
-                        results,event=futures[domain].result(timeout=max(.001,budget.remaining()))
-                    except TimeoutError:
-                        futures[domain].cancel()
-                        results=[ToolResult(name='deadline',domain=domain,status='limited',message='Evidence collection deadline reached')]
-                        event=ExecutionEvent(domain=domain,action='evidence collection',status='limited',elapsed_ms=0)
-                    state.results.extend(results);state.events.append(event)
-            finally:
-                pool.shutdown(wait=False,cancel_futures=True)
-        else:
-            for domain in selected.domains:
-                results,event=collect(domain)
-                state.results.extend(results);state.events.append(event)
-        def analyze():
-            for domain in selected.domains:
-                domain_results=[r for r in state.results if r.domain==domain]
-                before=len(domain_results)
-                started_domain=monotonic()
-                analyst,_=investigate(engine,state,registries[domain],budget,domain,domain_results)
-                state.results.extend(domain_results[before:])
-                state.analysts.append(analyst)
-                state.events.append(ExecutionEvent(domain=domain,action='specialist interpretation',
-                    status=analyst.status,elapsed_ms=round((monotonic()-started_domain)*1000,2)))
-            state.evidence=evidence_for(state.results)
-            state.report=synthesize(engine,state,budget)
-        if provider.enabled():
-            key=cache.key_for(state)
-            try:
-                with cache.singleflight(engine,key) as connection:
-                    if connection is None:
-                        state.warnings.append('Equivalent research is in progress; retry to use its cache')
-                    else:
-                        cached=cache.read(connection,key)
-                        if cached:
-                            state.analysts=[AnalystResult.model_validate(a) for a in cached['analysts']]
-                            state.results=[ToolResult.model_validate(r) for r in cached['results']]
-                            state.report={**cached['report'],'analysis_cutoff':state.analysis_cutoff.isoformat()}
-                            state.cache_hit=True
-                        else:
-                            analyze()
-                            cache.write(connection,key,state)
-            except Exception as exc:
-                state.warnings.append('Research cache or execution unavailable ('+type(exc).__name__+')')
-        else:
-            analyze()
-        state.evidence=evidence_for(state.results)
-        state.generation_mode='groq_selected_server_rendered' if any(
-            f.origin=='groq' for a in state.analysts for f in a.findings) else 'deterministic_fallback'
-        state.usage = budget.usage.model_copy(deep=True)
-        statuses = [result.status for result in state.results]
-        state.status = 'completed' if all(s=='ok' for s in statuses) else 'partial' if 'ok' in statuses else 'unavailable'
-        if any(a.status!='completed' for a in state.analysts) and state.status=='completed':
-            state.status='partial'
-        if not state.analysts:
-            state.status='unavailable'
-        state.warnings.extend([
+                cached=cache.read(ctx.cache_connection,ctx.cache_key)
+                if cached:
+                    report.analysts=[AnalystResult.model_validate(a) for a in cached['analysts']]
+                    report.results=[ToolResult.model_validate(r) for r in cached['results']]
+                    report.report={**cached['report'],'analysis_cutoff':report.analysis_cutoff.isoformat()}
+                    report.cache_hit=True;status='hit'
+        except Exception as exc:
+            status='error';report.warnings.append('Research cache unavailable ('+type(exc).__name__+')')
+    return save(report,cache_status=status,cache_key=ctx.cache_key)
+
+
+def route_cache(state):
+    if state['cache_status']!='miss':return 'final_report'
+    return report_of(state).plan.domains[0]+'_analyst'
+
+
+def analyst_node(domain):
+    def analyze(state,runtime: Runtime[ExecutionContext]):
+        report=report_of(state);ctx=runtime.context;started=monotonic()
+        results=[r for r in report.results if r.domain==domain];before=len(results)
+        analyst,_=investigate(ctx.engine,report,ctx.registry(domain,report),ctx.budget,domain,results)
+        report.results.extend(results[before:]);report.analysts.append(analyst)
+        report.events.append(ExecutionEvent(domain=domain,action='specialist interpretation',status=analyst.status,
+                                           elapsed_ms=round((monotonic()-started)*1000,2)))
+        return save(report)
+    return analyze
+
+
+def next_analyst(domain):
+    def route(state):
+        domains=report_of(state).plan.domains;index=domains.index(domain)+1
+        return domains[index]+'_analyst' if index<len(domains) else 'synthesis'
+    return route
+
+
+def synthesis(state,runtime: Runtime[ExecutionContext]):
+    report=report_of(state);ctx=runtime.context
+    report.evidence=evidence_for(report.results)
+    report.report=synthesize(ctx.engine,report,ctx.budget)
+    if ctx.cache_connection is not None:
+        try:cache.write(ctx.cache_connection,ctx.cache_key,report)
+        except Exception as exc:report.warnings.append('Research cache write unavailable ('+type(exc).__name__+')')
+    return save(report)
+
+
+def final_report(state,runtime: Runtime[ExecutionContext]):
+    report=report_of(state);ctx=runtime.context
+    report.usage=ctx.budget.usage.model_copy(deep=True)
+    if report.plan.route=='workflow':
+        report.evidence=evidence_for(report.results)
+        report.generation_mode='groq_selected_server_rendered' if any(f.origin=='groq' for a in report.analysts for f in a.findings) else 'deterministic_fallback'
+        statuses=[r.status for r in report.results]
+        report.status='completed' if statuses and all(s=='ok' for s in statuses) else 'partial' if 'ok' in statuses else 'unavailable'
+        if any(a.status!='completed' for a in report.analysts) and report.status=='completed':report.status='partial'
+        if not report.analysts:report.status='unavailable'
+        report.warnings.extend([
             'Model-selected findings are predicate-validated and server-rendered; rejected claims are never displayed.',
             'Price history uses current stored revisions. Historical research excludes current valuations; current research uses only cached snapshots dated by the captured cutoff.',
             'Deadline checks are cooperative between reads; running database calls are not forcibly interrupted.',
         ])
-    state.elapsed_ms = round((monotonic()-started)*1000,2)
-    return state
+    report.elapsed_ms=round((monotonic()-ctx.started)*1000,2)
+    return save(report)
+
+
+def build_graph(*,checkpointer=None,interrupt_after=None):
+    builder=StateGraph(WorkflowState,context_schema=ExecutionContext)
+    builder.add_node('validate_request',validate_request)
+    builder.add_node('supervisor',supervise)
+    builder.add_node('direct',direct_answer)
+    builder.add_node('clarification',clarify)
+    builder.add_node('cache_lookup',cache_lookup)
+    builder.add_node('synthesis',synthesis)
+    builder.add_node('final_report',final_report)
+    for domain in DOMAINS:
+        builder.add_node(domain+'_evidence',evidence_node(domain))
+        builder.add_node(domain+'_analyst',analyst_node(domain))
+        builder.add_conditional_edges(domain+'_evidence',next_evidence(domain),[d+'_evidence' for d in DOMAINS if d!=domain]+['cache_lookup'])
+        builder.add_conditional_edges(domain+'_analyst',next_analyst(domain),[d+'_analyst' for d in DOMAINS if d!=domain]+['synthesis'])
+    builder.add_edge(START,'validate_request');builder.add_edge('validate_request','supervisor')
+    builder.add_conditional_edges('supervisor',route_plan,['direct','clarification']+[d+'_evidence' for d in DOMAINS])
+    builder.add_edge('direct','final_report');builder.add_edge('clarification','final_report')
+    builder.add_conditional_edges('cache_lookup',route_cache,['final_report']+[d+'_analyst' for d in DOMAINS])
+    builder.add_edge('synthesis','final_report');builder.add_edge('final_report',END)
+    return builder.compile(checkpointer=checkpointer,interrupt_after=interrupt_after,name='financial_research')
+
+
+WORKFLOW=build_graph()
+
+
+def run(engine,request,*,limits=None,graph_limit=32):
+    from backend.agents.checkpointing import enabled,execute
+    if enabled():return execute(engine,request,limits=limits)
+    request=ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
+    limits=limits.model_dump() if isinstance(limits,Limits) else limits
+    ctx=ExecutionContext(engine)
+    concurrency=4 if engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true' else 1
+    output=None
+    try:
+        with tracing_context(enabled=False):
+            for output in WORKFLOW.stream({'request':request.model_dump(mode='json'),'limits':limits or {},'collected':{},'collection_events':{}},
+                    config={'recursion_limit':min(32,max(1,graph_limit)),'max_concurrency':concurrency,'callbacks':[]},
+                    context=ctx,stream_mode='values'):
+                pass
+        return report_of(output)
+    except GraphRecursionError:
+        if output and output.get('report_state'):
+            report=report_of(output);report.status='partial' if report.results else 'unavailable'
+            report.warnings.append('LangGraph execution step limit reached')
+            report.usage=ctx.budget.usage.model_copy(deep=True)
+            return report
+        raise
+    finally:
+        ctx.close()

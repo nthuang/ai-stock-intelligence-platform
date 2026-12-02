@@ -107,6 +107,7 @@ class ResearchState(Contract):
     report: dict[str, JsonValue] = Field(default_factory=dict)
     cache_hit: bool = False
     generation_mode: str = 'deterministic_fallback'
+    lifecycle: Literal['completed','interrupted'] = 'completed'
 
 
 class Evidence(Contract):

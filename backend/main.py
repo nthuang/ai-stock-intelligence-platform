@@ -295,7 +295,20 @@ from backend.agents.state import ResearchRequest, ResearchState
 @app.post('/research/analyze', response_model=ResearchState)
 def analyze_research(request: ResearchRequest):
     from backend.agents.graph import run
-    return run(engine,request)
+    from backend.agents.checkpointing import CheckpointUnavailable
+    try:return run(engine,request)
+    except CheckpointUnavailable as exc:raise HTTPException(503,detail=str(exc)) from None
+
+
+from uuid import UUID
+
+
+@app.post('/research/{research_id}/resume', response_model=ResearchState)
+def resume_research(research_id: UUID):
+    from backend.agents.checkpointing import execute,enabled,CheckpointUnavailable
+    if not enabled():raise HTTPException(503,detail='Durable research is not enabled')
+    try:return execute(engine,thread_id=str(research_id),resume=True)
+    except CheckpointUnavailable as exc:raise HTTPException(409,detail=str(exc)) from None
 
 
 @app.post("/stock-news", response_model=StockNewsResponse)

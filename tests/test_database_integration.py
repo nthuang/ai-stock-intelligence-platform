@@ -303,3 +303,67 @@ def test_agent_persistent_budget_and_parallel_collection(postgres_news_engine,mo
     assert [r.domain for r in result.results]==['technical','fundamental']
     assert all(r.status=='ok' for r in result.results)
     assert result.usage.tool_calls==2
+
+
+@pytest.fixture
+def graph_schema(postgres_news_engine):
+    from backend.agents.checkpointing import setup
+    name='graph_test_'+uuid4().hex
+    setup(postgres_news_engine,schema=name)
+    yield name
+    # Only the test-created schema is removed; never application/live records.
+    with postgres_news_engine.begin() as connection:
+        connection.execute(text(f'DROP SCHEMA "{name}" CASCADE'))
+
+
+def test_langgraph_checkpoint_resume_and_isolation(postgres_news_engine,graph_schema,monkeypatch):
+    from backend.agents.checkpointing import execute,saver_for
+    from backend import technical
+    monkeypatch.setattr(technical,'report',lambda *a,**k:{'status':'ok','latest':{'date':'2026-01-02','rsi_14':72}})
+    thread=str(uuid4())
+    initial=execute(postgres_news_engine,{'question':'Analyze Apple momentum','cutoff':'2026-01-03T00:00:00Z'},
+        thread_id=thread,schema=graph_schema,interrupt_after=['cache_lookup'])
+    assert initial.lifecycle=='interrupted' and initial.research_id==thread
+    resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    assert resumed.lifecycle=='completed' and resumed.analysis_cutoff==initial.analysis_cutoff
+    assert resumed.analysts and resumed.usage.tool_calls==initial.usage.tool_calls
+    again=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    assert again.model_dump()==resumed.model_dump()
+    with saver_for(postgres_news_engine,schema=graph_schema) as saver:
+        data=saver.get_tuple({'configurable':{'thread_id':thread}})
+        assert data and data.checkpoint['channel_values']['report_state']['research_id']==thread
+        assert saver.get_tuple({'configurable':{'thread_id':str(uuid4())}}) is None
+        serialized=str(data.checkpoint['channel_values'])
+        assert 'ExecutionContext' not in serialized and 'GROQ_API_KEY' not in serialized
+
+
+def test_langgraph_resume_does_not_repeat_ambiguous_model_request(postgres_news_engine,graph_schema,monkeypatch):
+    from backend.agents.checkpointing import execute
+    from backend.agents import provider
+    from backend import technical
+    from backend.models import NewsUsage
+    class SimulatedCrash(BaseException):pass
+    calls=[]
+    class Model:
+        def __init__(self,**kwargs):assert kwargs['max_retries']==0
+        def bind(self,**kwargs):return self
+        def invoke(self,*a,**k):calls.append(1);raise SimulatedCrash()
+    monkeypatch.setenv('DATA_MODE','live');monkeypatch.setenv('RESEARCH_LLM_ENABLED','true');monkeypatch.setenv('GROQ_API_KEY','test-only')
+    monkeypatch.setattr(provider,'ChatGroq',Model)
+    monkeypatch.setattr(technical,'report',lambda *a,**k:{'status':'ok','latest':{'date':'2026-01-02','rsi_14':72}})
+    thread=str(uuid4())
+    with pytest.raises(SimulatedCrash):
+        execute(postgres_news_engine,{'question':'Analyze Apple momentum'},thread_id=thread,schema=graph_schema)
+    result=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    assert calls==[1] and result.usage.llm_calls==1
+    assert result.analysts[0].status=='fallback' and result.analysts[0].warnings
+    with postgres_news_engine.connect() as c:
+        assert c.scalar(select(NewsUsage.searches).where(NewsUsage.period.like('ld:%')))==1
+
+
+def test_graph_setup_is_explicit_and_schema_scoped(postgres_news_engine):
+    from backend.agents.checkpointing import execute,setup,CheckpointUnavailable
+    schema='graph_test_'+uuid4().hex
+    with pytest.raises(CheckpointUnavailable):
+        execute(postgres_news_engine,{'question':'Analyze Apple momentum'},schema=schema)
+    with pytest.raises(ValueError):setup(postgres_news_engine,schema='public')

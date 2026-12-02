@@ -16,8 +16,8 @@ The new private live `/research/analyze` endpoint and AI Research Terminal are i
 Offline fallback execution is clearly labeled, with a synthetic DEMO financial example.
 
 Tests so far: focused existing workflow/news **80 passed**; initial new specialist/budget
-suite **19 passed**. Final full suite against disposable PostgreSQL: **276 passed,
-zero failed/skipped**, 61.11 seconds, two existing test-client deprecation warnings.
+suite **19 passed**. Final full suite against disposable PostgreSQL: **277 passed,
+zero failed/skipped**, 69.26 seconds, two existing test-client deprecation warnings.
 This includes migration, persistent budget, parallel collection, backtest and news-policy
 regressions. The initial isolated PostgreSQL run had four existing timezone assertions
 fail because initdb inherited Los Angeles time; configuring only the disposable databases

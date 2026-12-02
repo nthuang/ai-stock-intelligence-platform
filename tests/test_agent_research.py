@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
+from langchain_core.messages import AIMessage
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -100,14 +101,14 @@ def test_persistent_limits_failed_attempts_and_token_accounting(engine,monkeypat
     monkeypatch.setenv('RESEARCH_LLM_DAILY_LIMIT','1')
     options=[]
     class Client:
-        def with_options(self,**kwargs):
-            options.append(kwargs);return self
-        @property
-        def chat(self): return SimpleNamespace(completions=self)
-        def create(self,**kwargs):
-            assert kwargs['model']==ai_summary.GROQ_MODEL
-            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{"findings":[]}'))],usage=SimpleNamespace(total_tokens=42))
-    monkeypatch.setattr(ai_summary,'_get_client',lambda:Client())
+        def __init__(self,**kwargs):options.append(kwargs)
+        def bind(self,**kwargs):
+            assert kwargs=={'response_format':{'type':'json_object'}}
+            return self
+        def invoke(self,messages,**kwargs):
+            assert options[-1]['model']==ai_summary.GROQ_MODEL
+            return AIMessage(content='{"findings":[]}',usage_metadata={'input_tokens':20,'output_tokens':22,'total_tokens':42})
+    monkeypatch.setattr(provider,'ChatGroq',Client)
     budget=Budget(Limits(llm_calls=6))
     provider.complete(engine,budget,'technical','system',{})
     with pytest.raises(BudgetExceeded,match='Persistent'):
@@ -201,18 +202,17 @@ def test_model_workflow_cache_followup_and_invalidation(engine,monkeypatch):
         return {'status':'ok','latest':latest,'series':[{'date':'2025-12-31','distance_sma_200_pct':1.},latest]}
     monkeypatch.setattr(technical,'report',report)
     class Client:
-        def with_options(self,**kwargs):return self
-        @property
-        def chat(self):return SimpleNamespace(completions=self)
-        def create(self,**kwargs):
-            context=json.loads(kwargs['messages'][-1]['content']);requests.append(context)
+        def __init__(self,**kwargs):assert kwargs['max_retries']==0
+        def bind(self,**kwargs):return self
+        def invoke(self,messages,**kwargs):
+            context=json.loads(messages[-1].content);requests.append(context)
             if 'evidence' in context:
                 e=next(e for e in context['evidence'] if e['metric']=='distance_sma_200_pct')
                 payload={'findings':[{'evidence_id':e['id'],'company':'AAPL','interpretation':'above_average'}],
                     'tool_calls':[{'name':'technical_history','companies':['AAPL']}] if len(context['evidence'])==2 else []}
             else:payload={'finding_ids':[f['id'] for f in context['findings']]}
-            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))],usage=SimpleNamespace(total_tokens=7))
-    monkeypatch.setattr(ai_summary,'_get_client',lambda:Client())
+            return AIMessage(content=json.dumps(payload),usage_metadata={'input_tokens':3,'output_tokens':4,'total_tokens':7})
+    monkeypatch.setattr(provider,'ChatGroq',Client)
     first=run(engine,{'question':'Analyze Apple momentum'})
     assert first.usage.llm_calls==3 and first.usage.tokens==21 and not first.cache_hit
     assert first.generation_mode=='groq_selected_server_rendered'

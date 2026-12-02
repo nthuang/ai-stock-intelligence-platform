@@ -26,12 +26,16 @@ class ToolRegistry:
         self.cache = {}
         self.reports = {}
 
-    def execute(self, domain, call):
+    def validate_call(self, domain, call):
         call = ToolCall.model_validate(call.model_dump() if isinstance(call,ToolCall) else call)
         if OWNERS[call.name] != domain or domain not in self.state.plan.domains:
             raise ValueError('Tool is not permitted for this analyst')
         if len(set(call.companies)) != len(call.companies) or not set(call.companies) <= set(self.state.plan.companies):
             raise ValueError('Tool companies exceed approved research scope')
+        return call
+
+    def execute(self, domain, call):
+        call = self.validate_call(domain,call)
         key = (call.name, tuple(sorted(call.companies)))
         try:
             self.budget.reserve(domain, tool=key not in self.cache)
@@ -61,7 +65,7 @@ class ToolRegistry:
             if closed.empty: closed=year_schedule(cutoff.year-1)
             session=closed.index[-1].date().isoformat()
             def guard(provider):
-                self.budget.reserve('news',news=True)
+                self.budget.reserve('news',news=True,slot=f'{ticker}:{provider}')
                 return self.budget.remaining()
             token=news.provider_guard.set(guard)
             companies_token=news.company_context.set(universe.names(self.engine))

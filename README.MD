@@ -260,7 +260,7 @@ and key-protected. The public demo uses labeled deterministic fallbacks and synt
 financials, with no external requests. See [architecture and configuration](docs/agent-architecture.md)
 and [verification results and handoff](docs/research-development-handoff.md).
 
-Latest full verification: **276 tests passed, zero failed/skipped**, including isolated
+Latest full verification: **277 tests passed, zero failed/skipped**, including isolated
 PostgreSQL migration/concurrency tests. The local Docker daemon currently returns HTTP 500,
 so the latest Docker build/smoke verification is outstanding; no live-provider accuracy
 claims are made.

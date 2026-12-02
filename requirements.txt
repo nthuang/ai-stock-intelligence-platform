@@ -14,3 +14,8 @@ pytest==9.0.3
 httpx==0.28.1
 tavily-python==0.8.5
 pandas_market_calendars==5.7.0
+langgraph==1.2.25
+langchain-core==1.8.5
+langchain-groq==1.2.1
+langgraph-checkpoint-postgres==3.2.1
+psycopg[binary]==3.3.9

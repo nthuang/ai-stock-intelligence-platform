@@ -4,6 +4,10 @@ import os
 from datetime import datetime, timezone
 from sqlalchemy import select
 from backend import ai_summary
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import JsonOutputParser
+from langsmith import tracing_context
 from backend.models import NewsUsage
 from backend.news import setting
 from backend.news_cache import exclusive
@@ -40,33 +44,37 @@ def account(engine, *, tokens=0):
         connection.commit()  # Charge before network; failures are not refunded.
 
 
-def complete(engine, budget, domain, system, context, *, seconds=20):
+def complete(engine, budget, domain, system, context, *, seconds=20, slot=None):
     if not enabled():
         raise BudgetExceeded('Model generation disabled; using deterministic evidence')
     encoded=json.dumps(context,sort_keys=True,default=str)
     if len(encoded)>120000:
         raise ValueError('Model context exceeds bounded input size')
-    budget.reserve(domain,llm=True)
+    budget.reserve(domain,llm=True,slot=slot)
     account(engine)
     timeout = min(float(seconds),budget.remaining(),20.)
     if timeout<=0:
         raise BudgetExceeded('Research deadline reached')
-    # Legacy research()/generate_summary() are deliberately not nested here.
-    # Their independently configured SDK retries cannot evade this boundary.
-    client = ai_summary._get_client().with_options(max_retries=0,timeout=timeout)
-    response = client.chat.completions.create(model=ai_summary.GROQ_MODEL,temperature=0,
-        max_completion_tokens=2000,response_format={'type':'json_object'},
-        messages=[{'role':'system','content':system},
-                  {'role':'user','content':encoded}])
-    tokens = max(0,int(getattr(getattr(response,'usage',None),'total_tokens',0) or 0))
+    # This is the single physical model boundary. No framework or SDK retry is enabled.
+    messages=ChatPromptTemplate.from_messages([('system','{system}'),('human','{context}')]).format_messages(
+        system=system,context=encoded)
+    model=ChatGroq(model=ai_summary.GROQ_MODEL,temperature=0,max_tokens=2000,
+                   max_retries=0,timeout=timeout)
+    # JSON mode is the compatibility path; application predicates still validate every claim.
+    # No automatic capability probe or repair call spends another request.
+    with tracing_context(enabled=False):
+        response=model.bind(response_format={'type':'json_object'}).invoke(messages,config={'callbacks':[]})
+    tokens=max(0,int((response.usage_metadata or {}).get('total_tokens',0)))
     if tokens:
         budget.add_tokens(tokens)
         account(engine,tokens=tokens)
     budget.check_deadline()
-    content = response.choices[0].message.content or ''
+    content = response.content
+    if not isinstance(content,str):
+        raise ValueError('Expected text JSON output')
     if len(content)>32000:
         raise ValueError('Model response too large')
-    data=json.loads(content)
+    data=JsonOutputParser().parse(content)
     if not isinstance(data,dict):
         raise ValueError('Expected a JSON object')
     return data
