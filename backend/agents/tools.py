@@ -11,12 +11,12 @@ from backend.market_calendar import year_schedule
 
 OWNERS = {'technical_summary':'technical', 'technical_history':'technical',
           'fundamental_summary':'fundamental', 'fundamental_history':'fundamental',
-          'risk_metrics':'risk', 'financial_news':'news'}
+          'risk_metrics':'risk', 'financial_news':'news', 'valuation_inputs':'fundamental', 'valuation_dcf':'fundamental'}
 
 
 class ToolCall(Contract):
     name: Literal['technical_summary', 'technical_history', 'fundamental_summary',
-                  'fundamental_history', 'risk_metrics', 'financial_news']
+                  'fundamental_history', 'risk_metrics', 'financial_news', 'valuation_inputs', 'valuation_dcf']
     companies: list[str] = Field(min_length=1, max_length=4)
 
 
@@ -56,6 +56,15 @@ class ToolRegistry:
 
     def _read(self, call):
         request, cutoff = self.state.request, self.state.analysis_cutoff
+        if call.name in ('valuation_inputs','valuation_dcf'):
+            from backend import valuation,valuation_inputs
+            if call.name=='valuation_inputs':
+                return {ticker:valuation_inputs.prepare(self.engine,ticker,period=request.period,cutoff=cutoff) for ticker in call.companies}
+            if request.valuation is None:
+                return {ticker:{'status':'unavailable','reason':'Explicit user valuation assumptions required'} for ticker in call.companies}
+            if request.valuation.valuation_date!=request.cutoff or len(self.state.plan.companies)!=1:
+                raise ValueError('Valuation scope/cutoff mismatch')
+            return {ticker:valuation.dcf(request.valuation).model_dump(mode='json') for ticker in call.companies}
         if call.name == 'financial_news':
             from backend import news, news_cache, universe
             if news.availability():

@@ -671,3 +671,20 @@ def test_research_sse_actual_events_and_private_resume(client,monkeypatch):
     assert client.post('/research/not-a-uuid/resume',headers={'X-Research-Key':'private-test'}).status_code==422
     monkeypatch.setenv('RESEARCH_CHECKPOINTS_ENABLED','true')
     assert client.post('/research/stream',json={'question':'What does P/E mean?'}).status_code==403
+
+
+def test_valuation_api_and_comparison_provider_free(client):
+    body=dict(method='fcff',currency='USD',valuation_date='2026-01-03T00:00:00Z',period_end='2025-12-31',
+        starting_cash_flow=100.,horizon=5,growth_rates=[0.],discount_rate=.1,discount_rate_kind='wacc',terminal_growth=0.,
+        shares_outstanding=10.,bridge=dict(cash=20.,debt=70.,nonoperating_assets=0.,other_claims=0.))
+    response=client.post('/valuation/dcf',json=body)
+    assert response.status_code==200 and response.json()['values']['value_per_share']==pytest.approx(95.)
+    assert client.post('/valuation/dcf',json={**body,'discount_rate_kind':'cost_of_equity'}).status_code==422
+    assert client.get('/valuation/AAPL/inputs?cutoff=2026-01-03T00:00:00Z').json()['fcff'] is None
+    assert client.get('/valuation/UNKNOWN/inputs').status_code==422
+    assert client.get('/valuation/AAPL/inputs?cutoff=2026-01-03').status_code==422
+    result=client.post('/compare',json={'companies':['AAPL','MSFT'],'cutoff':'2026-01-03T00:00:00Z'})
+    assert result.status_code==200
+    assert [c['ticker'] for c in result.json()['companies']]==['AAPL','MSFT']
+    assert not result.json()['periods_aligned']
+    assert client.post('/compare',json={'companies':['AAPL','UNKNOWN']}).status_code==422

@@ -1,0 +1,84 @@
+# Valuation research
+
+Valuation belongs to the Fundamental Analysis domain. Technical and Fundamental are the
+primary analysis pillars; News and Quantitative/Risk support them. Internal domain IDs
+remain technical, fundamental, news and risk. Qualitative filing RAG, automated sentiment,
+screening and portfolio research are not implemented in this phase.
+
+## Contracts and financial methodology
+
+`valuation_schemas.py` requires explicit, finite inputs, decimal-fraction annual rates,
+unscaled currency amounts, positive shares, timezone-aware valuation/reference dates and
+matching currencies. The starting cash flow is for the financial period ending by the
+valuation date. All client-entered values are labeled user assumptions or hypothetical;
+clients cannot label them independently verified financial observations.
+
+FCFF uses WACC. Enterprise/operating value is bridged to equity by adding explicitly
+specified cash and nonoperating assets and subtracting debt and other claims (for example
+preferred equity and minority interests). Every bridge component, including zero, is
+explicit. FCFE uses cost of equity and is already an equity cash flow; an enterprise bridge
+is rejected to avoid double-counting debt/cash. Operating cash flow minus capex is neither
+automatically unlevered FCFF nor fully specified FCFE.
+
+Conceptual preparation formulas: FCFF = EBIT × (1 − operating tax rate) + noncash
+charges − capex − change in operating noncash working capital. FCFE may be prepared as
+CFO − capex + net borrowing only after confirming cash-flow classification and financing
+coverage. The existing mapping has CFO, capex, operating income, D&A and interest expense,
+but no reliable operating tax allocation, noncash working-capital change or net borrowing.
+These gaps must not be replaced with zeros. No ingestion mapping is weakened.
+
+References: [CFA Institute free cash flow valuation](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/free-cash-flow-valuation)
+and [Damodaran financial definitions](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/definitions.html).
+
+## DCF
+
+For annual end-of-year forecasts: CF[t] = CF[t−1] × (1 + growth[t]); PV[t] = CF[t] /
+(1 + discount)^t. A single growth rate repeats over the horizon; otherwise one rate per
+year is required. Horizon is 1–20 years. Terminal CF = CF[n] × (1 + terminal growth),
+terminal value = terminal CF / (discount − terminal growth). Discount terminal value by
+(1 + discount)^n. Sum projected and terminal present values. Divide equity value by the
+explicit share count. Discount must be positive and strictly exceed terminal growth.
+
+A nonpositive final cash flow makes this perpetual-growth model unavailable; proportional
+growth alone cannot turn negative starting cash flow positive. Negative modeled equity
+is preserved with a limitation warning, not silently floored to zero. Inputs and calculated
+outputs have finite numerical bounds. Rates/cash flows must share nominal currency terms;
+no automatic inflation, exchange-rate, tax, WACC, dilution or mid-year adjustment is made.
+Market comparison = 100 × (value per share / dated reference price − 1). A reference price
+is optional and client-supplied; an old reference is labeled, never presented as live.
+
+## Scenarios and sensitivity
+
+Bear/base/bull each carry complete independent assumptions, sharing method, currency,
+valuation date and reference price. Labels do not imply ordering or probabilities.
+Sensitivity grids contain at most 9 × 9 cells. Rows vary discount rate; columns vary either
+constant forecast growth or terminal growth. Invalid combinations retain null values and
+reasons. The explicitly selected base case is returned separately. Terminal present value
+above 75% of total discounted operating/equity cash-flow value triggers a disclosure, not
+a confidence score. The denominator discount minus terminal growth explains instability
+near the mathematical boundary.
+
+## Reverse DCF, multiples, dividends and margin of safety
+
+Reverse DCF solves constant forecast growth using bounded bisection with fixed remaining
+assumptions. It reports the search interval, price-unit residual, iteration count and
+convergence. An unbracketed root or exhausted iteration budget is unavailable, not an
+invented solution. This is model-implied growth, not observed investor consensus.
+
+P/E scenarios multiply assumed positive EPS by a positive selected P/E; no extra division
+by shares. EV/EBITDA scenarios multiply total positive EBITDA by the selected multiple,
+then bridge enterprise to equity and divide by shares. Peer accounting, industry, leverage
+and growth must be reviewed. A low multiple alone does not establish investment quality.
+No forward estimates or consensus are manufactured.
+
+The stable dividend model uses D[next] = D[current] × (1 + growth), value = D[next] /
+(cost of equity − growth), requiring a positive current annual per-share dividend and
+cost of equity above growth. Reported total dividends divided by an arbitrary current share
+count is not substituted for a reliable annual dividend per share.
+
+Margin-of-safety threshold = intrinsic value × (1 − desired discount). Actual discount
+uses intrinsic value as denominator; percentage upside uses market price. Neither rescues
+an unreliable valuation assumption. No output is a buy/sell recommendation.
+
+Implementation checkpoints, actual tests and remaining integration work are recorded in
+[the development handoff](research-development-handoff.md).

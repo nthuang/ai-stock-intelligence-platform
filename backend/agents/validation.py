@@ -31,6 +31,17 @@ def evidence_for(results):
         if result.status not in ('ok','unavailable'):
             continue
         for ticker,data in result.data.items():
+            if result.name in ('valuation_dcf','valuation_inputs'):
+                assumptions=data.get('assumptions',{})
+                values=data.get('values',{})
+                for metric,key,units in [('valuation_value_per_share','value_per_share',assumptions.get('currency','USD')+'/share'),
+                                          ('valuation_difference_from_reference_pct','difference_from_reference_pct','%')]:
+                    add('fundamental',ticker,metric,values.get(key),units,assumptions.get('valuation_date',data.get('analysis_cutoff')),
+                        kind='hypothetical',reason=data.get('reason') or 'Explicit user cash-flow and rate assumptions plus a dated reference are required',
+                        definition='Deterministic model result conditional on user assumptions; not a forecast or recommendation.',
+                        provenance={'methodology_version':data.get('methodology_version'),'assumptions':assumptions,'basis':'hypothetical',
+                                    'warnings':data.get('warnings',[])})
+                continue
             if result.domain=='technical':
                 rows = data.get('series') or [data.get('latest') or {}]
                 for row in rows[-3:]:
@@ -82,6 +93,7 @@ def evidence_for(results):
 
 INTERPRETATIONS = {
     'observe':'This is a stored observation, not a forecast.',
+    'valuation_conditional':'This hypothetical value depends on explicit user cash-flow, rate and bridge assumptions; it is not a market forecast or price target.',
     'missing':'This measure is unavailable; do not infer a value from the missing inputs.',
     'above_average':'Price is above this historical moving average. Trend position can change and is not a buy signal.',
     'below_average':'Price is below this historical moving average. Weak trend position can persist and is not a sell instruction.',
@@ -102,6 +114,7 @@ INTERPRETATIONS = {
 def allowed(e, name):
     if name=='missing': return not e.available
     if not e.available: return False
+    if name=='valuation_conditional':return e.kind=='hypothetical' and e.metric.startswith('valuation_')
     if name in ('observe','learn'): return True
     v=e.value
     if not isinstance(v,(float,int)): return False
@@ -146,7 +159,8 @@ def validate_findings(items, eligible, domain, origin):
             value=f'{e.value:,.4g} {e.unit}' if isinstance(e.value,(int,float)) else str(e.value) if e.available else 'unavailable: '+e.reason
             text=f'{e.company} {e.metric}: {value}. Period/session: {e.period}. {INTERPRETATIONS[name]}'
             if name=='learn': text+=' '+e.definition
-            category='fact' if name in ('observe','missing') else 'interpretation'
+            category='hypothesis' if e.kind=='hypothetical' else 'fact' if name in ('observe','missing') else 'interpretation'
+            if e.kind=='hypothetical':text='Hypothetical valuation: '+text
         fid='finding_'+digest([e.id,name,text])[:24]
         if not any(f.id==fid for f in accepted):
             accepted.append(Finding(id=fid,domain=domain,company=e.company,evidence_ids=[e.id],
@@ -156,7 +170,7 @@ def validate_findings(items, eligible, domain, origin):
 
 def fallback(eligible,domain):
     items=[]
-    priorities=['distance_sma_200_pct','rsi_14','macd','adx_14','atr_14','obv',
+    priorities=['valuation_value_per_share','valuation_difference_from_reference_pct','distance_sma_200_pct','rsi_14','macd','adx_14','atr_14','obv',
                 'revenue_growth_yoy','free_cash_flow','net_margin','net_income','revenue',
                 'debt_to_equity','current_ratio','trailing_pe','beta','annualized_volatility_pct',
                 'max_drawdown_pct','sharpe_zero_rf','relative_return_pp','cumulative_return_pct']

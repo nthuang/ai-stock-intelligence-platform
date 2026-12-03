@@ -469,3 +469,7 @@ def financial_statements(ticker: str, period: Literal['annual','quarterly','ttm'
                          cutoff: datetime | None = None, limit: int = Query(default=12, ge=1, le=40),
                          currency: str = Query(default='USD', pattern='^[A-Z]{3}$')):
     return financial_query(ticker, period, cutoff, limit, currency)
+
+# Deterministic financial services: no provider access or schema changes.
+from backend.valuation_api import router as valuation_router
+app.include_router(valuation_router)

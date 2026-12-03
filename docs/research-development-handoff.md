@@ -1,3 +1,32 @@
+# Valuation phase — December 2, 2026
+
+## Checkpoint A — contracts and methodology completed
+
+Preserved the four existing domains and committed LangGraph baseline (6439924).
+Added strict, provider-independent valuation contracts, explicit FCFF/WACC vs FCFE/cost
+of equity separation, required enterprise bridge assumptions, finite numeric bounds,
+consistent currency units and dated references. Focused contract tests: **17 passed**.
+Methodologies and existing data gaps are documented in docs/valuation.md, checked against
+CFA Institute and Damodaran references. Existing CFO-minus-capex is never relabeled FCFF.
+No dependency or database change is required. Checkpoints B/C calculation services and
+numerical tests are in progress; next integrate stored inputs, APIs, comparison, UI and
+Fundamental tools. Preserve the 305-test baseline and all recovery/evidence protections.
+
+## Checkpoints B and C — deterministic calculations completed
+
+Focused valuation suite: **24 passed**, zero failures/skips. Includes perpetuity identity,
+FCFF bridge, FCFE separation, year-specific growth, negative cash flow/equity, sensitivity
+invalid cells, reverse round trip/no-root/iteration bounds, multiple valuation, DDM and
+margin-of-safety denominators. All client inputs are explicitly assumptions/hypothetical.
+No external provider, framework or new package is required by the valuation engine.
+
+Checkpoint D in progress: read-only input preparation, comparison service and FastAPI
+routes are implemented but not yet verified. Stored data gaps remain explicit; no automatic
+FCFF/FCFE is fabricated. Next verify APIs/lineage, add the valuation workspace, then integrate
+a scoped Fundamental tool using request-owned assumptions, followed by full regression.
+
+## Prior completed modernization handoff
+
 # Research modernization handoff — December 2, 2026
 
 ## Continuation baseline

@@ -8,7 +8,7 @@ from backend.agents.state import Plan, ResearchRequest
 
 PATTERNS = {
     'technical': r'technical|momentum|trend|moving average|rsi|macd|bollinger|atr|adx|obv|crossover|support|resistance',
-    'fundamental': r'fundamental|profitability|financial (?:health|strength)|revenue|earnings|cash flow|valuation|debt|liquidity|balance sheet|income statement|business performance|p/e',
+    'fundamental': r'fundamental|profitability|financial (?:health|strength)|revenue|earnings|cash flow|valuation|debt|liquidity|balance sheet|income statement|business performance|p/e|\bdcf\b|intrinsic|margin of safety|dividend discount',
     'risk': r'risk|volatility|beta|sharpe|drawdown|correlation|benchmark|relative volume|returns?',
     'news': NEWS + r'|developments|why .* (?:decline|fall|rise|move)|earnings announcement',
 }
@@ -16,6 +16,9 @@ PATTERNS = {
 
 def plan(engine, request: ResearchRequest) -> Plan:
     question = normalize_question(request.question)
+    from backend.valuation_education import lesson
+    if lesson(question) and request.valuation is None and not request.domains:
+        return Plan(route='direct',objective=question,reason='Provider-free investing education')
     names = universe.names(engine)
     if os.getenv('DATA_MODE') == 'demo':
         names['DEMO'] = 'DEMO Learning Company'
@@ -33,7 +36,7 @@ def plan(engine, request: ResearchRequest) -> Plan:
         return Plan(**base,route='clarification',reason='Select at most four monitored companies; unsupported symbols: '+', '.join(sorted(unknown)))
     broad = re.search(r'\banaly[sz]e\b|analysis|comprehensive|financial strength|financial health|profitability|momentum|trend|relationship|together',question,re.I)
     educational = not companies and re.search(r'what does|what is|define|explain|how should i interpret',question,re.I)
-    if intents(question) and (not broad or educational) and not request.domains:
+    if intents(question) and (not broad or educational) and not request.domains and request.valuation is None:
         return Plan(**base,route='direct',reason='Existing deterministic financial answer')
     if not companies:
         return Plan(**base,route='clarification',reason='Specify up to four monitored companies')
@@ -41,6 +44,8 @@ def plan(engine, request: ResearchRequest) -> Plan:
         return Plan(**base,route='clarification',reason='Supply a timezone-aware historical cutoff field')
     if re.search(r'\b(?:this|last|past) (?:week|month|year)\b',question,re.I):
         return Plan(**base,route='clarification',reason='For broad research, use explicit cutoff and session fields and remove the relative-period phrase')
+    if request.valuation is not None:
+        return Plan(**base,route='workflow',domains=request.domains or ['fundamental'],reason='Valuation uses explicit user-owned assumptions in Fundamental analysis')
     domains = request.domains or [domain for domain, pattern in PATTERNS.items() if re.search(pattern,question,re.I)]
     if not request.domains and re.search(r'comprehensive|full analysis',question,re.I):
         domains = list(PATTERNS)

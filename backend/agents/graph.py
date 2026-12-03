@@ -128,9 +128,13 @@ def evidence_node(domain):
                 message='News provider access disabled or unavailable; no external request made.'))
         else:
             name={'technical':'technical_summary','fundamental':'fundamental_summary','risk':'risk_metrics','news':'financial_news'}[domain]
+            if domain=='fundamental' and re.search(r'\bdcf\b|intrinsic|valuation assumptions|reverse dcf',report.request.question,re.I) and report.request.valuation is None:
+                name='valuation_inputs'
             tools=scoped_tools(registry,domain)
             result=ToolResult.model_validate(tools[name].invoke({'companies':report.plan.companies}))
             results.append(result)
+            if domain=='fundamental' and report.request.valuation is not None:
+                results.append(ToolResult.model_validate(tools['valuation_dcf'].invoke({'companies':report.plan.companies})))
             if result.status=='ok' and domain in ('technical','fundamental') and re.search(
                     r'history|historical|crossovers?|over time|statement trends',report.request.question,re.I):
                 results.append(ToolResult.model_validate(tools[domain+'_history'].invoke({'companies':report.plan.companies})))

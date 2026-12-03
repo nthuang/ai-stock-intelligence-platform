@@ -7,6 +7,7 @@ from backend.models import NewsCache
 from backend.news_cache import digest,read_cache,write_cache
 from backend import ai_summary
 from backend.agents.validation import VERSION
+from backend.valuation import VERSION as VALUATION_VERSION
 
 _locks=[Lock() for _ in range(64)]
 
@@ -17,7 +18,7 @@ def key_for(state):
             return {k:stable(v) for k,v in value.items() if k not in ('analysis_cutoff','cache_hit','cache_expires_at')}
         if isinstance(value,list): return [stable(v) for v in value]
         return value
-    return digest(['agent-report-langgraph-v1',VERSION,ai_summary.GROQ_MODEL,state.request.model_dump(mode='json'),
+    return digest(['agent-report-langgraph-v1',VERSION,VALUATION_VERSION,ai_summary.GROQ_MODEL,state.request.model_dump(mode='json'),
                    stable([r.model_dump(mode='json') for r in state.results])])
 
 

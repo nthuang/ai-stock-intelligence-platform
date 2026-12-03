@@ -24,7 +24,7 @@ FUNDAMENTAL = [(r'\bforward p/?e\b', 'forward_pe'), (r'\bp/?e\b|price.to.earning
 QUANT = r'\bbeta\b|\bcorrelation\b|\bvolatility\b|\bsharpe\b|\bdrawdown\b|\bz.score\b|\brelative volume\b|\bbenchmark\b|outperform|underperform|cumulative return|broader market'
 NEWS = r'\bnews\b|\bheadlines?\b|\bcatalysts?\b|\barticles?\b|\bwhy did\b|\b(?:cause|caused|causing)\b'
 ACRONYMS = {'RSI','MACD','ATR','ADX','OBV','SMA','EMA','MA','EPS','FCF','TTM','USD','PE','PEG','ROE','ROA','ROIC',
-            'WHAT','IS','THE','HOW','DOES','EXPLAIN','COMPARE','WHICH','HAS','LOWEST','HIGHEST','STOCK','STOCKS','AI','ETF'}
+            'DCF','FCFF','FCFE','WACC','DDM','EBITDA','EV','WHAT','IS','THE','HOW','DOES','EXPLAIN','COMPARE','WHICH','HAS','LOWEST','HIGHEST','STOCK','STOCKS','AI','ETF'}
 LESSONS = {
     'rsi_14': 'RSI measures the balance of recent gains and losses. Readings above 70 or below 30 are conventional momentum thresholds, not guaranteed reversals.',
     'macd': 'MACD measures the difference between shorter- and longer-term exponential price trends. The signal line and histogram describe momentum changes; crossovers can whipsaw and do not predict returns.',
@@ -74,6 +74,10 @@ def intent(question):
 
 
 def answer(engine, request):
+    from backend.valuation_education import lesson
+    if text:=lesson(request.question):
+        return dict(answer=text,summary=text,answer_kind='education',date=datetime.now(timezone.utc).date().isoformat(),
+                    stale=False,signals=[],llm_source='rule',model='none',news_status='not_requested',tools_used=[])
     routes = intents(request.question)
     if not routes:
         return None

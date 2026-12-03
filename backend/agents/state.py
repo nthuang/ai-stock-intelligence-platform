@@ -3,8 +3,9 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 from backend.schemas import AskRequest
+from backend.valuation_schemas import DCFRequest
 
 Domain = Literal['technical', 'fundamental', 'risk', 'news']
 
@@ -18,6 +19,16 @@ class ResearchRequest(AskRequest):
     companies: list[str] = Field(default_factory=list, max_length=4)
     domains: list[Domain] = Field(default_factory=list, max_length=4)
     mode: Literal['learning', 'research'] = 'research'
+    valuation: DCFRequest | None = None
+
+    @model_validator(mode='after')
+    def valuation_scope(self):
+        if self.valuation is not None:
+            if len(self.companies)!=1 or self.cutoff!=self.valuation.valuation_date:
+                raise ValueError('Valuation research requires one explicit company and cutoff equal to the valuation date')
+            if self.domains and 'fundamental' not in self.domains:
+                raise ValueError('Valuation requires the Fundamental domain')
+        return self
 
     @field_validator('question')
     @classmethod
@@ -118,7 +129,7 @@ class Evidence(Contract):
     value: float | str | None
     unit: str
     period: str
-    kind: Literal['calculated', 'reported_financial', 'reported_news'] = 'calculated'
+    kind: Literal['calculated', 'reported_financial', 'reported_news', 'hypothetical'] = 'calculated'
     available: bool
     reason: str = ''
     provenance: dict[str, JsonValue] = Field(default_factory=dict)

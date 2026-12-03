@@ -12,6 +12,8 @@ DEFINITIONS = {
     'market_cap': 'Current Yahoo price × current Yahoo shares outstanding, same retrieved snapshot; never historical.',
     'enterprise_value': 'Simplified EV = market cap + current debt + noncurrent long-term debt − cash. Excludes preferred equity and noncontrolling interests.',
     'trailing_pe': 'Current market cap / TTM net income attributable to the parent; requires positive income.',
+    'ev_revenue': 'Simplified enterprise value / positive TTM revenue; same limitations as enterprise value.',
+    'earnings_yield': '100 × TTM net income / current market capitalization; negative earnings remain negative.',
     'price_to_sales': 'Current market cap / positive TTM revenue.',
     'price_to_book': 'Current market cap / positive latest period-end stockholders equity.',
     'ev_ebitda': 'Simplified EV / positive (TTM operating income + TTM depreciation, depletion and amortization). Operating EBITDA proxy, not adjusted EBITDA.',
@@ -155,17 +157,19 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
     for key, numerator, denominator, inputs in [
         ('trailing_pe',market_cap,tv('net_income'),[ttm.get('net_income')]),
         ('price_to_sales',market_cap,tv('revenue'),[ttm.get('revenue')]),
+        ('ev_revenue',ev,tv('revenue'),[ttm.get('revenue'),*debt_inputs,chosen.get('cash')]),
         ('price_to_book',market_cap,value('equity'),[chosen.get('equity')]),
         ('ev_ebitda',ev,ebitda,[ttm.get('operating_income'),ttm.get('depreciation_amortization'),*debt_inputs,chosen.get('cash')]),
         ('price_to_free_cash_flow',market_cap,ttm_fcf,[ttm.get('operating_cash_flow'),ttm.get('capex')])]:
         ratio(key, numerator, denominator, inputs)
+    ratio('earnings_yield',tv('net_income'),market_cap,[ttm.get('net_income')],True)
     ratio('free_cash_flow_yield',ttm_fcf,market_cap,[ttm.get('operating_cash_flow'),ttm.get('capex')],True)
     for key in ('forward_pe','peg','roic','dividend_yield'):
         put(key, reason=DEFINITIONS[key])
     if financial_industry:
-        for key in ('enterprise_value','ev_ebitda','debt_to_equity','current_ratio','interest_coverage'):
+        for key in ('enterprise_value','ev_ebitda','ev_revenue','debt_to_equity','current_ratio','interest_coverage'):
             metrics[key].update(value=None,status='not_applicable',reason='General industrial-company convention is unsuitable for financial-sector SIC 6000–6999')
-    for key in ('market_cap','enterprise_value','trailing_pe','price_to_sales','price_to_book','ev_ebitda','price_to_free_cash_flow','free_cash_flow_yield'):
+    for key in ('market_cap','enterprise_value','trailing_pe','price_to_sales','price_to_book','ev_ebitda','price_to_free_cash_flow','free_cash_flow_yield','ev_revenue','earnings_yield'):
         metrics[key]['market_snapshot_id'] = digest(market) if market and metrics[key]['value'] is not None else None
     return {'period':period, 'period_start':start, 'period_end':end, 'currency':currency, 'metrics':metrics}
 
