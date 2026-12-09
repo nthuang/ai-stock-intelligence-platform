@@ -23,6 +23,7 @@ def prepare(engine,ticker,*,period='annual',cutoff=None,currency='USD'):
             value=float(row['value']) if row else None;ids=row['observation_ids'] if row else [];unit=row['unit'] if row else currency
         candidates[concept]={'value':value,'unit':unit,'period_start':start if row and row['start'] else None,
             'period_end':end,'observation_ids':ids,'classification':'derived_financial' if concept=='total_debt' or row and row.get('derived') else 'reported_financial',
+            'input_periods':metric.get('input_periods',[]) if metric is not None else ([{k:row.get(k) for k in ('start','end','unit','tag','observation_ids')}] if row else []),
             'sources':[s for s in report.get('sources',[]) if s['id'] in ids],
             'reason':None if value is not None else 'No compatible observation for the selected reporting period'}
     for concept,reason in {
@@ -33,7 +34,8 @@ def prepare(engine,ticker,*,period='annual',cutoff=None,currency='USD'):
         candidates[concept]={'value':None,'reason':reason,'classification':'unavailable','observation_ids':[]}
     # Preserve the existing financial formula and lineage, with its actual accounting label.
     candidates['cfo_minus_capex']={**metrics.get('free_cash_flow',{'value':None,'reason':'Compatible CFO and capex unavailable'}),
-                                  'classification':'derived_financial','period_start':start,'period_end':end}
+                                  'classification':'derived_financial','period_start':start,'period_end':end,
+                                  'sources':[s for s in report.get('sources',[]) if s['id'] in metrics.get('free_cash_flow',{}).get('observation_ids',[])]}
     snapshot=report.get('market_snapshot');reference=None
     if snapshot and metrics.get('market_cap',{}).get('value') is not None:
         reference={'price':snapshot.get('regularMarketPrice') or snapshot.get('currentPrice'),

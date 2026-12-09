@@ -179,3 +179,51 @@ def test_missing_assumptions_and_provider_free_lessons(database):
     report=run(database,{'question':'Explain how discounted cash flow works'})
     assert report.status=='direct' and report.usage.llm_calls==0
     assert 'DCF' in report.direct_answer['answer']
+
+
+def test_candidate_lineage_preserves_input_periods(database):
+    data = prepare(database, 'DEMO')
+    revenue = data['candidates']['revenue']
+    assert revenue['input_periods']
+    assert revenue['input_periods'][0]['unit'] == revenue['unit']
+    assert data['candidates']['cfo_minus_capex']['sources']
+
+
+@pytest.fixture
+def valuation_client(database, monkeypatch):
+    from backend import main
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(main, 'engine', database)
+    monkeypatch.setenv('DEPLOYMENT_MODE', 'local')
+    with TestClient(main.app) as client:
+        yield client
+
+
+def test_valuation_http_contracts(valuation_client):
+    client = valuation_client
+    result = client.post('/valuation/dcf', json=assumptions())
+    assert result.status_code == 200
+    assert result.json()['values']['value_per_share'] == pytest.approx(95.)
+    for change in ({'basis': 'reported_financial'}, {'discount_rate': 0}, {'discount_rate_kind': 'cost_of_equity'}):
+        assert client.post('/valuation/dcf', json=assumptions(**change)).status_code == 422
+    assert client.post('/valuation/scenarios', json={k: assumptions() for k in ('bull','base','bear')}).status_code == 200
+    assert client.post('/valuation/sensitivity', json=dict(base=assumptions(), axis='terminal_growth', growth_values=[0.,.1], discount_rates=[.1])).json()['matrix'][0][1]['status'] == 'invalid'
+    assert client.post('/valuation/reverse-dcf', json={'base':assumptions()}).status_code == 200
+
+
+def test_valuation_input_http_scope_and_cutoff(valuation_client):
+    client = valuation_client
+    assert client.get('/valuation/DEMO/inputs').json()['fcff'] is None
+    assert client.get('/valuation/UNKNOWN/inputs').status_code == 422
+    for cutoff in ('2020-01-01', '2099-01-01T00:00:00Z'):
+        assert client.get('/valuation/DEMO/inputs', params={'cutoff':cutoff}).status_code == 422
+    data = client.get('/valuation/DEMO/inputs', params={'cutoff':'1999-01-01T00:00:00Z'}).json()
+    assert data['status'] == 'unavailable' and data['market_reference'] is None
+    assert client.post('/compare', json={'companies':['DEMO','UNKNOWN']}).status_code == 422
+
+
+def test_public_demo_calculation_and_restrictions(valuation_client, monkeypatch):
+    monkeypatch.setenv('DEPLOYMENT_MODE', 'public_demo')
+    monkeypatch.setattr('backend.access.demo_request_allowed', lambda address: True)
+    assert valuation_client.post('/valuation/dcf', json=assumptions()).status_code == 200
+    assert valuation_client.post('/watchlist', json={'ticker':'AAPL'}).status_code == 403

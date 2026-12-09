@@ -399,3 +399,24 @@ Python compilation, `pip check`, and `git diff --check` passed. No Docker/browse
 PostgreSQL rerun was performed in this checkpoint. No live records or private configuration
 were changed. Current modified files: `backend/question_routing.py`, `backend/schemas.py`,
 `tests/test_api.py`, `README.MD`, and this handoff.
+
+## December 8 continuation — partial verification work
+
+Checkpoint D remains in progress; E/F are not complete. The initial working tree was
+clean. Reviewed valuation input/API/comparison code and scoped agent integration.
+Added HTTP tests for DCF contract validation, scenarios, sensitivity invalid cells,
+reverse DCF, monitored input scope, historical cutoffs and public-demo restrictions.
+Input candidates now retain underlying `input_periods`; CFO-minus-capex also exposes
+its source records. No financial formula, dependency or configuration changed.
+
+Verification is incomplete: two focused pytest invocations produced no output before
+being interrupted. No passing test count is claimed for this continuation. The previous
+305-test and 24-test counts above are historical, not verification of these edits.
+No PostgreSQL, browser, Docker, dependency audit or full regression run was completed.
+
+Resume with `PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest tests/test_valuation.py -q`.
+First resolve test execution and any failing assertions, then extend HTTP coverage to
+multiples/DDM/margin and aligned comparisons. Continue the requested dashboard and
+request-owned agent integration before marking D/E complete. Complete F with disposable
+PostgreSQL and offline browser/regression checks using the commands above. No live
+migration, provider call, private .env change, commit or deployment was performed.
