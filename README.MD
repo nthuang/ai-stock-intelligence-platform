@@ -30,4 +30,6 @@ Do not migrate an existing database without the documented backup and approval p
 - [Current handoff, verification commands and limitations](docs/research-development-handoff.md)
 - [Historical implementation records](docs/implementation-history.md)
 
-The previous modernization baseline reported 305 passing tests. Current checks: **32 focused valuation tests passed; full offline suite 311 passed and 27 skipped**. UI/browser and PostgreSQL verification remain incomplete; historical counts are not current test results. PostgreSQL, browser, Docker and full regression checks must be repeated before claiming phase completion.
+Verification: **339 tests passed, zero failures/skips**, including disposable PostgreSQL recovery and original backtest checks. Focused valuation/recovery: **33 passed**. Valuation/comparison, technical, fundamental and research Chromium harnesses passed. Docker build and isolated demo HTTP smoke passed; dependency audit found no known vulnerabilities. The separate private-recovery browser check remains unresolved (checkpoint lookup timeout); see the handoff.
+
+Next phase: [qualitative financial RAG plan](docs/financial-rag-plan.md), using filing excerpts within the existing Fundamental Agent. No RAG runtime is implemented yet.

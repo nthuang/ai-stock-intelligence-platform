@@ -586,7 +586,8 @@ def test_valuation_checkpoint_preserves_assumptions(postgres_news_engine, graph_
     resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
     assert resumed.request.valuation.model_dump()==initial.request.valuation.model_dump()
     assert resumed.request.cutoff==initial.request.cutoff
-    before={e.id for e in initial.evidence if e.kind=='hypothetical'}
+    from backend.agents.validation import evidence_for
+    before={e.id for e in evidence_for(initial.results) if e.kind=='hypothetical'}
     after={e.id for e in resumed.evidence if e.kind=='hypothetical'}
     assert before and before==after
     assert resumed.usage.llm_calls==resumed.usage.news_calls==0

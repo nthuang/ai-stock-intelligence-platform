@@ -17,6 +17,14 @@ const {chromium}=require('playwright');
  await page.locator('#val-operation').selectOption('reverse-dcf');await page.locator('#calc-lower').fill('-0.5');await page.locator('#calc-upper').fill('1');await page.locator('#val-financial-run').click();await page.waitForFunction(()=>document.querySelector('#val-result').textContent.includes('implied_growth'));
  await page.locator('#val-inputs').click();await page.waitForFunction(()=>document.querySelector('#val-candidates').textContent.includes('observation_ids'));
  await page.locator('#val-research').click();assert.equal(await page.locator('#research-question').inputValue(),'Analyze DCF valuation under these explicit hypothetical assumptions');
+ const submitted=page.waitForRequest(r=>r.url().endsWith('/research/stream')&&r.method()==='POST');
+ await page.locator('#research-submit').click();const request=(await submitted).postDataJSON();assert.equal(request.valuation.method,'fcff');assert.equal(request.valuation.starting_cash_flow,100);assert.equal(request.cutoff,request.valuation.valuation_date);
+ await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled&&document.querySelector('#research-stats').textContent.includes('tool calls'));
+ assert.match(await page.locator('#research-report').innerText(),/Hypothetical valuation/);assert.match(await page.locator('#research-stats').innerText(),/0 model attempt reservations.*0 news requests/);
+ for(const [op,fields,result] of [['multiples',{metric:'5',multiple:'20'},'value_per_share'],['dividend-discount',{dividend:'2','dividend-growth':'0','equity-rate':'0.1'},'value_per_share'],['margin-of-safety',{intrinsic:'100',margin:'0.2',market:'70'},'threshold']]){
+  await page.locator('#val-operation').selectOption(op);for(const [name,value]of Object.entries(fields))await page.locator('#calc-'+name).fill(value);
+  const response=page.waitForResponse(r=>r.url().endsWith('/valuation/'+op));await page.locator('#val-financial-run').click();assert.equal((await response).status(),200);
+ }
  await page.getByText('Company Comparisons',{exact:true}).click();await page.locator('#compare-companies').selectOption(['DEMO','AAPL']);await page.locator('#compare-run').click();await page.waitForSelector('#compare-result svg');assert.match(await page.locator('#compare-result').innerText(),/Unavailable/);
  await page.setViewportSize({width:390,height:844});assert.ok(await page.locator('#valuation-workspace').isVisible());await page.locator('#val-demo').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#val-cashflow').inputValue(),'100');assert.deepEqual(errors,[]);
  console.log('Valuation/comparison browser checks passed');

@@ -98,3 +98,5 @@ remain scoped; no fifth agent or new provider call was introduced. Other valuati
 remain direct API calculations, not additional agent tools. All UI inputs are hypothetical.
 
 Dedicated advanced financial controls now replace the required JSON workflow; JSON remains optional for developers. The focused valuation suite passed 32 tests outside the sandbox (64.18 seconds, one upstream warning). Browser verification remains pending.
+
+Final valuation verification: comparison charts and sensitivity heatmap are implemented; valuation Chromium checks passed, including explicit DCF transfer and hypothetical report output. Focused valuation plus PostgreSQL recovery: 33 passed. See the development handoff for final regression and diagnostic results.

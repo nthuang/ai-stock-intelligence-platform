@@ -46,7 +46,10 @@ def main():
             process=subprocess.Popen([sys.executable,'-m','uvicorn','backend.main:app','--host','127.0.0.1','--port',str(port)],
                                      env=env,stdout=log,stderr=log)
             address=f'http://127.0.0.1:{port}'
-            for _ in range(240):
+            # Windows-mounted virtualenv imports can exceed one minute. Keep a bounded
+            # wall-clock startup deadline rather than counting network retry attempts.
+            startup_deadline=time.monotonic()+180
+            while time.monotonic()<startup_deadline:
                 try:
                     with urlopen(address+'/health',timeout=1):break
                 except OSError:

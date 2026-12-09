@@ -510,3 +510,92 @@ run existing and new browser harnesses, then configure only a disposable Postgre
 TEST_DATABASE_URL and rerun the suite outside sandbox. Use the existing handoff Docker
 commands manually if socket access is still restricted. No Docker/audit rerun occurred
 in this continuation. Suggested commit: `feat(valuation): add financial controls and diagnose offline test execution`.
+
+## December 8 final verification continuation
+
+Implemented comparison metric charts, sensitivity labels/color scale/base marker, dedicated
+financial controls and browser submission checks. CI now runs the valuation/comparison
+harness with the same public-demo rate-window spacing as existing browser harnesses.
+Added interrupted valuation checkpoint coverage: compare evidence derived from checkpointed
+tool results before synthesis with final evidence IDs; preserve request assumptions/cutoff,
+hypothetical classification, zero provider usage and completed replay.
+
+Completed verification so far:
+- Focused valuation plus new PostgreSQL recovery case: 33 passed, no failures/skips,
+  one upstream deprecation warning, 218.48 seconds.
+- Valuation/comparison Chromium passed against isolated local and Docker offline demos;
+  includes FCFF/FCFE, provenance, scenarios, sensitivity/invalid/base cells, reverse,
+  multiples/DDM/margin controls, comparison charts, mobile/keyboard, actual research
+  request assumptions and hypothetical report with zero model/news attempts.
+- Technical and fundamental browser harnesses passed. Research harness passed separately
+  after public-demo rate reset. Initial combined runs hit rate limits/timeouts.
+- Docker image builds and separate valuation-verification Compose project healthy;
+  HTTP demo smoke passed. No existing project or volume modified/deleted.
+- pip check passed; isolated pip-audit scan of project site-packages: no known vulnerabilities.
+- News evaluation: 60/60 retrieval, 16/16 guardrails, 0/13 unsupported probes accepted.
+- Compilation, JavaScript syntax, Compose configuration and whitespace checks passed.
+
+Diagnostic failures retained: initial SQL_ASCII disposable cluster caused 14 checkpoint
+setup errors (324 passed); UTF-8 database resolved these. Next full run had 338 passed
+and one incorrect new test assertion (evidence is materialized at synthesis, not before).
+Corrected the assertion without weakening the evidence-ID invariant; focused rerun passed.
+Initial browser assumptions about float text, sensitivity axis and ambiguous selectors were
+corrected. Direct PostgreSQL upsert cannot load SQLite; committed CSV rows were instead
+inserted directly into the temporary SQLite browser database, without provider requests.
+
+Financial limitations unchanged: no inferred FCFF/FCFE, missing tax/financing inputs stay
+unavailable, assumptions remain hypothetical, periods/currency must match, no predictions.
+RAG design is planning-only in financial-rag-plan.md; no extension or embedding dependency
+was installed in the application. Final full PostgreSQL and private recovery results follow.
+
+Final full suite: **339 passed, zero failed/skipped, one upstream warning, 244.16 seconds**
+using only disposable UTF-8 PostgreSQL on localhost:55443/valuation_utf8. This includes
+original backtest reproducibility, migrations, budget accounting, LangGraph recovery,
+SSE and the new valuation checkpoint case. Original fixtures/output are unchanged.
+
+Repeat commands outside the restricted socket sandbox (database must be disposable):
+
+```bash
+PYTHON_DOTENV_DISABLED=1 TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55443/valuation_utf8 .venv/bin/python -m pytest -q
+NODE_PATH=/tmp/valuation-browser/node_modules TEST_BASE_URL=http://127.0.0.1:18002 node scripts/check_valuation_dashboard.cjs
+# Allow public-demo rate window to reset between browser harnesses.
+/tmp/valuation-audit/bin/pip-audit --path .venv/lib/python3.13/site-packages
+docker compose -p valuation-verification --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
+docker compose -p valuation-verification --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml exec -T api python -m scripts.smoke_test --base-url http://localhost:8000
+```
+
+No production deployment or remote CI run is claimed. Do not delete retained disposable
+volumes with cleanup commands. Suggested commit: `feat(valuation): verify dashboards, durable research and offline demo`.
+
+Checkpoint D implementation and valuation/comparison browser verification complete.
+Checkpoint E explicit DCF agent integration verified by scoped/evidence/cache tests and
+actual browser SSE submission/report assertions. No extra agent or hidden assumptions.
+Checkpoint F core verification complete (339 tests with PostgreSQL, all four workspace
+browser harnesses, Docker smoke/build, audit, backtest/news). Separate private browser
+recovery helper initially exceeded its one-minute startup window due to slow mounted
+imports; changed only its test harness to a bounded 180-second wall-clock deadline and
+reran. Keep its final outcome distinct from the passing PostgreSQL recovery unit tests.
+
+### Final status and remaining check
+
+D and E complete for implemented valuation scope. F remains open for one separate private
+recovery browser failure: after extending startup to 180 seconds, API startup completed,
+but scripts/check_research_resume.cjs:14 timed out waiting for `Saved checkpoint available`.
+Do not label this as an established environmental-only failure; the displayed status and
+checkpoint lookup response must be captured next. All 339 pytest cases (including durable
+valuation recovery) and four standard workspace browser harnesses passed. No core financial
+regression is known, but full browser recovery closure is not yet established.
+
+Next exact action: instrument the existing private helper's failed lookup with sanitized
+HTTP status/detail and visible research-status output, rerun against disposable UTF-8 PG,
+and resolve the observed cause without weakening authorization/recovery checks. Preserve
+all completed verification; do not restart valuation implementation or broaden UI scope.
+RAG plan exists but its implementation remains gated on closing this verification issue.
+
+Final remaining command:
+`NODE_PATH=/tmp/valuation-browser/node_modules PYTHON_DOTENV_DISABLED=1 TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55443/valuation_utf8 .venv/bin/python -m scripts.check_research_resume`
+
+The private helper cleaned up only its own random schemas and API process. Verification
+Compose containers and temporary local API are stopped after this run; data/volumes retained.
+Restart the retained disposable cluster before that command:
+`/usr/lib/postgresql/14/bin/pg_ctl -D "$(cat /tmp/valuation-pg-location)/data" -l /tmp/valuation-pg-restart.log -o '-h 127.0.0.1 -p 55443 -k /tmp -c timezone=UTC' start`.
