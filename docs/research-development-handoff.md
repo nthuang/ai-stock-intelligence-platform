@@ -420,3 +420,93 @@ multiples/DDM/margin and aligned comparisons. Continue the requested dashboard a
 request-owned agent integration before marking D/E complete. Complete F with disposable
 PostgreSQL and offline browser/regression checks using the commands above. No live
 migration, provider call, private .env change, commit or deployment was performed.
+
+## December 8 dashboard continuation
+
+D/E/F remain incomplete. Added a Fundamental Analysis valuation workspace with explicit
+DCF inputs, candidate provenance inspection, hypothetical learning example, result tables
+and projected/discounted cash-flow bars. Advanced methods use editable JSON templates and
+existing APIs. Comparison tables preserve the complete service response. Research transfer
+attaches explicit DCF assumptions to the next terminal request. No financial formula or
+agent architecture changed. Added HTTP tests for multiples, dividends and margin of safety.
+
+README now describes the actual primary/supporting domains and links operational docs;
+its prior contents were archived in implementation-history.md, preserving earlier history.
+Updated valuation, fundamental and architecture documentation.
+
+Actual checks: JavaScript syntax, Python compileall, pip check, git diff whitespace and
+Docker Compose config passed. Docker info failed because sandbox socket access is denied;
+no image build succeeded. Focused pytest emitted 28 passing markers then stopped making
+visible progress; that is NOT a completed suite or a passing count. Full pytest and news
+verification were attempted with time bounds; see continuation report for final outcomes.
+No disposable PostgreSQL or browser verification completed. No vulnerability audit ran.
+
+Remaining: resolve test execution stall, run all API tests, replace advanced JSON editors
+with dedicated accessible controls, improve sensitivity heatmap colors/base-cell selection,
+add comparison charts and browser tests, verify research transfer/recovery/cache behavior,
+then perform full offline regression and record final results. Existing scoped DCF tools
+remain; additional numerical agent tools were not added. Do not mark D/E/F complete yet.
+
+Safe continuation commands (no private .env loading):
+
+```bash
+PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest tests/test_valuation.py -vv
+PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest -q
+PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m scripts.evaluate_news --check --output /tmp/news-evaluation.json
+.venv/bin/python -m compileall -q backend scripts tests
+.venv/bin/python -m pip check
+docker compose --env-file .env.example config --quiet
+```
+
+Use only an explicitly disposable TEST_DATABASE_URL for integration tests. Startup against
+an already configured development database: `.venv/bin/python -m uvicorn backend.main:app
+--host 127.0.0.1 --port 8000`; visit `/dashboard`. No private .env, live migration, original
+backtest fixture, provider credential, commit, deployment or Docker volume was changed.
+
+Final verification note: news evaluation passed 60/60 retrieval cases, 16/16 guardrails,
+0/13 unsupported probes accepted. Focused, full and narrowed pytest attempts were
+interrupted without completed summaries; no new pass/failure/skip totals are claimed.
+
+## December 8 diagnosed execution blocker and dedicated controls
+
+Collection completed: 32 valuation tests collected in 45.21 seconds. A standalone
+faulthandler import probe completed graph import in 58.77 seconds, showing repeated
+importlib file reads from Windows-mounted site-packages. Startup silence is slow imports.
+The later HTTP hang is separate: traceback stops at Starlette TestClient.__enter__,
+AnyIO run_sync_from_thread waiting on a future while its asyncio loop waits in select.
+A minimal socket.socketpair() fails with PermissionError errno 1 in the sandbox; a bare
+AnyIO blocking portal (no application imports) then hangs and times out after 20 seconds.
+Thus sandbox socket restrictions block TestClient's cross-thread event-loop wakeup.
+No financial formula/test assertion was weakened. An outside-sandbox focused run follows.
+
+Added dedicated labeled controls for independent scenarios, sensitivity axes/rates,
+reverse growth bounds, P/E and EV/EBITDA, dividends and margin of safety. JSON is optional
+inside a developer details panel. APIs remain authoritative. JavaScript syntax passed.
+Charts, heatmap interaction and browser/regression verification remain incomplete.
+
+If sandboxed execution stalls, run in a normal local terminal:
+`PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest tests/test_valuation.py -vv -s -o faulthandler_timeout=30`.
+Tests set DATABASE_URL to temporary SQLite unless TEST_DATABASE_URL is explicitly supplied;
+keep that variable unset except when selecting a disposable integration database.
+
+Outside-sandbox focused result: **32 passed, zero failures/skips, one upstream
+Starlette/AnyIO deprecation warning, 64.18 seconds**. All valuation HTTP tests completed,
+confirming the socket restriction diagnosis. This includes methodology, provenance,
+cutoffs, demo restrictions, tool scope, hypothetical predicates and cache identity.
+JavaScript syntax and diff whitespace checks passed after adding dedicated controls.
+Playwright is unavailable on the default Node module path; browser verification not run.
+Full offline suite is being run outside the sandbox; no disposable PostgreSQL supplied.
+
+Full offline regression completed outside sandbox: **311 passed, 27 skipped, zero
+failures, one upstream warning, 112.74 seconds**. No TEST_DATABASE_URL was supplied;
+PostgreSQL-dependent coverage remains unverified in this run. Existing backtest/news,
+provider-budget/cache and streaming tests were included in the suite. Do not equate this
+with the historical zero-skip PostgreSQL baseline. D/E/F remain incomplete pending charts,
+heatmap refinement, browser/transfer verification and disposable PostgreSQL recovery tests.
+
+Next continuation: preserve these diagnosis/results; do not repeat the broad audit.
+Finish charts and heatmap/base-cell interactions, locate/install isolated Playwright,
+run existing and new browser harnesses, then configure only a disposable PostgreSQL
+TEST_DATABASE_URL and rerun the suite outside sandbox. Use the existing handoff Docker
+commands manually if socket access is still restricted. No Docker/audit rerun occurred
+in this continuation. Suggested commit: `feat(valuation): add financial controls and diagnose offline test execution`.

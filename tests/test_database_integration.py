@@ -568,3 +568,26 @@ def test_prevalidation_recovery_preserves_limits_and_retention(postgres_news_eng
     monkeypatch.setattr(provider,'enabled',lambda:True)
     resumed=execute(postgres_news_engine,thread_id=identifier,resume=True,schema=graph_schema)
     assert resumed.limits.llm_calls==0 and resumed.usage.llm_calls==0
+
+
+def test_valuation_checkpoint_preserves_assumptions(postgres_news_engine, graph_schema):
+    from backend.agents.checkpointing import execute
+    from backend.financial_demo import seed
+    seed(postgres_news_engine)
+    assumptions = dict(method='fcfe',currency='USD',valuation_date='2026-01-03T00:00:00Z',
+        period_end='2025-12-31',basis='hypothetical',starting_cash_flow=100.,horizon=5,
+        growth_rates=[0.],discount_rate=.1,discount_rate_kind='cost_of_equity',
+        terminal_growth=0.,shares_outstanding=10.)
+    thread=str(uuid4())
+    initial=execute(postgres_news_engine,dict(question='Analyze DEMO DCF valuation',companies=['DEMO'],
+        cutoff=assumptions['valuation_date'],valuation=assumptions),thread_id=thread,
+        schema=graph_schema,interrupt_after=['fundamental_analyst'])
+    assert initial.lifecycle=='interrupted'
+    resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    assert resumed.request.valuation.model_dump()==initial.request.valuation.model_dump()
+    assert resumed.request.cutoff==initial.request.cutoff
+    before={e.id for e in initial.evidence if e.kind=='hypothetical'}
+    after={e.id for e in resumed.evidence if e.kind=='hypothetical'}
+    assert before and before==after
+    assert resumed.usage.llm_calls==resumed.usage.news_calls==0
+    assert execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema).model_dump()==resumed.model_dump()

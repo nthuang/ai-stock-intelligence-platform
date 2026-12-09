@@ -82,3 +82,19 @@ an unreliable valuation assumption. No output is a buy/sell recommendation.
 
 Implementation checkpoints, actual tests and remaining integration work are recorded in
 [the development handoff](research-development-handoff.md).
+
+## December 8 dashboard integration (verification pending)
+
+Fundamental Analysis now includes an expandable valuation workspace with explicit DCF
+inputs, stored candidate/source inspection, cash-flow bars and result tables. Advanced
+scenario, sensitivity, reverse DCF, multiple, dividend and margin calculations use editable
+JSON requests and the existing provider-free endpoints. Comparison tables reuse `/compare`
+and retain complete response provenance. These interfaces still need browser verification
+and usability refinement; comparison charts are pending.
+
+The Research Terminal can receive the current explicit DCF assumptions using the workspace
+transfer button. The existing Fundamental `valuation_inputs` and `valuation_dcf` tools
+remain scoped; no fifth agent or new provider call was introduced. Other valuation methods
+remain direct API calculations, not additional agent tools. All UI inputs are hypothetical.
+
+Dedicated advanced financial controls now replace the required JSON workflow; JSON remains optional for developers. The focused valuation suite passed 32 tests outside the sandbox (64.18 seconds, one upstream warning). Browser verification remains pending.

@@ -1,0 +1,23 @@
+/* Offline demo only; real API calculations, no external browser requests. */
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+ const base=process.env.TEST_BASE_URL||'http://127.0.0.1:18061';
+ await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
+ page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/dashboard');
+ await page.locator('#valuation-workspace > summary').click();await page.locator('#val-demo').click();
+ await page.locator('#val-form button').first().click();await page.waitForFunction(()=>Math.abs(JSON.parse(document.querySelector('#val-result pre')?.textContent||'{}').values?.value_per_share-95)<1e-8);
+ await page.locator('#val-method').selectOption('fcfe');await page.locator('#val-form button').first().click();await page.waitForFunction(()=>Math.abs(JSON.parse(document.querySelector('#val-result pre')?.textContent||'{}').values?.value_per_share-100)<1e-8);
+ await page.locator('#val-demo').click();
+ await page.locator('summary').filter({hasText:'Scenarios, sensitivity, reverse DCF and relative valuation'}).click();
+ await page.locator('#val-operation').selectOption('sensitivity');await page.locator('#calc-axis').selectOption('terminal_growth');await page.locator('#calc-growth-values').fill('0,0.1');await page.locator('#calc-rates').fill('0.1,0.2');await page.locator('#val-financial-run').click();await page.waitForSelector('#valuation-heatmap');
+ assert.match(await page.locator('#valuation-heatmap').innerText(),/Base case/);assert.match(await page.locator('#valuation-heatmap').innerText(),/invalid/);
+ await page.locator('#val-operation').selectOption('scenarios');await page.locator('#val-financial-run').click();await page.waitForFunction(()=>document.querySelector('#val-result').textContent.includes('Scenario (not probability)'));
+ await page.locator('#val-operation').selectOption('reverse-dcf');await page.locator('#calc-lower').fill('-0.5');await page.locator('#calc-upper').fill('1');await page.locator('#val-financial-run').click();await page.waitForFunction(()=>document.querySelector('#val-result').textContent.includes('implied_growth'));
+ await page.locator('#val-inputs').click();await page.waitForFunction(()=>document.querySelector('#val-candidates').textContent.includes('observation_ids'));
+ await page.locator('#val-research').click();assert.equal(await page.locator('#research-question').inputValue(),'Analyze DCF valuation under these explicit hypothetical assumptions');
+ await page.getByText('Company Comparisons',{exact:true}).click();await page.locator('#compare-companies').selectOption(['DEMO','AAPL']);await page.locator('#compare-run').click();await page.waitForSelector('#compare-result svg');assert.match(await page.locator('#compare-result').innerText(),/Unavailable/);
+ await page.setViewportSize({width:390,height:844});assert.ok(await page.locator('#valuation-workspace').isVisible());await page.locator('#val-demo').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#val-cashflow').inputValue(),'100');assert.deepEqual(errors,[]);
+ console.log('Valuation/comparison browser checks passed');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

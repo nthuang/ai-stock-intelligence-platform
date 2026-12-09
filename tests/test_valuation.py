@@ -227,3 +227,19 @@ def test_public_demo_calculation_and_restrictions(valuation_client, monkeypatch)
     monkeypatch.setattr('backend.access.demo_request_allowed', lambda address: True)
     assert valuation_client.post('/valuation/dcf', json=assumptions()).status_code == 200
     assert valuation_client.post('/watchlist', json={'ticker':'AAPL'}).status_code == 403
+
+
+def test_remaining_calculation_endpoints(valuation_client):
+    context = {k:v for k,v in assumptions().items() if k in ('currency','valuation_date','period_end','basis','market_reference')}
+    cases = [
+        ('multiples', dict(**context, method='pe', metric_value=5., multiple=20.), 'value_per_share', 100.),
+        ('multiples', dict(**context, method='ev_ebitda', metric_value=100., multiple=10., shares_outstanding=10., bridge=assumptions()['bridge']), 'value_per_share', 95.),
+        ('dividend-discount', dict(**context, annual_dividend_per_share=2., dividend_growth=0., cost_of_equity=.1), 'value_per_share', 20.),
+    ]
+    for path, body, key, expected in cases:
+        response = valuation_client.post('/valuation/'+path, json=body)
+        assert response.status_code == 200
+        assert response.json()['values'][key] == pytest.approx(expected)
+    response = valuation_client.post('/valuation/margin-of-safety', json=dict(currency='USD',intrinsic_value=100.,desired_discount=.2,market_price=70.))
+    assert response.status_code == 200
+    assert response.json()['status'] == 'ok'
