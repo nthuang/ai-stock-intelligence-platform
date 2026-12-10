@@ -1,0 +1,30 @@
+# OPT-IN ONLY. Use a new disposable project name, never stock-review.
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg17-bookworm@sha256:feb68f4f15446397d8cac7f4fe48fe4586de83160d1fc48b46283312d1a33966
+  api:
+    build:
+      args:
+        INSTALL_EMBEDDINGS: "true"
+    environment:
+      FILING_RAG_ENABLED: "true"
+      FILING_MODEL_DIRECTORY: /models/bge-small
+      FILING_CORPUS_SCHEMA: sec_corpus
+      FILING_INDEX_SCHEMA: financial_rag
+    volumes:
+      - type: bind
+        source: ${FILING_MODEL_HOST_DIRECTORY:-./data/models/bge-small}
+        target: /models/bge-small
+        read_only: true
+        bind:
+          create_host_path: false
+  rag-setup:
+    profiles: [setup]
+    build: .
+    environment:
+      PYTHON_DOTENV_DISABLED: "1"
+      DATABASE_URL: postgresql://stock_user:stock_password@postgres:5432/stock_db
+    command: [python, -m, scripts.setup_filing_schemas, --database-url-env, DATABASE_URL]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

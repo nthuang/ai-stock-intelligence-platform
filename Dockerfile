@@ -3,9 +3,11 @@ FROM python:3.13-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 
-COPY requirements.txt requirements.lock requirements-bootstrap.lock .
+COPY requirements.txt requirements.lock requirements-bootstrap.lock requirements-embeddings.lock .
+ARG INSTALL_EMBEDDINGS=false
 RUN python -m pip install --no-cache-dir --require-hashes -r requirements-bootstrap.lock \
     && python -m pip install --no-cache-dir --require-hashes -r requirements.lock
+RUN if [ "$INSTALL_EMBEDDINGS" = "true" ]; then python -m pip install --no-cache-dir --require-hashes -r requirements-embeddings.lock; fi
 RUN useradd --create-home appuser
 COPY --chown=appuser:appuser backend ./backend
 COPY --chown=appuser:appuser scripts ./scripts

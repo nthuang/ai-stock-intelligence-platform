@@ -4,8 +4,11 @@ Implementation started December 9 after private recovery verification closed. Th
 explicit implementation request authorizes disposable setup and explicit model downloads;
 this document does not authorize live SEC requests or live database migrations. Backend
 ingestion, parsing, corpus persistence, local inference and hybrid retrieval are implemented.
-See [implementation and measured results](financial-rag.md) and the latest handoff. Evaluation
-is provisional; agent/API/dashboard integration remains pending. Preserve the four agents:
+See [implementation and measured results](financial-rag.md) and the latest handoff.
+December 10: scoped Fundamental tools, attributed filing evidence, pinned caching/recovery,
+typed APIs, dashboard, offline demonstration and optional deployment are integrated.
+Frozen v2 evaluation and independent review workflow exist; actual human review and
+current Docker container verification remain pending. Preserve the four agents:
 Technical and Fundamental are primary; News and Risk are supporting.
 
 ## Compatibility and dependency gate

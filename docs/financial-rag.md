@@ -1,10 +1,10 @@
 # Financial filing research — implementation checkpoints
 
-This is an incremental implementation, not a completed financial RAG release.
-The existing four-agent LangGraph/LangChain runtime and all valuation calculations
-remain intact. Ingestion, parsing, versioned vector/lexical storage, hybrid retrieval
-and a provisional evaluation runner are implemented independently. Filing tools,
-research-cache/recovery integration, APIs and dashboard remain pending.
+The financial filing application is integrated into the existing Fundamental
+Agent, typed APIs and framework-free dashboard. The four-agent LangGraph/LangChain
+runtime and valuation calculations remain intact. Independent relevance review is
+still pending; implementation completeness is not retrieval-quality acceptance.
+Current Docker builds remain externally unverified because the daemon is unavailable.
 
 ## Implemented architecture
 
@@ -25,8 +25,12 @@ flowchart TD
     CPU --> Index
     Index --> Retrieval[Scoped exact cosine and PostgreSQL FTS with RRF]
     Retrieval --> Evaluation[Provisional synthetic evaluation]
-    Retrieval -.-> Future[Next: validated tools, APIs, cache and recovery]
-    Future -.-> Fundamental[Existing Fundamental Agent]
+    Retrieval --> Tools[Scoped LangChain tools and exact evidence contracts]
+    Tools --> Fundamental[Existing Fundamental Agent]
+    Pin[Request-owned cutoff and corpus snapshot] --> Tools
+    Pin --> Cache[Cache identity and durable LangGraph state]
+    Retrieval --> API[Authenticated bounded filing APIs]
+    API --> Dashboard[Fundamental Business Research workspace]
     Fundamental --- Statements[Financial statements]
     Fundamental --- Valuation[Explicit valuation assumptions]
 ```
@@ -98,7 +102,8 @@ bytes, extracted source text and their hashes are kept separately from normalize
 search text. Changed source hashes create new document versions; prior source
 versions/chunks are retained. Chunking methodologies can coexist. Corpus identity
 includes document/source identities, parser/chunker versions and tokenizer version.
-It is not yet connected to research caching/recovery; do not claim that integration.
+Research caching/recovery now includes the pinned corpus/model/methodology and
+parameters; recovery never silently selects a newer snapshot.
 
 pgvector 0.8.2 has separate explicit infrastructure setup in `financial_rag`.
 It refuses unavailable extension binaries and existing incompatible extension
@@ -293,11 +298,191 @@ python -m scripts.evaluate_filings --model-directory /tmp/market-rag-bge-small \
 
 Next expand and independently review judgments, freeze a new held-out issuer/filing
 split, set baseline-derived ranking gates, and retain zero scope/cutoff violations.
-After those gates the existing Fundamental Agent should gain scoped filing
-tools, exact stored evidence inspection, filing-aware cache/recovery identities,
-valuation-context discussion, typed APIs and dashboard/demo workflows. Qualitative
-evidence must never silently fill numerical valuation assumptions. Do not add a
-fifth agent, query-rewriting LLM calls or paid reranking APIs.
+Implementation proceeded while human review remained pending, as requested. The
+following integrated workflow is available; quality acceptance remains separate.
+
+## Expanded frozen evaluation and independent review
+
+`data/evaluation/filings-v2.json` and its SHA-256 freeze six fictional filings and
+18 questions before v2 measurements. Development issuers are DEMO/DEMOL; EDUCO is
+held out. Cases include operating segments, intellectual property, concentration,
+regulatory exposure, geography, capital allocation/liquidity, similar issuer names,
+amendments, future filings, ambiguous questions and an unavailable section.
+No real-issuer disclosures were fabricated or fetched. A real-issuer release corpus
+requires separately authorized sourcing and independent judgments.
+
+`filings-v2-review.json` has 287 query/candidate judgments, proposed grades and
+blank human grades, reviewer names and review statuses. Follow
+[the independent review instructions](filing-relevance-review.md). The evaluator
+checks dataset identity, complete judgment coverage, approved/corrected/rejected
+status, integer grades and named reviewers. It never marks proposed labels reviewed.
+
+Actual v2 measurements using proposed labels (not human-reviewed):
+
+| Split / strategy | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR@10 | nDCG@10 | Mean / p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Development / keyword | .400 | .567 | .567 | .567 | .900 | .627 | 40.1 / 53.3 |
+| Development / semantic | .333 | .583 | .617 | .667 | .900 | .653 | 57.9 / 94.9 |
+| Development / hybrid | .383 | .633 | .667 | .667 | .950 | .685 | 56.8 / 79.2 |
+| Held-out / keyword | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 36.8 / 43.1 |
+| Held-out / semantic | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 96.6 / 105.5 |
+| Held-out / hybrid | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 50.5 / 64.1 |
+
+Held-out precision@5=.200 for each strategy (one positive section per question).
+Mean held-out embedding time: semantic 15.63ms, hybrid 8.52ms. All measured company,
+cutoff and excerpt-integrity violations were zero; duplicate-ID rate zero; missing
+section empty checks passed. Development recall exposes a real evaluation caveat:
+multiple positive filing-specific labels can be suppressed by ordinary duplicate
+removal. Comparison explicitly preserves filing provenance. The seven-query,
+one-issuer held-out set is small/easy; its perfect scores are not production quality.
+Per-query failures are retained in `filing_retrieval_v2_evaluation.json`; no model,
+ranker or retrieval thresholds were tuned after viewing held-out v2 results.
+
+Pre-frozen ranking gates are Recall@5>=.80 and MRR>=.75 on the held-out split,
+plus zero company/time/integrity violations. Actual independent review is mandatory
+for acceptance. `--check` currently exits unsuccessfully because review is pending.
+Hard security/integrity violations fail the runner even without `--check`.
+
+```bash
+PYTHON_DOTENV_DISABLED=1 python -m scripts.evaluate_filings_v2 \
+  --model-directory /tmp/market-rag-bge-small --output /tmp/filing-v2.json
+# Release-quality check: expected to fail until actual independent review and gates pass.
+PYTHON_DOTENV_DISABLED=1 python -m scripts.evaluate_filings_v2 \
+  --model-directory /tmp/market-rag-bge-small --output /tmp/filing-v2.json --check
+```
+
+## Fundamental Agent and evidence boundary
+
+Only Fundamental owns `filing_search`, `filing_list`, `filing_section` and
+`filing_compare`. StructuredTool inputs cannot set cutoff, SQL, URL, corpus or model
+identity. Companies are subsets of the request-owned plan; sections/accessions can
+only narrow eligible evidence. Calls share existing deadlines, tool limits and
+duplicate-read caching. Local retrieval has two process-wide slots and a shared
+locked, local-only model instance. Simple numerical/educational routes remain
+provider-free. Qualitative objectives collect filings alongside statement evidence;
+explicit valuation requests still use the original deterministic engine.
+
+FilingPassage records contain company/CIK, accession/form, dates/acceptance/reporting
+period, section, exact canonical excerpt/offsets, raw/source/chunk hashes, versions
+and corpus/model identities. Source reads check raw bytes and canonical text hashes
+in PostgreSQL, exact canonical substring, chunk hash and source identity. Original
+HTML bytes are never described as the canonical extracted text. Synthetic demo
+sources have no purported SEC link.
+
+Qualitative findings use a bounded evidence-only contract: `filing_quote` or
+`valuation_context`, with an exact eligible quotation. Arbitrary prose, conclusions,
+wrong-company IDs and invented quotations are rejected. Server-rendered language
+attributes the excerpt to the filing/company/management and distinguishes it from
+independently established fact. Exact matching does **not** prove semantic
+entailment; this release deliberately falls back to attributed evidence rather
+than unrestricted model-written business narratives. Embedded source instructions
+remain untrusted. No live Groq quality test was authorized or run.
+
+Valuation context may explain what disclosures the user should inspect alongside
+explicit growth, margin or investment assumptions. It never derives growth,
+discount rates, FCFF/FCFE or price targets. The workspace can prepare a filing
+question; the existing valuation transfer button then attaches the user's explicit
+assumptions while preserving that context. Numerical controls are unchanged.
+
+## Snapshot caching, comparison and recovery
+
+Qualitative requests pin a complete corpus/model/methodology/parameter identity
+before graph execution, including before durable request validation. The snapshot
+is serialized as JSON in graph state, included in cache identity and reused by all
+tools. New corpus publications affect new requests, not existing executions.
+Recovery validates original snapshot availability and stored filing evidence.
+Missing original versions or changed source hashes yield a bounded partial result
+with a warning; no newer disclosure is substituted. Provider-attempt accounting
+remains unchanged. Sanitized SSE filing events report status and passage counts,
+never raw provider output or private reasoning.
+
+Ordinary search suppresses duplicate passages. `preserve_filings` retains identical
+text across different filing documents. Explicit comparison reads eligible indexed
+passages from two accessions without top-k search, aligns section headings and
+labels text identical, text different or section unavailable. It retains both sets
+of evidence IDs, bounded excerpts and truncation indicators. Different wording is
+not a materiality judgment. A missing section or unretrieved passage never means
+that a risk disappeared.
+
+## APIs and dashboard
+
+Private filing routes require X-Research-Key using the existing research key
+(notification-key fallback). Public-demo routes use only the fictional fixture
+adapter regardless of configured private schemas/weights. Existing public rate
+limits remain in force. No route ingests, indexes, invokes LLMs or downloads assets.
+
+| Route | Behavior |
+|---|---|
+| GET /filings/readiness | Snapshot and lexical/model readiness; present assets are verified on first inference |
+| GET /filings/{ticker} | Paginated eligible metadata, amendment/index labels |
+| GET /filings/{ticker}/{accession} | Bounded source sections/excerpts |
+| GET /filings/{ticker}/{accession}/sections | Same section explorer contract |
+| POST /filings/search | Typed query, company/forms/sections/period/cutoff/strategy/top-k |
+| POST /filings/compare | Two eligible accessions and optional aligned section |
+| GET /filings/evidence/{evidence_id} | Exact source verification under company/cutoff/snapshot |
+
+Search returns corpus/model identities and diagnostics; source inspection retains
+the original search cutoff/snapshot. Responses cap passages/context, reject unknown
+fields and do not expose unlimited raw HTML. Missing data/model/snapshot states are
+explicit. Disabled live RAG performs no schema setup or model load.
+
+Open Fundamental Analysis → Business Research / Financial Filings. Explore filings,
+open available sections, choose keyword/semantic/hybrid search and filters, inspect
+the exact source, or compare periods/amendments. Suggested questions transfer into
+the AI Research Terminal with company/cutoff and Fundamental selected. The offline
+DEMO uses deterministic topic-bag fixture vectors, clearly labeled as **not**
+production semantic retrieval quality. It supports all three modes without model
+weights, SEC, Yahoo, Tavily, Groq or external embedding requests. Actual BGE semantic
+quality is measured separately by the native model/evaluation acceptance commands.
+
+## Optional deployment and safe commands
+
+Normal images remain free of optional inference dependencies. `INSTALL_EMBEDDINGS=true`
+installs the existing hash-locked profile. `docker-compose.rag.yml` opts into the
+pinned PG17/pgvector image, optional dependencies and a read-only verified-asset
+bind mount. The host directory must already exist; Docker does not create/download
+weights. `rag-setup` is an explicit setup-profile job, not API startup DDL.
+Keep `FILING_RAG_ENABLED=false` for ordinary private operation until explicitly set up.
+
+Offline UI on a **new disposable** native database:
+
+```bash
+export PATH="/tmp/market-rag-pg17/bin:$PATH"
+export PYTHON_DOTENV_DISABLED=1 DATA_MODE=demo DEPLOYMENT_MODE=public_demo
+createdb -h 127.0.0.1 -p 55447 rag_ui_demo
+export DATABASE_URL=postgresql://nthuang@127.0.0.1:55447/rag_ui_demo
+/tmp/market-rag-clean-20261209/bin/python -m backend.migrations
+/tmp/market-rag-clean-20261209/bin/python -m scripts.ingest --mode demo
+/tmp/market-rag-clean-20261209/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 18062
+```
+
+Visit http://127.0.0.1:18062/dashboard. This creates no live-provider workload and
+needs no model weights. `createdb` safely refuses an already-existing name.
+Restart the retained disposable cluster using the exact handoff command if needed.
+
+Optional Docker verification when the daemon is available, always with a new
+project and explicit demo override (never stock-review):
+
+```bash
+docker compose -p rag-app-check --env-file .env.example -f docker-compose.yml \
+  -f docker-compose.rag.yml --profile setup config --quiet
+# Prepare model assets explicitly first; set FILING_MODEL_HOST_DIRECTORY to that directory.
+docker compose -p rag-app-check --env-file .env.example -f docker-compose.yml \
+  -f docker-compose.rag.yml -f docker-compose.demo.yml build api
+docker compose -p rag-app-check --env-file .env.example -f docker-compose.yml \
+  -f docker-compose.rag.yml -f docker-compose.demo.yml up -d --wait api
+docker compose -p rag-app-check --env-file .env.example -f docker-compose.yml \
+  -f docker-compose.rag.yml -f docker-compose.demo.yml run --rm rag-setup
+docker compose -p rag-app-check --env-file .env.example -f docker-compose.yml \
+  -f docker-compose.rag.yml -f docker-compose.demo.yml exec -T api \
+  python -m scripts.smoke_test --base-url http://localhost:8000
+```
+
+These container commands are manual/unverified in the current environment. Live
+private DATA_MODE=live also enables the application's existing market refresh;
+do not start it without separate approval for that provider workload. Live filing
+ingestion still requires the explicit SEC identity and approval flags above.
+No existing database, stock-review service/volume or private .env was changed.
 
 Focused and regression commands (mocked providers; disposable database only):
 

@@ -119,6 +119,7 @@ class ResearchState(Contract):
     cache_hit: bool = False
     generation_mode: str = 'deterministic_fallback'
     lifecycle: Literal['completed','interrupted'] = 'completed'
+    filing_snapshot: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 class Evidence(Contract):
@@ -129,7 +130,7 @@ class Evidence(Contract):
     value: float | str | None
     unit: str
     period: str
-    kind: Literal['calculated', 'reported_financial', 'reported_news', 'hypothetical'] = 'calculated'
+    kind: Literal['calculated', 'reported_financial', 'reported_news', 'hypothetical', 'filing_disclosure'] = 'calculated'
     available: bool
     reason: str = ''
     provenance: dict[str, JsonValue] = Field(default_factory=dict)
@@ -144,7 +145,7 @@ class Finding(Contract):
     interpretation: str
     text: str
     origin: Literal['groq', 'deterministic_fallback']
-    category: Literal['fact', 'interpretation', 'hypothesis'] = 'interpretation'
+    category: Literal['fact', 'interpretation', 'hypothesis', 'quotation'] = 'interpretation'
 
 
 class AnalystResult(Contract):

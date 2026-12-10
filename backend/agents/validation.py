@@ -31,6 +31,18 @@ def evidence_for(results):
         if result.status not in ('ok','unavailable'):
             continue
         for ticker,data in result.data.items():
+            if result.name.startswith('filing_'):
+                from backend.filings.contracts import FilingPassage
+                for raw in data.get('passages',[])[:10]:
+                    try:passage=FilingPassage.model_validate(raw)
+                    except (ValueError,TypeError):continue
+                    if passage.ticker!=ticker:continue
+                    item=Evidence(id=passage.evidence_id,domain='fundamental',company=ticker,metric='filing_passage',
+                        value=passage.original_text,unit='exact canonical excerpt',period=passage.report_date or passage.filed,
+                        kind='filing_disclosure',available=True,provenance=passage.model_dump(mode='json'),
+                        definition='Attributed filing evidence only. Company and management claims are not independently established facts; exact matching does not guarantee semantic entailment.')
+                    found[item.id]=item
+                continue
             if result.name in ('valuation_dcf','valuation_inputs'):
                 assumptions=data.get('assumptions',{})
                 values=data.get('values',{})
@@ -92,6 +104,8 @@ def evidence_for(results):
 
 
 INTERPRETATIONS = {
+    'filing_quote':'Attributed filing excerpt; evidence-only, no independently verified qualitative conclusion.',
+    'valuation_context':'Use this disclosure to review explicit assumptions; it supplies no numerical forecast.',
     'observe':'This is a stored observation, not a forecast.',
     'valuation_conditional':'This hypothetical value depends on explicit user cash-flow, rate and bridge assumptions; it is not a market forecast or price target.',
     'missing':'This measure is unavailable; do not infer a value from the missing inputs.',
@@ -112,6 +126,8 @@ INTERPRETATIONS = {
 
 
 def allowed(e, name):
+    if e.kind=='filing_disclosure':return e.available and name in ('filing_quote','valuation_context')
+    if name in ('filing_quote','valuation_context'):return False
     if name=='missing': return not e.available
     if not e.available: return False
     if name=='valuation_conditional':return e.kind=='hypothetical' and e.metric.startswith('valuation_')
@@ -143,7 +159,16 @@ def validate_findings(items, eligible, domain, origin):
         if not e or item.get('company')!=e.company:
             rejected.append('Ineligible evidence or company mismatch'); continue
         name=item.get('interpretation')
-        if domain=='news':
+        if e.kind=='filing_disclosure':
+            quote=item.get('evidence_quote',e.value)
+            if name not in ('filing_quote','valuation_context') or 'topic' in item or not isinstance(quote,str) or not 20<=len(quote)<=8000 or quote not in e.value:
+                rejected.append('Unsupported filing claim or non-exact quotation');continue
+            attribution=e.provenance
+            text=f"{e.company} {attribution['form']} ({attribution['filed']}), {attribution.get('section_heading') or 'unlabeled section'} — attributed filing excerpt: “{quote}” "
+            text+='Evidence-only: statements and expectations are attributed to the company/management, not independently established conclusions.'
+            if name=='valuation_context':text+=' This may inform review of explicit valuation assumptions; no growth, discount rate, cash flow or price target is inferred.'
+            category='quotation'
+        elif domain=='news':
             if name!='news_context':
                 rejected.append('Unsupported news interpretation'); continue
             source={**e.provenance,'id':e.id}
@@ -169,7 +194,8 @@ def validate_findings(items, eligible, domain, origin):
 
 
 def fallback(eligible,domain):
-    items=[]
+    items=[{'evidence_id':e.id,'company':e.company,'interpretation':'filing_quote'} for e in eligible
+           if e.domain==domain and e.kind=='filing_disclosure'][:6]
     priorities=['valuation_value_per_share','valuation_difference_from_reference_pct','distance_sma_200_pct','rsi_14','macd','adx_14','atr_14','obv',
                 'revenue_growth_yoy','free_cash_flow','net_margin','net_income','revenue',
                 'debt_to_equity','current_ratio','trailing_pe','beta','annualized_volatility_pct',
@@ -177,7 +203,7 @@ def fallback(eligible,domain):
     rank={metric:index for index,metric in enumerate(priorities)}
     latest={}
     for e in sorted(eligible,key=lambda e:e.period,reverse=True):
-        if e.domain==domain and domain!='news': latest.setdefault((e.company,e.metric),e)
+        if e.domain==domain and domain!='news' and e.kind!='filing_disclosure': latest.setdefault((e.company,e.metric),e)
     companies=sorted({e.company for e in latest.values()})
     groups={company:sorted([e for e in latest.values() if e.company==company],
                 key=lambda e:(not e.available,rank.get(e.metric,100),e.metric)) for company in companies}

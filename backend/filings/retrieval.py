@@ -23,6 +23,7 @@ class SearchSpec(BaseModel):
     top_k: int = Field(default=5,ge=1,le=10)
     candidates: int = Field(default=40,ge=10,le=100)
     rrf_k: int = Field(default=60,ge=1,le=100)
+    preserve_filings: bool = False
 
     @field_validator('query')
     @classmethod
@@ -32,7 +33,7 @@ class SearchSpec(BaseModel):
         return value.strip()
 
 
-def fuse(branches, *, top_k, rrf_k=60):
+def fuse(branches, *, top_k, rrf_k=60, preserve_filings=False):
     """Stable rank fusion and overlap suppression. Scores are relevance, not confidence."""
     candidates = {}
     for name,rows in branches.items():
@@ -46,7 +47,8 @@ def fuse(branches, *, top_k, rrf_k=60):
     for row in ordered:
         duplicate = False
         for prior in selected:
-            same_text = row['ticker']==prior['ticker'] and row['normalized_text']==prior['normalized_text']
+            same_text = row['ticker']==prior['ticker'] and row['normalized_text']==prior['normalized_text'] and (
+                not preserve_filings or row['document_id']==prior['document_id'])
             overlap = max(0,min(row['end_offset'],prior['end_offset'])-max(row['start_offset'],prior['start_offset']))
             shared = row['document_id']==prior['document_id'] and overlap/max(1,min(row['end_offset']-row['start_offset'],prior['end_offset']-prior['start_offset']))>.6
             if same_text or shared:
@@ -147,7 +149,7 @@ def search(engine, spec, *, authorized_companies, cutoff, corpus_version, embedd
                     return result('unavailable','Exact filing excerpt integrity check failed')
                 if not math.isfinite(row['score']):
                     return result('unavailable','Invalid retrieval score')
-        passages,duplicates = fuse(branches,top_k=spec.top_k,rrf_k=spec.rrf_k)
+        passages,duplicates = fuse(branches,top_k=spec.top_k,rrf_k=spec.rrf_k,preserve_filings=spec.preserve_filings)
         diagnostics['suppressed_duplicates'] = duplicates
         # Keep only bounded excerpts and provenance, not immutable whole documents.
         for row in passages:

@@ -42,6 +42,7 @@ class WorkflowState(TypedDict,total=False):
     graph_version: str
     cache_key: str | None
     accepted_at: str
+    filing_snapshot: dict
 
 
 @dataclass
@@ -86,6 +87,7 @@ def validate_request(state,runtime: Runtime[ExecutionContext]):
     accepted=datetime.fromisoformat(state['accepted_at']) if state.get('accepted_at') else datetime.now(timezone.utc)
     report=ResearchState(request=request,plan=Plan(route='clarification',objective=request.question,reason='Awaiting supervisor'),
         analysis_cutoff=request.cutoff or accepted,started_at=accepted,limits=limits,
+        filing_snapshot=state.get('filing_snapshot',{}),
         **({'research_id':state['thread_id']} if state.get('thread_id') else {}))
     runtime.context.budget=Budget(limits,journal=runtime.context.journal,started_at=report.started_at,cancel=runtime.context.cancel)
     return save(report,parallel=runtime.context.engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true')
@@ -135,6 +137,11 @@ def evidence_node(domain):
             results.append(result)
             if domain=='fundamental' and report.request.valuation is not None:
                 results.append(ToolResult.model_validate(tools['valuation_dcf'].invoke({'companies':report.plan.companies})))
+            if domain=='fundamental':
+                from backend.filings.service import QUALITATIVE
+                available_demo=os.getenv('DATA_MODE')!='demo' or 'DEMO' in report.plan.companies
+                if QUALITATIVE.search(report.request.question) and available_demo:
+                    results.append(ToolResult.model_validate(tools['filing_search'].invoke({'companies':report.plan.companies})))
             if result.status=='ok' and domain in ('technical','fundamental') and re.search(
                     r'history|historical|crossovers?|over time|statement trends',report.request.question,re.I):
                 results.append(ToolResult.model_validate(tools[domain+'_history'].invoke({'companies':report.plan.companies})))
@@ -261,6 +268,8 @@ def run(engine,request,*,limits=None,graph_limit=32,on_event=None,cancel=None,th
     from backend.agents.checkpointing import enabled,execute
     if enabled():return execute(engine,request,limits=limits,on_event=on_event,cancel=cancel,thread_id=thread_id)
     request=ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
+    from backend.filings.service import pin_for_request
+    filing_snapshot=pin_for_request(engine,request)
     limits=limits.model_dump() if isinstance(limits,Limits) else limits
     ctx=ExecutionContext(engine,cancel=cancel)
     # Custom streaming needs a waiter worker in addition to the graph task.
@@ -269,7 +278,7 @@ def run(engine,request,*,limits=None,graph_limit=32,on_event=None,cancel=None,th
     output=None
     try:
         with tracing_context(enabled=False):
-            for mode,value in WORKFLOW.stream({'request':request.model_dump(mode='json'),'limits':limits or {},'collected':{},'collection_events':{},
+            for mode,value in WORKFLOW.stream({'request':request.model_dump(mode='json'),'limits':limits or {},'collected':{},'collection_events':{},'filing_snapshot':filing_snapshot,
                     **({'thread_id':thread_id} if thread_id else {})},
                     config={'recursion_limit':min(32,max(1,graph_limit)),'max_concurrency':concurrency,'callbacks':[]},
                     context=ctx,stream_mode=['values','custom']):

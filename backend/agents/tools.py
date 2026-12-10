@@ -1,9 +1,9 @@
 """Closed read-only registry. Dates and scope come from the validated research request."""
 from datetime import timedelta
-from typing import Literal
+from typing import Annotated,Literal
 
 from fastapi.encoders import jsonable_encoder
-from pydantic import Field
+from pydantic import Field,StringConstraints
 from backend import technical, fundamentals, quantitative
 from backend.agents.state import Contract, ToolResult
 from backend.agents.budgets import BudgetExceeded
@@ -12,12 +12,18 @@ from backend.market_calendar import year_schedule
 OWNERS = {'technical_summary':'technical', 'technical_history':'technical',
           'fundamental_summary':'fundamental', 'fundamental_history':'fundamental',
           'risk_metrics':'risk', 'financial_news':'news', 'valuation_inputs':'fundamental', 'valuation_dcf':'fundamental'}
+OWNERS.update({name:'fundamental' for name in ('filing_search','filing_list','filing_section','filing_compare')})
 
 
 class ToolCall(Contract):
     name: Literal['technical_summary', 'technical_history', 'fundamental_summary',
-                  'fundamental_history', 'risk_metrics', 'financial_news', 'valuation_inputs', 'valuation_dcf']
+                  'fundamental_history', 'risk_metrics', 'financial_news', 'valuation_inputs', 'valuation_dcf',
+                  'filing_search','filing_list','filing_section','filing_compare']
     companies: list[str] = Field(min_length=1, max_length=4)
+    query: str | None = Field(default=None,max_length=2000)
+    accession: str | None = Field(default=None,max_length=64)
+    section: str | None = Field(default=None,max_length=160)
+    accessions: list[Annotated[str,StringConstraints(max_length=64)]] = Field(default_factory=list,max_length=2)
 
 
 class ToolRegistry:
@@ -32,11 +38,13 @@ class ToolRegistry:
             raise ValueError('Tool is not permitted for this analyst')
         if len(set(call.companies)) != len(call.companies) or not set(call.companies) <= set(self.state.plan.companies):
             raise ValueError('Tool companies exceed approved research scope')
+        if not call.name.startswith('filing_') and (call.query or call.accession or call.section or call.accessions):
+            raise ValueError('Filing arguments are not permitted for this tool')
         return call
 
     def execute(self, domain, call):
         call = self.validate_call(domain,call)
-        key = (call.name, tuple(sorted(call.companies)))
+        key = (call.name, tuple(sorted(call.companies)),call.query,call.accession,call.section,tuple(call.accessions))
         try:
             self.budget.reserve(domain, tool=key not in self.cache)
             if key in self.cache:
@@ -56,6 +64,28 @@ class ToolRegistry:
 
     def _read(self, call):
         request, cutoff = self.state.request, self.state.analysis_cutoff
+        if call.name.startswith('filing_'):
+            from backend.filings import service
+            snapshot=self.state.filing_snapshot
+            if call.name=='filing_list':
+                return {ticker:service.catalog(self.engine,ticker,cutoff,snapshot,limit=20) for ticker in call.companies}
+            if call.name=='filing_search':
+                parameters={key:value for key,value in snapshot.get('parameters',{}).items() if key in ('strategy','top_k','candidates','rrf_k')}
+                return {ticker:service.search(self.engine,{**parameters,'query':call.query or request.question,'companies':[ticker]},
+                    authorized_companies=self.state.plan.companies,cutoff=cutoff,snapshot=snapshot) for ticker in call.companies}
+            result={}
+            for ticker in call.companies:
+                if call.name=='filing_compare':
+                    data=service.compare(self.engine,[ticker],cutoff,snapshot,call.accessions,section=call.section)
+                else:
+                    found=service.rows(self.engine,[ticker],cutoff,snapshot,accession=call.accession,section=call.section,limit=21)
+                    passages=[];characters=0
+                    for row in found[:20]:
+                        if characters+len(row['original_text'])<=24000:passages.append(row);characters+=len(row['original_text'])
+                    data={'status':'ok' if passages else 'unavailable','passages':passages,'truncated':len(found)>len(passages),
+                        'corpus_version':snapshot.get('corpus_version'),'model_version':snapshot.get('model_version')}
+                result[ticker]=data
+            return result
         if call.name in ('valuation_inputs','valuation_dcf'):
             from backend import valuation,valuation_inputs
             if call.name=='valuation_inputs':

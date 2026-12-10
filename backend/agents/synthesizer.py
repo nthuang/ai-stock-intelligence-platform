@@ -44,4 +44,5 @@ def synthesize(engine,state,budget,*,complete=provider.complete):
             'Fiscal periods can differ between companies. Price replay uses current stored revisions.',
             'News excerpts are incomplete accounts; validated citations alone do not prove a causal explanation.'],
         'analysis_cutoff':state.analysis_cutoff.isoformat(),
-        'fact_types':['calculated','reported_financial','reported_news','interpretation','hypothesis']}
+        'filing_snapshot':state.filing_snapshot,
+        'fact_types':['calculated','reported_financial','reported_news','filing_disclosure','attributed_management_expectation','quotation','interpretation','hypothesis']}

@@ -1,5 +1,186 @@
 # Valuation phase — December 2, 2026
 
+## Latest continuation — December 10 integrated financial filing application
+
+**Resume here; December 9 below is historical.** D evaluation/review infrastructure,
+longitudinal comparison, E Fundamental tools/evidence/cache/recovery, and F filing
+APIs/workspace/offline demo/opt-in deployment are implemented. Independent human
+relevance review remains pending and release-quality acceptance is FALSE. G native
+tests/browser/HTTP/model/restore checks passed; current Docker image builds and
+hosted CI are externally unverified. Do not restart ingestion, model selection or
+vector storage. No new specialist agent was created.
+
+### Final verification
+
+**414 passed, zero failed/skipped, one upstream deprecation warning, 52.49s** in
+the final full suite after all implementation changes. Final source-section
+navigation passed the focused PostgreSQL/API/recovery group (12 tests, 7.18s) and
+public-demo Chromium again. The model-backed release-quality command was actually
+run with --check and exited 1 as expected: release accepted FALSE because independent
+review is pending. This expected gate refusal is distinct from a test failure.
+Git whitespace and unchanged-backtest byte diffs passed; CI YAML parsed.
+The retained disposable PG17 cluster was stopped after verification; all data,
+Linux environment and model assets retained. All temporary application servers and
+browser processes were cleaned up. No hosted CI or current Docker build success.
+
+### Earlier verification in this continuation
+
+- Full suite: **412 passed, zero failed/skipped**, one upstream warning, latest
+  55.55s. Two additional focused deduplication/capacity tests subsequently passed
+  with the filing API/recovery group (**12 passed in 7.16s**). Final aggregate result
+  is recorded below when complete.
+- All five Chromium workspaces passed against a new random PostgreSQL application
+  schema: technical, fundamental, valuation/comparison, research and new filing
+  workspace. Filing checks cover explorer/sections, all three fixture strategies,
+  exact evidence source, cutoff/amendment alignment, real offline research SSE,
+  explicit valuation-context transfer, unchanged numerical controls, keyboard and
+  mobile layout. Separate actual public-demo filing Chromium passed with existing
+  rate limits and zero external browser requests. No browser execution errors.
+- Original private recovery Chromium passed again on disposable PG17: private
+  HTTP 200 lookup, stable research ID, real SSE recovery and completed replay.
+- Actual public-demo HTTP smoke passed using the existing smoke suite on a fresh
+  disposable app schema. No container success is implied by this native check.
+- PG17.10/pgvector0.8.2 fresh/upgrade/repeat setup and actual custom dump/restore
+  passed again, including restored vectors/corpus/model IDs. Real local ONNX
+  acceptance passed: 384 dimensions, eight real tokenizer chunks; this run measured
+  0.946s load, 250.3 short synthetic passages/s, 7.12ms query and 370000 KiB process
+  peak RSS. Measurements are single-run acceptance, not production benchmarks.
+- Existing backtest reproduced unchanged (-.6962% net, -.2165 Sharpe, 123 sessions,
+  85 trades). News evaluation: 60/60 retrieval, 16/16 guardrails, 0/13 unsupported
+  probes accepted. Pip check and pip-audit passed (no known vulnerabilities).
+- Ordinary/automation, public-demo, standalone pgvector, and opt-in RAG + setup
+  Compose configs validated. Python/new JavaScript syntax passed; final checks
+  and whitespace/backtest diff results follow below.
+- Exactly one bounded Docker readiness probe returned no daemon response within
+  eight seconds (wrapper exit 1, no server version/detail). No repeated daemon
+  troubleshooting, container/volume changes or current image-build success claim.
+
+Diagnostic failures preserved: initial PG17 restart inherited host timezone and
+four pre-existing UTC-hour assertions failed. Restored timezone=UTC on disposable
+rag_test only; no assertion or financial formula changed. Initial old-runner parity
+failed because an unavailable real-company demo unnecessarily added a filing read;
+demo snapshot pinning/collection now applies only to DEMO, restoring original
+financial parity. A new test fixture omitted required Plan.reason; corrected the
+fixture. Browser mobile check found long filing IDs overflowing research metadata;
+source controls and research ID text now wrap. No mobile assertion was weakened.
+
+### Frozen evaluation and review
+
+Preserved all v1 artifacts. New `data/evaluation/filings-v2.json` + SHA-256 freeze
+six fictional filings/18 queries, development DEMO/DEMOL and held-out EDUCO,
+before measurements. Includes future and similarly named issuer negatives,
+amendment/longitudinal questions, missing sections and ambiguous wording.
+`filings-v2-review.json` has 287 candidate judgments; all actual human grades and
+reviewer names remain blank/pending. Follow `docs/filing-relevance-review.md` to
+approve, reject or correct each grade. Never bulk-mark proposed grades approved.
+
+Actual held-out (seven questions, one fictional issuer): all three strategies had
+Recall@1/3/5/10=1, MRR=1, nDCG=1, precision@5=.2. Mean/p95 ms:
+keyword 36.8/43.1, semantic 96.6/105.5, hybrid 50.5/64.1. Mean query embedding:
+semantic 15.63ms, hybrid 8.52ms. All measured company/cutoff/excerpt violations
+and duplicate IDs were zero; empty section checks passed. Development Recall@5:
+keyword .567, semantic .617, hybrid .667; MRR .900/.900/.950. Full per-query
+failures are retained in `data/processed/filing_retrieval_v2_evaluation.json`.
+Multiple filing-specific positive labels interact with ordinary duplicate
+suppression; explicit comparison preserves both sources. The tiny/easy held-out
+set and agent-authored judgments are NOT real-issuer production accuracy.
+
+Frozen gates: held-out Recall@5>=.80, MRR>=.75, zero security/integrity violations,
+AND complete actual independent review. `--check` is expected to fail while review
+is pending. Security violations fail the evaluator even without --check. No
+embedding switch, reranker, model training or tuning on held-out v2 outcomes.
+
+### Integration semantics
+
+Fundamental alone owns filing_search/list/section/compare StructuredTools. Request
+state pins corpus/model/methodology/parameters before graph execution (including
+before durable validation); tools cannot alter original scope/cutoff or select
+arbitrary SQL/URLs/versions. Two local retrieval slots and a shared locked local
+model bound work. Calls use existing deadlines, budgets and duplicate-read cache.
+Simple financial/definition routes preserve deterministic bypass behavior.
+
+FilingPassage contracts validate exact canonical text/offsets, source/chunk/raw
+hashes, source identity, accession/dates/section and methodology identities.
+Qualitative output is deliberately attributed evidence-only: filing_quote or
+valuation_context with exact eligible source spans. Arbitrary claims, unrelated
+IDs, wrong companies and fabricated quotes are rejected. Exact matching is not
+semantic entailment. Management statements remain attributed, never independent
+proof of a competitive advantage. Valuation calculations and explicit numerical
+assumptions are preserved; no forecasts/rates/cash flows are inferred from prose.
+
+Cache identity includes pinned filing state/cutoff and versioned results. Recovery
+reuses original corpus memberships and validates persisted filing evidence. New
+publications do not change old research. Missing original snapshots yield bounded
+partial results instead of replacement evidence. Tests exercised publication and
+original-snapshot removal through actual PostgresSaver resume. SSE filing events
+contain only status/count metadata. Existing provider attempts/accounting remain.
+
+Read APIs: GET /filings/readiness, GET /filings/{ticker}, GET accession/sections,
+POST /filings/search, POST /filings/compare, GET /filings/evidence/{id}. Typed,
+bounded, request scoped, no ingestion/indexing/LLMs/downloads. Private routes use
+X-Research-Key; public-demo forces fictional DEMO fixtures. No raw HTML download.
+Fundamental → Business Research / Financial Filings provides source exploration,
+search, filters, historical/amendment comparison and research/valuation transfer.
+Ordinary search may deduplicate equivalent text; comparison reads aligned indexed
+sections independently of top-k and preserves filing-specific provenance.
+Missing passages never mean a risk disappeared; text changes are not materiality.
+
+Offline demo uses labeled deterministic topic-bag fixture vectors, not BGE semantic
+quality. No model assets or external calls are required. Existing normal base
+images do not install optional inference dependencies. docker-compose.rag.yml
+opts into dependencies/pgvector and a pre-existing read-only model bind mount.
+The setup-profile rag-setup service is explicit; API startup never migrates or
+downloads assets. Live filing readiness distinguishes keyword readiness from
+missing/unverified/incompatible local model assets.
+
+### Exact continuation / verification
+
+Use the retained Linux Python and PG17 paths below. Before using the stopped
+cluster, restart only it with UTC (same retained data, port 55447):
+
+```bash
+cd '/mnt/c/Users/Nathan Huang/ai-stock-intelligence-platform'
+export PATH="/tmp/market-rag-pg17/bin:/home/nthuang/.nvm/versions/node/v20.20.2/bin:$PATH"
+export PYTHON_DOTENV_DISABLED=1
+export TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55447/rag_test
+pg_ctl -D /tmp/market-rag-pg17-data-20261209 -l /tmp/market-rag-pg17.log \
+  -o '-h 127.0.0.1 -p 55447 -k /tmp -c timezone=UTC' start
+/tmp/market-rag-clean-20261209/bin/python -m pytest -q
+NODE_PATH=/tmp/valuation-browser/node_modules /tmp/market-rag-clean-20261209/bin/python -m scripts.check_application_browsers
+NODE_PATH=/tmp/valuation-browser/node_modules /tmp/market-rag-clean-20261209/bin/python -m scripts.check_application_browsers --public-demo --harness filing
+NODE_PATH=/tmp/valuation-browser/node_modules /tmp/market-rag-clean-20261209/bin/python -m scripts.check_research_resume
+/tmp/market-rag-clean-20261209/bin/python -m scripts.check_application_browsers --public-demo --http-only
+/tmp/market-rag-clean-20261209/bin/python -m scripts.evaluate_filings_v2 --model-directory /tmp/market-rag-bge-small --output /tmp/filing-v2.json
+/tmp/market-rag-clean-20261209/bin/python -m scripts.check_filing_database --pg-bin /tmp/market-rag-pg17/bin
+/tmp/market-rag-clean-20261209/bin/python -m scripts.check_filing_embeddings --directory /tmp/market-rag-bge-small
+```
+
+`docs/financial-rag.md` now contains exact safe native UI startup and opt-in Docker
+commands, explicit model setup/ingestion/indexing, endpoint/workspace instructions
+and limitations. No live SEC/provider calls were made. Do not run private live
+DATA_MODE=live API during verification: it also enables existing market refresh.
+No private .env, live database, existing Docker project/volumes, n8n credentials,
+emails, commits, pushes or deployments were changed. CI was updated for filing
+tests, public-demo Chromium and v2 model-backed evaluation, but not run remotely.
+
+Next required outside actions: independent human relevance review; Docker daemon
+restoration then isolated image builds/container smoke using documented new project.
+No backend rebuild or additional retrieval technique is required. Future quality
+work should broaden independently sourced/approved real-issuer judgments and
+improve evaluation equivalence labels, not claim synthetic scores establish accuracy.
+
+New files: backend/filings/{api,contracts,demo,service}.py; backend/static/filings.js;
+frozen dataset/hash/review and measured v2 JSON; review instructions; optional RAG
+Compose; setup/review/evaluation/application-browser scripts; filing Chromium;
+tests/test_filing_{application,recovery}.py. Modified: agent state/tools/graph/
+validation/cache/recovery/SSE/supervisor/synthesis, access/main/dashboard, retrieval
+dedup option, Dockerfile, .env.example, CI and six required documentation files.
+Suggested commits (none created):
+1. `feat(filings): freeze review workflow and preserve longitudinal provenance`
+2. `feat(agents): integrate scoped filing evidence and pinned durable recovery`
+3. `feat(dashboard): add filing APIs, business research and offline demo`
+4. `test(rag): verify integrated filing workflows and optional deployment`
+
 ## Latest continuation — December 9 financial filing backend
 
 **Resume here.** Private recovery F is verified; do not repeat the broad audit or

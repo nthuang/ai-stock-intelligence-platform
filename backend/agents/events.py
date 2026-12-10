@@ -35,6 +35,9 @@ def observed(name,function):
         if name=='cache_lookup':fields['cache_status']=result['cache_status']
         if name.endswith('_evidence'):
             fields['status']=result['collection_events'][domain]['status']
+            filing=[r for r in result['collected'][domain] if r['name'].startswith('filing_')]
+            if filing:emit('filing_retrieval_completed',status=filing[-1]['status'],
+                passage_count=sum(len(data.get('passages',[])) for data in filing[-1]['data'].values()))
         if name.endswith('_analyst'):
             analyst=result['report_state']['analysts'][-1]
             fields['status']=analyst['status']

@@ -2,10 +2,13 @@
 
 December 9: the independent [financial document backend](financial-rag.md) adds explicit
 SEC HTML ingestion, immutable corpus versions, local embeddings and hybrid retrieval.
-These services are not yet exposed in this workspace or registered with the Fundamental
-Agent. Existing statement, ratio and valuation workflows are unchanged. Corpus/extension
-setup is explicit and separately scoped; no existing application migration or live DB
-has been changed by this development work.
+December 10 integration exposes these services under Business Research / Financial Filings
+and through Fundamental-only scoped LangChain tools. Exact filing quotations remain
+attributed evidence, with no unrestricted model narrative or automatic numerical forecasts.
+The research question/cutoff can transfer into the terminal; the existing valuation button
+attaches explicit assumptions while retaining selected filing context. Statements, ratios
+and valuation formulas are unchanged. Corpus/extension setup remains explicit and separately
+scoped; no live DB has been migrated. Independent relevance review is still pending.
 
 ## Scope and architecture
 

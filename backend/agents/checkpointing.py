@@ -103,6 +103,12 @@ def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema
             report=report_of(snapshot.values) if snapshot.values.get('report_state') else None
             if expired(snapshot,report):
                 raise CheckpointUnavailable('Research checkpoint retention window expired')
+            if report:
+                from backend.filings.service import validate_saved
+                if not validate_saved(engine,report,snapshot.values.get('collected')):
+                    report.status='partial'
+                    report.warnings.append('Original filing corpus/model or exact evidence unavailable; recovery did not replace it with newer disclosures.')
+                    return report
             if not snapshot.next and report:return report
             if report:context.budget=Budget(report.limits,journal=context.journal,started_at=report.started_at,cancel=cancel)
             if snapshot.values.get('cache_status')=='miss' and provider.enabled():
@@ -116,7 +122,9 @@ def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema
         else:
             if snapshot.values:raise CheckpointUnavailable('Research execution already exists; use resume')
             req=ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
+            from backend.filings.service import pin_for_request
             inputs={'request':req.model_dump(mode='json'),'limits':resolve_limits(limits.model_dump() if isinstance(limits,Limits) else limits).model_dump(),
+                    'filing_snapshot':pin_for_request(engine,req),
                     'thread_id':identifier,'graph_version':GRAPH_VERSION,'accepted_at':datetime.now(timezone.utc).isoformat(),
                     'collected':{},'collection_events':{}}
         output=snapshot.values

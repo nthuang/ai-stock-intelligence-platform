@@ -85,14 +85,31 @@ jobs:
           NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_valuation_dashboard.cjs
       - name: Verify private checkpoint recovery in Chromium
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_research_resume
+      - name: Verify new filing workspace and public-demo boundaries
+        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness filing
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down
 
   embedding-acceptance:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.2-pg17-bookworm@sha256:feb68f4f15446397d8cac7f4fe48fe4586de83160d1fc48b46283312d1a33966
+        env:
+          POSTGRES_DB: filing_eval
+          POSTGRES_USER: filing_eval
+          POSTGRES_PASSWORD: disposable_evaluation_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U filing_eval -d filing_eval"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       PYTHON_DOTENV_DISABLED: "1"
+      TEST_DATABASE_URL: postgresql://filing_eval:disposable_evaluation_only@localhost:5432/filing_eval
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -115,7 +132,11 @@ jobs:
         env:
           HF_HUB_OFFLINE: "1"
         run: python -m scripts.check_filing_embeddings --directory /tmp/filing-model --output /tmp/filing-embedding-acceptance.json
+      - name: Measure frozen filing retrieval without claiming human acceptance
+        run: python -m scripts.evaluate_filings_v2 --model-directory /tmp/filing-model --output /tmp/filing-retrieval-v2.json
       - uses: actions/upload-artifact@v4
         with:
           name: filing-embedding-acceptance
-          path: /tmp/filing-embedding-acceptance.json
+          path: |
+            /tmp/filing-embedding-acceptance.json
+            /tmp/filing-retrieval-v2.json

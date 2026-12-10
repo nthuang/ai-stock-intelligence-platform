@@ -1,0 +1,322 @@
+{
+  "version": "financial-retrieval-v2-frozen",
+  "provenance": "All issuers, filings and disclosures are fictional. No real-issuer claims.",
+  "judgment_status": "pending_independent_human_review",
+  "documents": [
+    {
+      "id": "demo24",
+      "ticker": "DEMO",
+      "accepted_at": "2025-03-01T15:00:00Z",
+      "report_date": "2024-12-31",
+      "form": "10-K",
+      "split": "development",
+      "synthetic": true,
+      "sections": {
+        "Business": "DEMO Learning Company is fictional. We design industrial water sensors and sell calibration subscriptions to municipal utilities and factories. Revenue comes from sensor shipments and recurring service renewals. Operations are in North America and Western Europe.",
+        "Risk Factors": "We depend on a single supplier for specialized sensor components. Supplier disruption could delay shipments. Our largest customer represents a significant share of sales. Lower-priced competitors and changing product certification requirements could reduce demand.",
+        "Management Discussion": "Management states that its priorities are improving sensor reliability, expanding calibration subscriptions and opening a European service center. These are management expectations, not assured outcomes.",
+        "Liquidity and Capital Resources": "We plan capital expenditures for testing equipment and an additional calibration facility. Cash reserves and a revolving credit facility support working capital. Investment spending could reduce near-term free cash flow. No numerical forecast is provided.",
+        "Operating Segments": "Our Instruments segment sells sensor hardware. Our Services segment sells calibration and maintenance contracts. Segment margins are affected by product mix.",
+        "Intellectual Property": "We license selected sensor designs and protect calibration software through copyright. Intellectual property disputes could increase costs."
+      }
+    },
+    {
+      "id": "demo25",
+      "ticker": "DEMO",
+      "accepted_at": "2026-03-01T15:00:00Z",
+      "report_date": "2025-12-31",
+      "form": "10-K",
+      "split": "development",
+      "synthetic": true,
+      "sections": {
+        "Business": "DEMO Learning Company is fictional. We design industrial water sensors and sell calibration subscriptions to municipal utilities and factories. Revenue comes from sensor shipments and recurring service renewals. Operations are in North America and Western Europe.",
+        "Risk Factors": "We depend on a single supplier for specialized sensor components. Supplier disruption could delay shipments. Our largest customer represents a significant share of sales. Lower-priced competitors and changing product certification requirements could reduce demand. Third-party cloud outages now present an additional operational risk.",
+        "Management Discussion": "Management states that its priorities are improving sensor reliability, expanding calibration subscriptions and opening a European service center. These are management expectations, not assured outcomes.",
+        "Liquidity and Capital Resources": "We plan capital expenditures for testing equipment and an additional calibration facility. Cash reserves and a revolving credit facility support working capital. Investment spending could reduce near-term free cash flow. No numerical forecast is provided.",
+        "Operating Segments": "Our Instruments segment sells sensor hardware. Our Services segment sells calibration and maintenance contracts. Segment margins are affected by product mix.",
+        "Intellectual Property": "We license selected sensor designs and protect calibration software through copyright. Intellectual property disputes could increase costs."
+      }
+    },
+    {
+      "id": "demo25a",
+      "ticker": "DEMO",
+      "accepted_at": "2026-04-01T15:00:00Z",
+      "report_date": "2025-12-31",
+      "form": "10-K/A",
+      "split": "development",
+      "synthetic": true,
+      "sections": {
+        "Business": "DEMO Learning Company is fictional. We design industrial water sensors and sell calibration subscriptions to municipal utilities and factories. Revenue comes from sensor shipments and recurring service renewals. Operations are in North America and Western Europe.",
+        "Risk Factors": "We depend on a single supplier for specialized sensor components. Supplier disruption could delay shipments. Our largest customer represents a significant share of sales. Lower-priced competitors and changing product certification requirements could reduce demand. Third-party cloud outages now present an additional operational risk. This amendment clarifies that alternate component supplier qualification is incomplete.",
+        "Management Discussion": "Management states that its priorities are improving sensor reliability, expanding calibration subscriptions and opening a European service center. These are management expectations, not assured outcomes.",
+        "Liquidity and Capital Resources": "We plan capital expenditures for testing equipment and an additional calibration facility. Cash reserves and a revolving credit facility support working capital. Investment spending could reduce near-term free cash flow. No numerical forecast is provided.",
+        "Operating Segments": "Our Instruments segment sells sensor hardware. Our Services segment sells calibration and maintenance contracts. Segment margins are affected by product mix.",
+        "Intellectual Property": "We license selected sensor designs and protect calibration software through copyright. Intellectual property disputes could increase costs."
+      }
+    },
+    {
+      "id": "demo_future",
+      "ticker": "DEMO",
+      "accepted_at": "2027-03-01T15:00:00Z",
+      "report_date": "2026-12-31",
+      "form": "10-K",
+      "split": "development",
+      "synthetic": true,
+      "sections": {
+        "Risk Factors": "Supplier qualification is complete and all deliveries use a new supplier. FUTURE SYNTHETIC HARD NEGATIVE."
+      }
+    },
+    {
+      "id": "similar",
+      "ticker": "DEMOL",
+      "accepted_at": "2026-02-01T15:00:00Z",
+      "report_date": "2025-12-31",
+      "form": "10-K",
+      "split": "development",
+      "synthetic": true,
+      "sections": {
+        "Business": "DEMOL Demonstration Logistics is fictional and unrelated to DEMO. It transports sensor equipment rather than manufacturing sensors.",
+        "Liquidity": "DEMO-like branding does not establish corporate identity. Logistics revenue is freight-based."
+      }
+    },
+    {
+      "id": "edu25",
+      "ticker": "EDUCO",
+      "accepted_at": "2026-02-15T15:00:00Z",
+      "report_date": "2025-12-31",
+      "form": "10-K",
+      "split": "held_out",
+      "synthetic": true,
+      "sections": {
+        "Business": "EDUCO is fictional. District licenses for language-learning software and teacher training services generate revenue. Its Classroom and Training segments serve public schools in Latin America and Europe.",
+        "Risk Factors": "Student privacy rules may restrict data processing. School budget cuts can delay renewals. One national distributor serves a large share of customers; cloud hosting concentration creates supplier risk.",
+        "Management Discussion": "Management expects to expand teacher training partnerships and localize curricula. Expectations depend on educational approvals and renewal demand, not assured competitive advantage.",
+        "Capital Allocation": "Capital allocation prioritizes content development and hosting resilience. Management plans capital expenditures on secure computing equipment. No repurchases are planned.",
+        "Liquidity": "Annual prepaid subscriptions fund working capital. A credit facility requires minimum liquidity; breach could accelerate repayment. Deferred receipts are not profit.",
+        "Intellectual Property": "Curriculum copyrights and software licenses can be challenged. Competitors bundle language lessons into larger school platforms, pressuring prices."
+      }
+    }
+  ],
+  "queries": [
+    {
+      "id": "demo-model",
+      "ticker": "DEMO",
+      "query": "What products and services generate revenue?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Business": 2,
+        "demo25/Business": 2,
+        "demo25a/Business": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "demo-segments",
+      "ticker": "DEMO",
+      "query": "How do operating segments earn money?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Operating Segments": 2,
+        "demo25/Operating Segments": 2,
+        "demo25a/Operating Segments": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "demo-supply",
+      "ticker": "DEMO",
+      "query": "What supply-chain and supplier concentration risks are reported?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Risk Factors": 2,
+        "demo25/Risk Factors": 2,
+        "demo25a/Risk Factors": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "demo-competition",
+      "ticker": "DEMO",
+      "query": "What competitive and regulatory pressures are disclosed?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Risk Factors": 2,
+        "demo25/Risk Factors": 2,
+        "demo25a/Risk Factors": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "demo-strategy",
+      "ticker": "DEMO",
+      "query": "What business expansion and management strategy are stated?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Management Discussion": 2,
+        "demo25/Management Discussion": 2,
+        "demo25a/Management Discussion": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "demo-investment",
+      "ticker": "DEMO",
+      "query": "What capital allocation, capital expenditure and liquidity plans affect cash flow?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Liquidity and Capital Resources": 2,
+        "demo25/Liquidity and Capital Resources": 2,
+        "demo25a/Liquidity and Capital Resources": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "demo-ip",
+      "ticker": "DEMO",
+      "query": "What intellectual property risks are disclosed?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Intellectual Property": 2,
+        "demo25/Intellectual Property": 2,
+        "demo25a/Intellectual Property": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "historical",
+      "ticker": "DEMO",
+      "query": "Which supplier risks were disclosed in the older annual filing?",
+      "cutoff": "2025-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo24/Risk Factors": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "longitudinal",
+      "ticker": "DEMO",
+      "query": "Compare risk disclosures before and after the amendment.",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo25/Risk Factors": 2,
+        "demo25a/Risk Factors": 2
+      },
+      "split": "development"
+    },
+    {
+      "id": "missing",
+      "ticker": "DEMO",
+      "query": "Show an unavailable section about mining reserves.",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": "99",
+      "relevance": {},
+      "split": "development"
+    },
+    {
+      "id": "ambiguous",
+      "ticker": "DEMO",
+      "query": "What changed?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "demo25/Risk Factors": 1,
+        "demo25a/Risk Factors": 1
+      },
+      "split": "development"
+    },
+    {
+      "id": "edu-model",
+      "ticker": "EDUCO",
+      "query": "How does this business make money and where does it operate?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Business": 2
+      },
+      "split": "held_out"
+    },
+    {
+      "id": "edu-concentration",
+      "ticker": "EDUCO",
+      "query": "What customer and supplier concentration may disrupt operations?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Risk Factors": 2
+      },
+      "split": "held_out"
+    },
+    {
+      "id": "edu-regulation",
+      "ticker": "EDUCO",
+      "query": "How do privacy rules and public budgets affect reported risks?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Risk Factors": 2
+      },
+      "split": "held_out"
+    },
+    {
+      "id": "edu-strategy",
+      "ticker": "EDUCO",
+      "query": "What expansion does management expect and what is uncertain?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Management Discussion": 2
+      },
+      "split": "held_out"
+    },
+    {
+      "id": "edu-allocation",
+      "ticker": "EDUCO",
+      "query": "What are capital allocation and capital expenditure priorities?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Capital Allocation": 2
+      },
+      "split": "held_out"
+    },
+    {
+      "id": "edu-liquidity",
+      "ticker": "EDUCO",
+      "query": "What provides liquidity and what could trigger credit repayment?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Liquidity": 2
+      },
+      "split": "held_out"
+    },
+    {
+      "id": "edu-competition",
+      "ticker": "EDUCO",
+      "query": "How do competition and intellectual property affect this business?",
+      "cutoff": "2026-06-01T00:00:00Z",
+      "section": null,
+      "relevance": {
+        "edu25/Intellectual Property": 2
+      },
+      "split": "held_out"
+    }
+  ],
+  "gates": {
+    "recall@5": 0.8,
+    "mrr": 0.75,
+    "company_violations": 0,
+    "cutoff_violations": 0,
+    "excerpt_failures": 0
+  },
+  "freeze_rule": "Development issuers DEMO/DEMOL; held-out issuer EDUCO. Corpus, split and gates frozen before v2 measurement. Do not tune on held-out results."
+}

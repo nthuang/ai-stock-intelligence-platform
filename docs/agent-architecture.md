@@ -1,10 +1,15 @@
 # Financial research architecture — LangGraph
 
-December 9 filing backend: independent `backend/filings` services now support immutable
-documents, pinned local embeddings and scoped PostgreSQL hybrid retrieval. They are not yet
-registered as LangChain tools or connected to graph state/cache/recovery. The four-agent
-workflow described below remains the active runtime. Future filing tools belong solely to
-Fundamental, preserving request-owned companies, original cutoff and corpus snapshot.
+December 10 filing integration: `backend/filings` services support immutable documents,
+pinned local embeddings and scoped PostgreSQL hybrid retrieval. Fundamental alone owns
+filing_search/list/section/compare StructuredTools. Qualitative requests pin the original
+corpus/model/parameters before graph execution, including pre-validation durable state.
+Cache keys include that identity; recovery validates original evidence and returns a bounded
+partial result if unavailable, never silently replacing it. Filing findings permit exact
+attributed quotes and generic valuation context, not unrestricted qualitative claims or
+inferred numerical forecasts. Exact source matching is not semantic entailment. Local
+retrieval has two process-wide slots and shares request tool/deadline/duplicate limits.
+Sanitized filing SSE events expose status/counts. The same four-agent workflow remains active.
 See [financial RAG implementation](financial-rag.md) for measured provisional results.
 
 The production execution path is `backend/agents/graph.py`, a compiled LangGraph

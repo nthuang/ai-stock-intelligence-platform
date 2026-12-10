@@ -16,6 +16,7 @@ PATTERNS = {
 
 def plan(engine, request: ResearchRequest) -> Plan:
     question = normalize_question(request.question)
+    from backend.filings.service import QUALITATIVE
     from backend.valuation_education import lesson
     if lesson(question) and request.valuation is None and not request.domains:
         return Plan(route='direct',objective=question,reason='Provider-free investing education')
@@ -36,7 +37,7 @@ def plan(engine, request: ResearchRequest) -> Plan:
         return Plan(**base,route='clarification',reason='Select at most four monitored companies; unsupported symbols: '+', '.join(sorted(unknown)))
     broad = re.search(r'\banaly[sz]e\b|analysis|comprehensive|financial strength|financial health|profitability|momentum|trend|relationship|together',question,re.I)
     educational = not companies and re.search(r'what does|what is|define|explain|how should i interpret',question,re.I)
-    if intents(question) and (not broad or educational) and not request.domains and request.valuation is None:
+    if intents(question) and (not broad or educational) and not request.domains and request.valuation is None and not QUALITATIVE.search(question):
         return Plan(**base,route='direct',reason='Existing deterministic financial answer')
     if not companies:
         return Plan(**base,route='clarification',reason='Specify up to four monitored companies')
@@ -47,6 +48,9 @@ def plan(engine, request: ResearchRequest) -> Plan:
     if request.valuation is not None:
         return Plan(**base,route='workflow',domains=request.domains or ['fundamental'],reason='Valuation uses explicit user-owned assumptions in Fundamental analysis')
     domains = request.domains or [domain for domain, pattern in PATTERNS.items() if re.search(pattern,question,re.I)]
+    from backend.filings.service import QUALITATIVE
+    if not request.domains and QUALITATIVE.search(question) and 'fundamental' not in domains:
+        domains.insert(0,'fundamental')
     if not request.domains and re.search(r'comprehensive|full analysis',question,re.I):
         domains = list(PATTERNS)
     if not domains:

@@ -70,6 +70,11 @@ def dashboard():
     return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
 
 
+@app.get('/assets/filings.js',include_in_schema=False)
+def filing_dashboard_script():
+    return FileResponse(Path(__file__).parent/'static'/'filings.js',media_type='application/javascript')
+
+
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request: Request, exc: SQLAlchemyError):
     # Avoid exposing connection URLs, query parameters, or driver messages.
@@ -473,3 +478,5 @@ def financial_statements(ticker: str, period: Literal['annual','quarterly','ttm'
 # Deterministic financial services: no provider access or schema changes.
 from backend.valuation_api import router as valuation_router
 app.include_router(valuation_router)
+from backend.filings.api import router as filing_router
+app.include_router(filing_router)

@@ -19,6 +19,7 @@ def key_for(state):
         if isinstance(value,list): return [stable(v) for v in value]
         return value
     return digest(['agent-report-langgraph-v1',VERSION,VALUATION_VERSION,ai_summary.GROQ_MODEL,state.request.model_dump(mode='json'),
+                   state.filing_snapshot,state.analysis_cutoff.isoformat() if state.filing_snapshot else None,
                    stable([r.model_dump(mode='json') for r in state.results])])
 
 
