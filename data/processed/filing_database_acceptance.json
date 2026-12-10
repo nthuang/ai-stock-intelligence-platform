@@ -1,0 +1,14 @@
+{
+  "postgresql": "17.10",
+  "pgvector": "0.8.2",
+  "fresh_setup": true,
+  "existing_app_upgrade": true,
+  "repeat_setup": true,
+  "custom_format_dump_restore": true,
+  "corpus_hash_preserved": true,
+  "identity_preserved": true,
+  "cosine_distance": 0.0,
+  "chunks": 1,
+  "live_data_touched": false,
+  "embedding_snapshot_restored": true
+}

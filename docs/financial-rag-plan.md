@@ -1,8 +1,12 @@
 # Qualitative fundamental research — implementation plan
 
-Planning only; no RAG dependency, model download, extension or live migration is authorized
-by this document. Begin implementation after valuation verification closes. Preserve the
-four agents: Technical and Fundamental are primary; News and Risk are supporting.
+Implementation started December 9 after private recovery verification closed. The user's
+explicit implementation request authorizes disposable setup and explicit model downloads;
+this document does not authorize live SEC requests or live database migrations. Backend
+ingestion, parsing, corpus persistence, local inference and hybrid retrieval are implemented.
+See [implementation and measured results](financial-rag.md) and the latest handoff. Evaluation
+is provisional; agent/API/dashboard integration remains pending. Preserve the four agents:
+Technical and Fundamental are primary; News and Risk are supporting.
 
 ## Compatibility and dependency gate
 

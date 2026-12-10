@@ -1,5 +1,12 @@
 # Financial research architecture — LangGraph
 
+December 9 filing backend: independent `backend/filings` services now support immutable
+documents, pinned local embeddings and scoped PostgreSQL hybrid retrieval. They are not yet
+registered as LangChain tools or connected to graph state/cache/recovery. The four-agent
+workflow described below remains the active runtime. Future filing tools belong solely to
+Fundamental, preserving request-owned companies, original cutoff and corpus snapshot.
+See [financial RAG implementation](financial-rag.md) for measured provisional results.
+
 The production execution path is `backend/agents/graph.py`, a compiled LangGraph
 StateGraph. Financial calculations remain in the existing technical, fundamental,
 quantitative and question-routing modules. The old orchestration description is a

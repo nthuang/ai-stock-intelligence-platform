@@ -1,0 +1,27 @@
+{
+  "version": "synthetic-financial-retrieval-v1",
+  "judgment_status": "agent_authored_requires_human_review",
+  "provenance": "Entirely fictional educational disclosures. No actual issuer statements or SEC documents.",
+  "split": {"DEMO": "tuning", "EDUCO": "evaluation"},
+  "limitations": ["Small synthetic corpus; template overlap between issuers.", "Relevance labels are agent-authored and require independent human review before release gates.", "No claim of realistic SEC parsing coverage or real-investment retrieval quality."],
+  "issuers": {
+    "DEMO": {"name": "DEMO Learning Company — SYNTHETIC", "cik": "9999999991", "product": "industrial water sensors", "service": "calibration subscriptions"},
+    "EDUCO": {"name": "EDUCO Learning Software — SYNTHETIC", "cik": "9999999992", "product": "language learning applications", "service": "classroom software subscriptions"}
+  },
+  "topics": [
+    {"id":"business", "heading":"Business model", "text":"SYNTHETIC DISCLOSURE: {name} develops {product} and sells {service} to institutional customers.", "query":"What products and services make up the business model?"},
+    {"id":"revenue", "heading":"Revenue drivers", "text":"Reported revenue comes from initial {product} sales, renewals of {service}, and customer support contracts.", "query":"What drives revenue and recurring sales?"},
+    {"id":"products", "heading":"Products and services", "text":"The product portfolio contains entry-level and professional {product}. Optional {service} provide ongoing monitoring and maintenance.", "query":"Which product categories and service packages are offered?"},
+    {"id":"competition", "heading":"Competitive conditions", "text":"Competitors offer lower prices and bundled substitutes. Competitive pricing pressure could reduce our margins and renewal rates.", "query":"What competitive threats and pricing pressures are reported?"},
+    {"id":"customers", "heading":"Customer concentration", "text":"Our largest institutional customer accounts for a significant share of sales. The loss of this customer could materially reduce revenue.", "query":"What customer concentration risks are disclosed?"},
+    {"id":"suppliers", "heading":"Supplier concentration", "text":"We depend on a single supplier for a critical component of {product}. Supplier interruption could delay deliveries and increase costs.", "query":"How dependent is the business on a single supplier?"},
+    {"id":"regulation", "heading":"Regulatory risks", "text":"Changes in data protection regulation and product certification requirements could increase compliance spending and delay product approval.", "query":"What regulatory requirements could delay approvals or increase costs?"},
+    {"id":"geography", "heading":"Geographic exposure", "text":"We operate in North America and Western Europe. Foreign exchange movements and European economic weakness could affect demand.", "query":"Which geographic markets and currency exposures are disclosed?"},
+    {"id":"strategy", "heading":"Management strategy", "text":"Management states that its strategic priorities are improving {product}, increasing subscription renewals, and developing international distribution relationships.", "query":"What strategic priorities does management state?"},
+    {"id":"allocation", "heading":"Capital allocation", "text":"The board prioritizes reinvestment in product development and maintaining cash reserves. Share repurchases are considered only after operating investment needs.", "query":"How does management prioritize capital allocation and repurchases?"},
+    {"id":"capex", "heading":"Capital expenditure", "text":"Planned capital expenditures include new testing equipment and expansion of the primary operating facility. These investments could reduce near-term free cash flow.", "query":"What capital expenditure plans may affect cash flow?"},
+    {"id":"liquidity", "heading":"Liquidity and capital resources", "text":"Cash balances and a revolving credit facility support working capital requirements. A covenant breach could restrict access to that credit facility.", "query":"What sources of liquidity and financing restrictions are reported?"},
+    {"id":"expansion", "heading":"Business expansion", "text":"Management intends to open a European customer support center. The expansion depends on local hiring, regulatory clearance, and sufficient customer demand.", "query":"What business expansion is planned and what does it depend on?"},
+    {"id":"disclosure", "heading":"Disclosure changes", "text":"This annual report newly describes dependence on third-party infrastructure providers. The prior annual discussion focused on internal operating capacity.", "query":"What newly described dependence differs from the prior operating discussion?"}
+  ]
+}

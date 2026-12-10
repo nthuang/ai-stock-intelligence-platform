@@ -15,5 +15,6 @@ htmlcov
 .vscode
 *.log
 data/raw
+data/models
 dashboards/*.png
 automation/*.png

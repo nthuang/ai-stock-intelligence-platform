@@ -1,0 +1,4356 @@
+{
+  "dataset_version": "synthetic-financial-retrieval-v1",
+  "judgment_status": "agent_authored_requires_human_review",
+  "release_accepted": false,
+  "limitations": [
+    "Small synthetic corpus; template overlap between issuers.",
+    "Relevance labels are agent-authored and require independent human review before release gates.",
+    "No claim of realistic SEC parsing coverage or real-investment retrieval quality."
+  ],
+  "corpus_version": "752f00b87e9b570342ac2eab6a64dae2ca2ade4a061951226d15a018a76d7d66",
+  "model_version": "98db3e4872536ae8be01232a588cfa6ecb8f8b17b4cc332a318b0565034c75e8",
+  "configuration": {
+    "chunk_tokens": 384,
+    "overlap": 48,
+    "candidate_pool": 40,
+    "top_k": 10,
+    "rrf_k": 60,
+    "retrieval_version": "exact-cosine-english-fts-or-rrf-v2",
+    "cosine": "exact",
+    "lexical": "PostgreSQL English FTS"
+  },
+  "results": {
+    "keyword": {
+      "summary": {
+        "tuning": {
+          "queries": 14,
+          "recall@1": 0.9285714285714286,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9523809523809523,
+          "ndcg@10": 0.9642857142857143,
+          "precision@5": 0.2,
+          "latency_mean_ms": 35.47533414114566,
+          "latency_p95_ms": 39.38003499933984,
+          "embedding_mean_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_result_rate": 0.0
+        },
+        "evaluation": {
+          "queries": 14,
+          "recall@1": 0.9285714285714286,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9523809523809523,
+          "ndcg@10": 0.9642857142857143,
+          "precision@5": 0.2,
+          "latency_mean_ms": 44.867393716620946,
+          "latency_p95_ms": 83.343322010478,
+          "embedding_mean_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_result_rate": 0.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "DEMO:business",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a"
+          ],
+          "retrieved": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 38.13872599857859,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            }
+          }
+        },
+        {
+          "id": "DEMO:revenue",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995"
+          ],
+          "retrieved": [
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.25926199997775,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:products",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "retrieved": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 33.334628999000415,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:competition",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874"
+          ],
+          "retrieved": [
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 35.45965100056492,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:customers",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "retrieved": [
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 36.61995199217927,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:suppliers",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "retrieved": [
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 39.38003499933984,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:regulation",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7"
+          ],
+          "retrieved": [
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 35.50000199174974,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:geography",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c"
+          ],
+          "retrieved": [
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 36.50135900534224,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:strategy",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8"
+          ],
+          "retrieved": [
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.58593499090057,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:allocation",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079"
+          ],
+          "retrieved": [
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 35.261738012195565,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:capex",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7"
+          ],
+          "retrieved": [
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.1714870010037,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:liquidity",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "retrieved": [
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.54946799320169,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:expansion",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "retrieved": [
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.14196700032335,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:disclosure",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "retrieved": [
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.750466991681606,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:business",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090"
+          ],
+          "retrieved": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 37.55177500715945,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            }
+          }
+        },
+        {
+          "id": "EDUCO:revenue",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f"
+          ],
+          "retrieved": [
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.045692009385675,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:products",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba"
+          ],
+          "retrieved": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 36.062055005459115,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:competition",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f"
+          ],
+          "retrieved": [
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 35.4372930014506,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:customers",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "retrieved": [
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 34.37644201039802,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:suppliers",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "retrieved": [
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 39.8660899954848,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:regulation",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe"
+          ],
+          "retrieved": [
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 39.58912199595943,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:geography",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627"
+          ],
+          "retrieved": [
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 36.70042999146972,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:strategy",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13"
+          ],
+          "retrieved": [
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 39.17022199311759,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:allocation",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386"
+          ],
+          "retrieved": [
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 33.66784000536427,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:capex",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14"
+          ],
+          "retrieved": [
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 38.08775500510819,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:liquidity",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "retrieved": [
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 60.55039100465365,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:expansion",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "retrieved": [
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 83.343322010478,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:disclosure",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "retrieved": [
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 79.69508299720474,
+          "embedding_ms": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        }
+      ],
+      "empty_historical_scope_passed": true,
+      "failures": []
+    },
+    "semantic": {
+      "summary": {
+        "tuning": {
+          "queries": 14,
+          "recall@1": 0.9285714285714286,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9642857142857143,
+          "ndcg@10": 0.9736378395408184,
+          "precision@5": 0.2,
+          "latency_mean_ms": 49.58072092891338,
+          "latency_p95_ms": 99.07815499173012,
+          "embedding_mean_ms": 8.552185926029258,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_result_rate": 0.0
+        },
+        "evaluation": {
+          "queries": 14,
+          "recall@1": 0.9285714285714286,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9523809523809523,
+          "ndcg@10": 0.9642857142857143,
+          "precision@5": 0.2,
+          "latency_mean_ms": 50.88554385604636,
+          "latency_p95_ms": 78.40396898973268,
+          "embedding_mean_ms": 8.339441928131107,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_result_rate": 0.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "DEMO:business",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a"
+          ],
+          "retrieved": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 99.07815499173012,
+          "embedding_ms": 17.073245995561592,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            }
+          }
+        },
+        {
+          "id": "DEMO:revenue",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995"
+          ],
+          "retrieved": [
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 49.341389996698126,
+          "embedding_ms": 7.124249008484185,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:products",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "retrieved": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 44.34309000498615,
+          "embedding_ms": 7.838292003725655,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:competition",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874"
+          ],
+          "retrieved": [
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 43.103570002131164,
+          "embedding_ms": 7.337265997193754,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:customers",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "retrieved": [
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 43.548546003876254,
+          "embedding_ms": 6.747723993612453,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:suppliers",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "retrieved": [
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 44.681873987428844,
+          "embedding_ms": 8.114409996778704,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:regulation",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7"
+          ],
+          "retrieved": [
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 44.35425499104895,
+          "embedding_ms": 8.101536994217895,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:geography",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c"
+          ],
+          "retrieved": [
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 42.801582007086836,
+          "embedding_ms": 7.496664999052882,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:strategy",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8"
+          ],
+          "retrieved": [
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 44.920751999598,
+          "embedding_ms": 6.653751988778822,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:allocation",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079"
+          ],
+          "retrieved": [
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 49.15156299830414,
+          "embedding_ms": 8.280812995508313,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:capex",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7"
+          ],
+          "retrieved": [
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.262012008810416,
+          "embedding_ms": 7.45206800638698,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:liquidity",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "retrieved": [
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 45.811775999027304,
+          "embedding_ms": 9.070707994396798,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:expansion",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "retrieved": [
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 44.83638200326823,
+          "embedding_ms": 8.48629098618403,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:disclosure",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "retrieved": [
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 51.895146010792814,
+          "embedding_ms": 9.953582004527561,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:business",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090"
+          ],
+          "retrieved": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 76.96455200493801,
+          "embedding_ms": 13.166882999939844,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 0.5,
+              "reciprocal_rank": 0.3333333333333333
+            }
+          }
+        },
+        {
+          "id": "EDUCO:revenue",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f"
+          ],
+          "retrieved": [
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 78.40396898973268,
+          "embedding_ms": 7.814090000465512,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:products",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba"
+          ],
+          "retrieved": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 53.50059499323834,
+          "embedding_ms": 9.656823007389903,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:competition",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f"
+          ],
+          "retrieved": [
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 45.01747198810335,
+          "embedding_ms": 7.694083004025742,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:customers",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "retrieved": [
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 41.425832008826546,
+          "embedding_ms": 6.958690995816141,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:suppliers",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "retrieved": [
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.744145001866855,
+          "embedding_ms": 7.482572997105308,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:regulation",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe"
+          ],
+          "retrieved": [
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 43.470943011925556,
+          "embedding_ms": 7.555079995654523,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:geography",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627"
+          ],
+          "retrieved": [
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 51.31743800302502,
+          "embedding_ms": 9.669624996604398,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:strategy",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13"
+          ],
+          "retrieved": [
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.99710999557283,
+          "embedding_ms": 6.656026991549879,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:allocation",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386"
+          ],
+          "retrieved": [
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 44.63422599656042,
+          "embedding_ms": 8.003978990018368,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:capex",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14"
+          ],
+          "retrieved": [
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 43.745180999394506,
+          "embedding_ms": 7.476415004930459,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:liquidity",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "retrieved": [
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.52521999378223,
+          "embedding_ms": 8.259669004473835,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:expansion",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "retrieved": [
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 45.811784992110915,
+          "embedding_ms": 8.277758010081016,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:disclosure",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "retrieved": [
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 47.83914600557182,
+          "embedding_ms": 8.080490995780565,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        }
+      ],
+      "empty_historical_scope_passed": true,
+      "failures": []
+    },
+    "hybrid": {
+      "summary": {
+        "tuning": {
+          "queries": 14,
+          "recall@1": 0.9285714285714286,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9642857142857143,
+          "ndcg@10": 0.9736378395408184,
+          "precision@5": 0.2,
+          "latency_mean_ms": 47.18107842927566,
+          "latency_p95_ms": 50.835422007367015,
+          "embedding_mean_ms": 8.136825783627241,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_result_rate": 0.0
+        },
+        "evaluation": {
+          "queries": 14,
+          "recall@1": 0.9285714285714286,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "mrr": 0.9642857142857143,
+          "ndcg@10": 0.9736378395408184,
+          "precision@5": 0.2,
+          "latency_mean_ms": 48.342374788522385,
+          "latency_p95_ms": 53.724283003248274,
+          "embedding_mean_ms": 8.127478286041878,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_result_rate": 0.0
+        }
+      },
+      "per_query": [
+        {
+          "id": "DEMO:business",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a"
+          ],
+          "retrieved": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 43.506909991265275,
+          "embedding_ms": 7.544378997408785,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            }
+          }
+        },
+        {
+          "id": "DEMO:revenue",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995"
+          ],
+          "retrieved": [
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.44443199504167,
+          "embedding_ms": 6.746703991666436,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:products",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "retrieved": [
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.165688007022254,
+          "embedding_ms": 8.127391003654338,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:competition",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874"
+          ],
+          "retrieved": [
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 45.56575699825771,
+          "embedding_ms": 7.996594998985529,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:customers",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "retrieved": [
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 49.1535239998484,
+          "embedding_ms": 7.085891003953293,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:suppliers",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "retrieved": [
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.28963800496422,
+          "embedding_ms": 9.043122990988195,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:regulation",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7"
+          ],
+          "retrieved": [
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 49.278147998848,
+          "embedding_ms": 9.285184001782909,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:geography",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c"
+          ],
+          "retrieved": [
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 47.50159999821335,
+          "embedding_ms": 7.903100995463319,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:strategy",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8"
+          ],
+          "retrieved": [
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "bc3eb9b124ef3774991671abd5aa962789ee2be579faaf2fb71fbf0f191be753"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 48.437286997796036,
+          "embedding_ms": 8.089343988103792,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:allocation",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079"
+          ],
+          "retrieved": [
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 50.835422007367015,
+          "embedding_ms": 9.436956999707036,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:capex",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7"
+          ],
+          "retrieved": [
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.84768799052108,
+          "embedding_ms": 7.98400399798993,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:liquidity",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "retrieved": [
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "1dd2ca83b57737a7dd1379e0b15cabcfcee429f83c8354d7f8aef0c8dc28a995",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.52310301025864,
+          "embedding_ms": 8.359447994735092,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:expansion",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1"
+          ],
+          "retrieved": [
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "ba16fbbfec6886eabf023ff73e146c8bf07a7be1e0b8a90187fecbb9d361dc3a",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "6b75ae02c3eb22fd2c124394a3837908ec165273dad8c2aaae532be3f393b2b8",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.21439600305166,
+          "embedding_ms": 8.326864000991918,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "DEMO:disclosure",
+          "split": "tuning",
+          "status": "ok",
+          "relevant": [
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a"
+          ],
+          "retrieved": [
+            "7a5c20a644152560e3330f85d5c5133bc81428b96809821fd73e99698aeff75a",
+            "0c6f434d23cd283306f3fa024fb5c585b51a2efc91b1a694fe2ab2ff55a319b2",
+            "bf7de9c7f6b71e43981b40b19cb57934922cabc1d3ff9424c80258e4a1b7f12c",
+            "bfd797fd2f1a6d87d47c0057a116505008622d24c1e9274c9bef16466243c8b7",
+            "69b2e8dc3ce49aba8c4a57622892e6408aeab4c2d038fefb68e2acaf9ca79079",
+            "c454c56dead1f13e916e4a2c424e269480d95aa2734e356321388a86fbeb07c1",
+            "1001edceaca7a7a1fb002919920df979813c523082fc44dd2f6b2469ae333874",
+            "4d3439bc71d30b0ad150f199551c8ea30ce8335f7fa76b5b9bcdab6a6a0093f7",
+            "2244cc70c860222a4ef66e30ca69a5019380bce3b716550e0c3e155c636a66b4",
+            "a112eec038a945a99397b163e60c131581bfd57666c33fb0c4b6019832e682b0"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 47.7715050074039,
+          "embedding_ms": 7.986576005350798,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:business",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090"
+          ],
+          "retrieved": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 47.07115799828898,
+          "embedding_ms": 8.874785009538755,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 0.6309297535714575,
+              "reciprocal_rank": 0.5
+            }
+          }
+        },
+        {
+          "id": "EDUCO:revenue",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f"
+          ],
+          "retrieved": [
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 45.23487400729209,
+          "embedding_ms": 6.572758997208439,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:products",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba"
+          ],
+          "retrieved": [
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.67524500109721,
+          "embedding_ms": 7.389823003904894,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:competition",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f"
+          ],
+          "retrieved": [
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.93724800017662,
+          "embedding_ms": 7.4522009963402525,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:customers",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "retrieved": [
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 52.93011400499381,
+          "embedding_ms": 12.362793000647798,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:suppliers",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce"
+          ],
+          "retrieved": [
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 52.657994005130604,
+          "embedding_ms": 8.012407008209266,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:regulation",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe"
+          ],
+          "retrieved": [
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 48.95155299163889,
+          "embedding_ms": 7.773145000101067,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:geography",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627"
+          ],
+          "retrieved": [
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 53.724283003248274,
+          "embedding_ms": 7.690486992942169,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:strategy",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13"
+          ],
+          "retrieved": [
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "a014ad478c6b8bd6ed59be2371fbb52b866be80551561eb98e9126ae0e6ac0ba"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.93793400656432,
+          "embedding_ms": 6.62049200036563,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:allocation",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386"
+          ],
+          "retrieved": [
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.43849800049793,
+          "embedding_ms": 8.077852995484136,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:capex",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14"
+          ],
+          "retrieved": [
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.390536008402705,
+          "embedding_ms": 7.620396005222574,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:liquidity",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "retrieved": [
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "31eff34e9e9c73dfeba8c244aba4bdafcc44b527cc7ae2639b15c01b1074971f",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.801014002994634,
+          "embedding_ms": 7.955091990879737,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:expansion",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3"
+          ],
+          "retrieved": [
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "aa4484042cd0ba08da9c3df91e284ab72dab901b3976b956c7354548633bd090",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "2171465b17eaf51120f0de1d4e0f6e5a8966545f4ea2bcdc79dca0c13980bc13",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 46.93492500518914,
+          "embedding_ms": 8.227771002566442,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        },
+        {
+          "id": "EDUCO:disclosure",
+          "split": "evaluation",
+          "status": "ok",
+          "relevant": [
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd"
+          ],
+          "retrieved": [
+            "840038a944b95d40d08955e5a8781cbb1eafa51b9334e0762c7ab25278c3c5cd",
+            "1a3f891a9a059db1e0bc60423fc098b39f25c1f26bf829aae851865a4de05627",
+            "bf99388c1d7cc405d96ce2dbd486a216455d1ca6b09922a26551e4b40172a5ce",
+            "6499d24d10c098023fc67b0c7282f2da07c4d0ba6eb4bd112a548898325d0b14",
+            "87daa2b08a06602ea1041b448d61d9d6061039cdfe1ccd2c5f41a7244cf00386",
+            "fb29b4cde8798c03a2887c42b1a361793f6c3b8abc5a200486d0e9eca55fc9a3",
+            "2d8e98d3cb303514161ac8b07471733c68330782c0d09e87259857581b63f54f",
+            "7e67c89332aa7edc23e745d9b86c3ba06983846ee3906ea03efef5d4d950c7fe",
+            "80536c5f3d76ac9873aa358349895fff6712c8f98cf2be3dfe27d1d7b6e7571c",
+            "0e499da8df1278a8fa313f807f6bf71d0bb453d401f32ec7984f16a845f0d17b"
+          ],
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "exact_excerpt_failures": 0,
+          "duplicate_ids": 0,
+          "elapsed_ms": 49.10787100379821,
+          "embedding_ms": 9.154692001175135,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          }
+        }
+      ],
+      "empty_historical_scope_passed": true,
+      "failures": []
+    }
+  }
+}

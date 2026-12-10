@@ -1,0 +1,19 @@
+# Standalone disposable infrastructure. Never combine with stock-review Compose.
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.2-pg17-bookworm@sha256:feb68f4f15446397d8cac7f4fe48fe4586de83160d1fc48b46283312d1a33966
+    environment:
+      POSTGRES_DB: rag_test
+      POSTGRES_USER: rag_test
+      POSTGRES_PASSWORD: disposable_rag_only
+    ports:
+      - "127.0.0.1:${RAG_TEST_POSTGRES_PORT:-55447}:5432"
+    volumes:
+      - rag_test_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag_test -d rag_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  rag_test_data:

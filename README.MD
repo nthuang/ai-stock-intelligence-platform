@@ -30,6 +30,6 @@ Do not migrate an existing database without the documented backup and approval p
 - [Current handoff, verification commands and limitations](docs/research-development-handoff.md)
 - [Historical implementation records](docs/implementation-history.md)
 
-Verification: **339 tests passed, zero failures/skips**, including disposable PostgreSQL recovery and original backtest checks. Focused valuation/recovery: **33 passed**. Valuation/comparison, technical, fundamental and research Chromium harnesses passed. Docker build and isolated demo HTTP smoke passed; dependency audit found no known vulnerabilities. The separate private-recovery browser check remains unresolved (checkpoint lookup timeout); see the handoff.
+**402 tests passed, zero failures/skips.** Private checkpoint lookup, real SSE recovery and completed replay pass in Chromium with unchanged assertions. Verification includes disposable PostgreSQL 17.10/pgvector 0.8.2 migrations and dump/restore, real offline CPU embeddings and provisional retrieval evaluation. Exact results and current Docker limitations are recorded in the handoff.
 
-Next phase: [qualitative financial RAG plan](docs/financial-rag-plan.md), using filing excerpts within the existing Fundamental Agent. No RAG runtime is implemented yet.
+The [financial filing backend](docs/financial-rag.md) now provides immutable SEC HTML ingestion, section-aware chunks, pinned local embeddings, PostgreSQL full-text and exact vector search, and hybrid rank fusion. Its synthetic evaluation is provisional and requires independent relevance review. Filing tools, APIs and dashboard integration remain the next phase within the existing Fundamental Agent; they are not enabled in the current research terminal.

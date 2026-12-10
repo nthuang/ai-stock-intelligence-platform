@@ -1,5 +1,218 @@
 # Valuation phase — December 2, 2026
 
+## Latest continuation — December 9 financial filing backend
+
+**Resume here.** Private recovery F is verified; do not repeat the broad audit or
+valuation implementation. Milestones A/B/C backend capabilities are implemented
+and exercised. A's Docker container acceptance remains externally unverified;
+equivalent native PG17.10/pgvector0.8.2 acceptance passed. Milestone D has an actual
+provisional synthetic baseline, not a human-reviewed release gate. E/F are not
+implemented. G has backend regression/restore/model/audit evidence, not final
+application release verification. The existing application and four-agent graph
+remain functional, with no filing tools/API/UI enabled yet.
+
+### Verified behavior and measurements
+
+- Recovery Chromium passed three times across PG14 and PG17: original assertions,
+  unchanged browser timeout, cold first lookup, private authorization, stable UUID,
+  HTTP 200 resumable checkpoint, actual SSE resume and completed report replay.
+  No browser execution errors. Latest PG17 cold lookup was about 1000ms.
+- PG17.10/pgvector0.8.2: fresh/repeated explicit setup, existing app-schema upgrade,
+  exact cosine, custom pg_dump/pg_restore, original company identity, immutable
+  corpus hashes and restored embedding/model/corpus snapshots all passed.
+  Actual artifact: `data/processed/filing_database_acceptance.json`.
+- Final full regression: **402 passed, zero failures/skips, one upstream warning,
+  57.73 seconds**, including the last page-furniture test. Full custom-format
+  restore acceptance passed again afterward, including actual restored vector distance.
+- Local inference and real WordPiece chunk acceptance passed. Latest warm-file
+  measurement: 0.460s load, 252.0 short synthetic passages/s, 10.70ms query, peak
+  process RSS 370060 KiB including subsequent long-chunk inference. Earlier cold
+  run: 2.284s load, 180.3 passages/s. Do not call these corpus throughput benchmarks.
+- Synthetic evaluation, 14 questions per issuer split: revised keyword/semantic/
+  hybrid Recall@1=.929 and Recall@3/5/10=1.000. Evaluation MRR@10=.952/.952/.964;
+  nDCG@10=.964/.964/.974. Mean latency=44.9/50.9/48.3ms; hybrid p95=53.7ms and
+  query embedding mean=8.13ms. Zero measured company/cutoff violations, excerpt
+  hash failures and duplicate IDs. Earlier-cutoff empty scopes passed all modes.
+  Original strict lexical Recall@10=.143 is retained in the v1 baseline artifact.
+  Labels are **agent-authored, NOT human reviewed**. Templates overlap across
+  issuers, and this diagnostic was inspected during development. It is not a final
+  held-out release benchmark. `--check` deliberately refuses release acceptance.
+- Actual installed base + optional CPU dependencies: hash-locked install and pip
+  check passed; pip-audit reported no known vulnerabilities. Base lock unchanged.
+- Original backtest reproduced unchanged: -0.6962% net return, -.2165 Sharpe,
+  123 sessions, 85 trades. News policy: 60/60 retrieval, 16/16 guardrails,
+  0/13 unsupported probes accepted. Final byte-diff check is recorded below.
+- Python compilation, changed JavaScript and native-build shell syntax passed.
+  Standalone pgvector Compose configuration validated without starting containers.
+  No hosted CI run or successful current Docker build is claimed.
+
+Final cleanup: the two disposable PG14/PG17 clusters started by this continuation
+were stopped; all cluster files, model assets and verification environments retained.
+Temporary API/browser processes and hung read-only Docker probes were stopped.
+Final backtest byte diff and Git whitespace check passed. Ordinary/automation and
+standalone RAG Compose configurations passed validation. Existing Docker containers
+were never started, stopped or rebuilt in this continuation.
+
+Diagnostics preserved: a PG17 focused recovery run during native-build work had
+one existing news crash-window test fail to raise its injected crash (40 passed).
+It passed isolated without assertion changes (4.32s), and the subsequent full
+PG17 suite passed all 401. No confirmed runtime defect follows from that transient.
+Initial vector reflection failed on the qualified `public.vector` type; both
+qualified/unqualified adapters are now registered and dimension metadata verified.
+Real WordPiece acceptance caught standalone substring retokenization exceeding the
+chunk budget; windows now recount exact substrings and shrink, without raising the
+limit. Dedicated synthetic and actual-tokenizer checks cover the fix.
+
+### What exists and what remains
+
+The corpus schema is revision 1 (`sec_corpus` by default). It retains raw bytes,
+canonical source text, offsets, sections, chunks and ingestion jobs, with foreign
+keys to original financial companies/filings. SEC access is operator-approved,
+monitored-company only, bounded to supported recent 10-K/10-Q/amendments, using
+the existing lock/cache/budgets/pacing/cooldown. No live requests were made.
+The index schema (`financial_rag`) explicitly upgrades infrastructure revision 1
+to index revision 2. It retains immutable model manifests, vector(384) embeddings,
+GIN full-text rows and complete corpus memberships. Index retries reuse prior
+batches. Retrieval has shared pre-ranking filters, exact cosine, safe English
+OR-term FTS, RRF, stable tie-breaking, deduplication and exact excerpt checks.
+The current retrieval methodology is `exact-cosine-english-fts-or-rrf-v2`.
+
+Next finish D: expand realistic and adversarial relevance fixtures, independent
+human judgment review, new frozen held-out issuer/filing split, longitudinal/
+amendment comparisons, and baseline-derived release gates with zero security and
+historical violations. Do not describe current synthetic scores as real-issuer
+quality. Then E: scoped Fundamental LangChain tools, bounded claim predicates,
+filing evidence contracts, valuation context without numeric assumptions, and
+cache/checkpoint/SSE integration pinned to original corpus/model/cutoff. Then F:
+typed authenticated APIs, existing dashboard subtab, exact evidence inspection and
+clearly labeled offline fixtures. Preserve four agents and deterministic routing.
+Finally G: full release Docker/browser/public-demo checks and documentation.
+
+### Precise continuation environment and commands
+
+All following URLs are **disposable**. Linux Python 3.13 environment:
+`/tmp/market-rag-clean-20261209`; assets `/tmp/market-rag-bge-small`; native PG17
+binaries `/tmp/market-rag-pg17/bin`; data `/tmp/market-rag-pg17-data-20261209`.
+The prior PG14 cluster remains `/tmp/valuation-pg-0rLtr3/data`, port 55443.
+No production DB, private .env, existing Compose volume, stock-review service,
+n8n credential, email, Git commit/push or deployment was changed.
+
+```bash
+cd '/mnt/c/Users/Nathan Huang/ai-stock-intelligence-platform'
+export PATH="/tmp/market-rag-pg17/bin:/home/nthuang/.nvm/versions/node/v20.20.2/bin:$PATH"
+export PYTHON_DOTENV_DISABLED=1
+export TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55447/rag_test
+# If stopped: this starts ONLY the retained disposable cluster.
+pg_ctl -D /tmp/market-rag-pg17-data-20261209 -l /tmp/market-rag-pg17.log \
+  -o '-h 127.0.0.1 -p 55447 -k /tmp -c timezone=UTC' start
+/tmp/market-rag-clean-20261209/bin/python -m pytest -q
+/tmp/market-rag-clean-20261209/bin/python -m scripts.check_filing_database \
+  --pg-bin /tmp/market-rag-pg17/bin --output /tmp/filing-database-check.json
+/tmp/market-rag-clean-20261209/bin/python -m scripts.check_filing_embeddings \
+  --directory /tmp/market-rag-bge-small
+/tmp/market-rag-clean-20261209/bin/python -m scripts.evaluate_filings \
+  --model-directory /tmp/market-rag-bge-small --output /tmp/filing-evaluation.json
+NODE_PATH=/tmp/valuation-browser/node_modules /tmp/market-rag-clean-20261209/bin/python -m scripts.check_research_resume
+```
+
+`docs/financial-rag.md` has fresh setup, extension/index migration, model setup,
+safe opt-in ingestion and indexing commands. Ingestion requires real SEC identity
+and explicit operator approval; do not run live examples merely to verify code.
+No migrations or indexing run on API startup. Ordinary existing startup remains
+`PYTHON_DOTENV_DISABLED=1 DATABASE_URL=OPERATOR_APPROVED_MIGRATED_URL DATA_MODE=demo
+DEPLOYMENT_MODE=local python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
+That starts the existing application, not a filing dashboard. Never substitute an
+existing live URL into acceptance scripts.
+
+Files added: `backend/filings/{__init__,embeddings,infrastructure,storage,parsing,
+indexing,retrieval,ingestion}.py`, model manifest; six filing setup/ingestion/model/
+database/evaluation/native-build scripts; five filing test modules and synthetic
+fixture JSON; four measured acceptance/evaluation JSON artifacts; optional
+embedding requirements/lock; standalone disposable Compose; `docs/financial-rag.md`.
+Files updated: recovery Python/Chromium helpers, CI, .env.example, ignore files,
+README, financial RAG plan, fundamental/agent docs and this handoff.
+
+Suggested separate commits (none created):
+1. `fix(research): diagnose and verify private browser recovery`
+2. `feat(filings): add immutable SEC corpus and pinned local CPU embeddings`
+3. `feat(retrieval): add versioned pgvector indexing and scoped hybrid search`
+4. `test(filings): record provisional retrieval and database acceptance`
+
+## December 9 recovery gate — verified
+
+### Financial RAG progress (in progress; not a release claim)
+
+Implemented opt-in corpus storage revision 1, bounded SEC primary-document CLI,
+visible HTML parsing, section-local exact-span chunks, immutable source versions,
+amendment links and pinned offline ONNX inference. Corpus persistence deliberately
+does not require pgvector: source preservation must remain independently usable.
+The extension has its own explicit setup; neither setup runs at API startup.
+Application migrations remain revisions 1/2, unchanged; corpus lives in a separate
+schema with foreign keys to original company/filing identities.
+
+Focused results so far: parser/model contracts **30 passed in 2.86s**; actual PG14
+corpus/ingestion checks **13 passed in 8.15s**, including app-schema preservation,
+drift refusal, source versions, amendments, incremental processing, budgets and
+hash-failure recovery. Initial corpus runs caught a search-path reflection error;
+fixed by querying actual pg_constraint identities, with no relaxed FK checks.
+
+Local embedding acceptance completed: BAAI/bge-small-en-v1.5 revision
+5c38ec7c405ec4b44b94cc5a9bb96e735b38267a; ONNX Runtime 1.32.0/tokenizers 0.23.3;
+384 dimensions, CLS/L2, query instruction only. Real measured results committed at
+`data/processed/filing_embedding_acceptance.json`: 2.28s load, 180.3 short synthetic
+passages/s, 10.5ms single query, 284632 KiB process peak RSS. Single-run short-input
+acceptance, not a corpus benchmark. All model artifacts hash verified. Optional
+requirements-embeddings.lock resolved against unchanged base lock and installed
+with --require-hashes; pip check passed. Model assets reside only in
+`/tmp/market-rag-bge-small`; downloading is an explicit setup command.
+
+Docker API is unresponsive both through WSL and Windows. A standalone immutable
+PG17/pgvector image is pinned in docker-compose.rag-test.yml, leaving existing
+Compose/database images alone. Registry metadata confirms PG17.10, pgvector0.8.2.
+A native PG17.10/pgvector0.8.2 verification build under /tmp is in progress.
+Do not claim extension/restore success until check_filing_database has passed.
+
+NOT YET IMPLEMENTED: embedding persistence/indexing, production lexical/vector/RRF
+retrieval, retrieval evaluation, filing agent tools, API/dashboard/offline filing
+demo, filing-aware cache/recovery integration. Four-agent runtime remains unchanged.
+
+Checkpoint F's private browser recovery check now passes twice with the original
+assertions and Playwright timeout unchanged. Instrumentation captures allowlisted
+checkpoint HTTP fields, fixture lifecycle, frontend failure status, browser errors,
+authentication mode and sanitized isolated-server logs. No key or DSN is printed.
+Both runs: interrupted fixture; HTTP 200, resumable=true, completed=false,
+expired=false, compatible=true; identical research UUID at fixture/lookup/resume;
+real SSE recovery followed by HTTP 200 completed=true and completed replay; no
+browser errors. The fixture was freshly created in random disposable schemas.
+
+The previous timeout did not reproduce. No authentication, database, retention or
+frontend defect was established. Measured first cold checkpoint lookup was 19,555 ms
+with the mounted virtualenv and 2,531 ms using Linux-local dependencies. This is
+evidence of environment-sensitive lazy import latency, not proof of the old run's
+unrecorded cause. No runtime behavior, timeout or recovery assertion was weakened.
+An initial diagnostic attempt instead failed because default WSL Node was obsolete;
+the helper now checks Node >=20 before opening a DB. Node v20.20.2 passed.
+
+Affected PostgreSQL recovery/streaming/authentication/valuation suite: **62 passed,
+zero failures/skips, one upstream warning, 23.97 seconds**. Fresh Python 3.13.5
+Linux-local environment installed both unchanged lockfiles with --require-hashes.
+No live DB, private .env, provider or existing Docker service was modified.
+
+Repeat from WSL with Node 20 on PATH:
+```bash
+cd '/mnt/c/Users/Nathan Huang/ai-stock-intelligence-platform'
+export PATH="/home/nthuang/.nvm/versions/node/v20.20.2/bin:$PATH"
+export PYTHON_DOTENV_DISABLED=1
+export TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55443/valuation_utf8
+NODE_PATH=/tmp/valuation-browser/node_modules /tmp/market-rag-clean-20261209/bin/python -m scripts.check_research_resume
+/tmp/market-rag-clean-20261209/bin/python -m pytest tests/test_database_integration.py tests/test_research_streaming.py tests/test_valuation.py -q
+```
+
+The retained disposable cluster is `/tmp/valuation-pg-0rLtr3/data`; restart with
+explicit port 55443 and UTC as documented below. Linux-local environment is
+`/tmp/market-rag-clean-20261209`; mounted `.venv` remains unchanged. Docker readiness
+currently times out; do not claim pgvector container verification yet.
+
 ## Checkpoint A — contracts and methodology completed
 
 Preserved the four existing domains and committed LangGraph baseline (6439924).

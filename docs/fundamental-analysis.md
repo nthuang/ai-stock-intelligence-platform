@@ -1,5 +1,12 @@
 # Fundamental analysis: implementation and operations
 
+December 9: the independent [financial document backend](financial-rag.md) adds explicit
+SEC HTML ingestion, immutable corpus versions, local embeddings and hybrid retrieval.
+These services are not yet exposed in this workspace or registered with the Fundamental
+Agent. Existing statement, ratio and valuation workflows are unchanged. Corpus/extension
+setup is explicit and separately scoped; no existing application migration or live DB
+has been changed by this development work.
+
 ## Scope and architecture
 
 Reported financial facts are separate from the minute-by-minute price pipeline. `financial_data.py` normalizes SEC data and resolves reporting periods; `financial_ingestion.py` controls explicit refreshes; `fundamentals.py` contains typed deterministic calculations and read services. `financial_demo.py` provides only fictional educational statements. No LLM calls, agent orchestration, portfolio tracking, predictions, screening, or trading were added.
