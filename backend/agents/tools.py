@@ -13,12 +13,14 @@ OWNERS = {'technical_summary':'technical', 'technical_history':'technical',
           'fundamental_summary':'fundamental', 'fundamental_history':'fundamental',
           'risk_metrics':'risk', 'financial_news':'news', 'valuation_inputs':'fundamental', 'valuation_dcf':'fundamental'}
 OWNERS.update({name:'fundamental' for name in ('filing_search','filing_list','filing_section','filing_compare')})
+OWNERS.update({name:'technical' for name in ('technical_structure','technical_patterns','technical_volume','technical_volatility','technical_breakouts')})
 
 
 class ToolCall(Contract):
     name: Literal['technical_summary', 'technical_history', 'fundamental_summary',
                   'fundamental_history', 'risk_metrics', 'financial_news', 'valuation_inputs', 'valuation_dcf',
-                  'filing_search','filing_list','filing_section','filing_compare']
+                  'filing_search','filing_list','filing_section','filing_compare',
+                  'technical_structure','technical_patterns','technical_volume','technical_volatility','technical_breakouts']
     companies: list[str] = Field(min_length=1, max_length=4)
     query: str | None = Field(default=None,max_length=2000)
     accession: str | None = Field(default=None,max_length=64)
@@ -126,8 +128,12 @@ class ToolRegistry:
             closed = calendar[calendar.market_close<=cutoff]
             if closed.empty:
                 closed = year_schedule(cutoff.year-1)
-            data = quantitative.report(self.engine,request.benchmark,request.sessions,request.window,
-                                       as_of=closed.index[-1].date())
+            if request.technical_demo:
+                from backend.technical_demo import risk
+                data=risk(cutoff,request.sessions,request.window)
+            else:
+                data = quantitative.report(self.engine,request.benchmark,request.sessions,request.window,
+                                           as_of=closed.index[-1].date())
             data['stocks'] = [row for row in data.get('stocks',[]) if row['ticker'] in call.companies]
             data['correlations'] = {ticker:{other:value for other,value in values.items() if other in call.companies}
                                     for ticker,values in data.get('correlations',{}).items() if ticker in call.companies}
@@ -138,15 +144,18 @@ class ToolRegistry:
             key = (kind,ticker)
             if key not in self.reports:
                 if kind == 'technical':
-                    self.reports[key] = technical.report(self.engine,ticker,cutoff=cutoff,
-                                                        start=(cutoff-timedelta(days=120)).date())
+                    self.reports[key] = technical.report(self.engine,ticker,cutoff=cutoff,synthetic=request.technical_demo)
                 else:
                     self.reports[key] = fundamentals.report(self.engine,ticker,cutoff=cutoff if request.cutoff else None,
                                                            now=cutoff,period=request.period,limit=4)
             report = self.reports[key]
             if kind == 'technical':
-                fields = ('ticker','status','latest','methodology','availability','analysis_cutoff','observations')
+                fields = ('ticker','status','latest','methodology','availability','analysis_cutoff','observations','synthetic','parameters')
                 output = {field:report.get(field) for field in fields}
+                analysis=report.get('analysis') or {}
+                output['analysis']={**analysis,'pivots':analysis.get('pivots',[])[-20:],
+                    'patterns':analysis.get('patterns',[])[-10:],'candlesticks':analysis.get('candlesticks',[])[-10:],
+                    'events':analysis.get('events',[])[-20:]}
                 if call.name.endswith('history'):
                     output.update(series=report.get('series',[])[-60:],events=report.get('events',[])[-60:])
             else:

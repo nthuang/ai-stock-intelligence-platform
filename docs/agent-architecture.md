@@ -1,5 +1,28 @@
 # Financial research architecture — LangGraph
 
+December 10 technical/screening extension: the four specialists remain unchanged.
+The Technical specialist additionally owns `technical_structure`, `technical_patterns`,
+`technical_volume`, `technical_volatility` and `technical_breakouts` StructuredTools.
+These share one request-local deterministic report, alongside summary/history, with
+the same company allowlist, cutoff, tool/provider budgets and cache rules. Pivot
+observation and confirmation are distinct dates. Only confirmed allowlisted patterns,
+closed candles/events and confirmed-pivot relations within the cutoff become eligible
+evidence. Finite predicates permit descriptive interpretations, never invented values,
+confirmation dates, future prices or success probabilities. Evidence version is now
+`technical-structure-evidence-v3`, invalidating prior report caches. Model context favors
+the latest meaningful metrics plus bounded earlier observations; raw history stays in
+the tool result. Fictional technical/risk research requires DEMO alone and explicit
+`technical_demo:true`; provenance stays synthetic throughout tool results and evidence.
+
+Screening is a direct deterministic service and `/ask` route, not a fifth specialist.
+Request-owned allowlisted filters resolve a bounded stored universe and reuse financial,
+technical and risk services. Ambiguous phrases never generate model-owned thresholds.
+Research transfer selects explicit companies/domains and requires terminal submission;
+embedded screen filters are rejected by ResearchRequest so they cannot be ignored or
+silently broadened. No screening provider calls, new queues or schema migrations.
+See [screening contracts and historical limits](stock-screening.md) and
+[technical formulas and confirmation rules](technical-analysis.md).
+
 December 10 filing integration: `backend/filings` services support immutable documents,
 pinned local embeddings and scoped PostgreSQL hybrid retrieval. Fundamental alone owns
 filing_search/list/section/compare StructuredTools. Qualitative requests pin the original

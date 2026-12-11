@@ -3,6 +3,8 @@
 A financial research platform built around **Technical Analysis** and **Fundamental Analysis**, with News and Sentiment and Quantitative Analysis and Risk as supporting domains. Python/FastAPI, PostgreSQL, and a framework-free dashboard connect deterministic financial calculations with a four-agent LangGraph research workflow and scoped LangChain tools.
 
 - Technical indicators, financial statements, profitability, liquidity and historical risk.
+- Confirmed pivots and geometric chart patterns with explicit confirmation delays; configurable momentum, volume and volatility charts.
+- Deterministic Stock Screener with editable presets, cross-domain filters, provenance, historical inspection and research transfer.
 - Explicit FCFF/WACC and FCFE/cost-of-equity valuation, scenarios, sensitivity, reverse DCF, multiples, dividends and margin of safety.
 - Stored financial provenance, missing-data disclosures and historical cutoff controls.
 - Bounded research with validated evidence, persistent provider budgets, caching, optional durable checkpoints and SSE progress.
@@ -11,6 +13,8 @@ A financial research platform built around **Technical Analysis** and **Fundamen
 ## Dashboard and operation
 
 Open `/dashboard` on the configured API. Fundamental Analysis contains an expandable valuation and comparison workspace. Enter assumptions explicitly or load the clearly labeled hypothetical example. Advanced calculations provide labeled financial controls, with optional developer request editors. Stored candidates never silently become forecasts. The research transfer button attaches the current DCF assumptions to the next terminal submission.
+
+Stock Screener starts from the current monitored universe, with explicit custom subsets and a separate fictional DEMO option. Filters read stored data without provider calls. Missing metrics and current-only historical valuation gaps remain unavailable. Historical screening uses current membership and revised prices, with those limitations displayed. The Technical workspace's synthetic checkbox explicitly selects fictional DEMO history through June 2026; it does not alter real-company data. Passing a screen or matching a chart pattern implies no predicted return.
 
 Use an already configured, migrated development database:
 
@@ -26,6 +30,8 @@ Do not migrate an existing database without the documented backup and approval p
 - [Financial methodology and valuation](docs/valuation.md)
 - [Fundamental analysis and safe database setup](docs/fundamental-analysis.md)
 - [Technical analysis](docs/technical-analysis.md)
+- [Stock screening API, methodology and offline verification](docs/stock-screening.md)
+- [Financial RAG operator checklist and bounded real-company pilot](docs/financial-rag-operator-checklist.md)
 - [Agent architecture](docs/agent-architecture.md)
 - [Current handoff, verification commands and limitations](docs/research-development-handoff.md)
 - [Historical implementation records](docs/implementation-history.md)

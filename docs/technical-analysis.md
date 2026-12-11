@@ -1,6 +1,6 @@
 # Technical analysis
 
-This implementation completes the technical-analysis increment (phases 1–2). At the time of this increment, fundamentals were deferred. Financial storage, SEC ingestion, metrics, and a financial dashboard have since been implemented; see [fundamental analysis](fundamental-analysis.md). Technical/fundamental `/ask` routing and daily-report enrichment remain deferred. Existing news research, quantitative calculations, alert eligibility, and email automation are unchanged.
+The December 10 extension adds causal momentum, volume and volatility calculations, confirmed market structure, geometric chart patterns, Technical Agent evidence and deterministic cross-domain screening. Existing financial RAG, quantitative calculations, alert eligibility and email automation remain in place. See [stock screening](stock-screening.md) and [fundamental analysis](fundamental-analysis.md).
 
 ## Architecture and history
 
@@ -43,6 +43,116 @@ Events are transitions from <=0 to >0 or >=0 to <0 of the difference between SMA
 Relative volume, annualized volatility, benchmark performance, and return Z-scores are reused through the existing quantitative report, attached under `quantitative_context`. They retain their original definitions and universe-wide response shape.
 
 ## API and temporal semantics
+
+### Extended daily calculations (December 10)
+
+`daily-technical-extended-v1` retains every existing formula above. Undefined
+denominators and warm-up values are null, including flat stochastic/CCI and
+zero-volume CMF. All rolling windows require contiguous valid sessions.
+
+| Output | Formula / convention | Default warm-up |
+|---|---|---|
+| Fast stochastic K, D | 100 × (C − lowest low n)/(highest high n − lowest low n); D = SMA(K, 3) | 14 / 16 |
+| CCI | (typical price − SMA typical price)/(0.015 × same-window mean absolute deviation); typical=(H+L+C)/3 | 20 |
+| Williams R | −100 × (highest high − C)/(highest high − lowest low) | 14 |
+| ROC % | 100 × (C/C[n sessions ago] − 1) | 13 |
+| VPT | Accumulate volume × simple close return; zero seed, reset after gaps | 1 seed; 2 for change |
+| ADL | Accumulate volume × (2C−H−L)/(H−L); zero-range valid candle adds zero | 1 |
+| CMF | Rolling sum of ADL increments / rolling volume sum | 20 |
+| Relative volume | Volume / preceding 20-session mean volume, excluding current | 21 |
+| Volume confirmation | Sign of close change when relative volume ≥1.5, otherwise 0 | 21 |
+| SMA20 slope % | 100 × (SMA20 / SMA20 five sessions ago − 1) | 25 |
+| Alignment | +1 if SMA20>SMA50>SMA200, −1 reversed, 0 mixed | 200 |
+| Trend consistency | Absolute mean of ten signs of close changes, 0..1 | 11 |
+| Normalized ATR % | 100 × ATR14 / C | 15 |
+| ATR descriptive bounds | C ± ATR14, no predictive coverage claim | 15 |
+| Bollinger width % | 100 × (upper−lower)/SMA20 | 20 |
+| Contraction / expansion | Width <0.75 / >1.25 × median of prior 20 widths | 40 |
+| Historical volatility % | Sample standard deviation of 20 log returns × sqrt(252) ×100 | 21 |
+| Volatility regime | −1 below prior 126 volatility values' 25th percentile, +1 above 75th, 0 otherwise | 147 |
+| 52-week distances % | 100 × (C / high252 or low252 − 1) | 252 |
+
+ADX is strength; DI, slopes and alignment describe direction. Regime thresholds
+are historical relative classifications sensitive to window choice, not forecasts
+or statistically validated market states. ADL/VPT/CMF are price-volume proxies,
+not measured investor cash flows. No intraday VWAP is inferred from daily bars.
+The API accepts `stochastic` (5..63), `cci` (5..63), `roc` (1..63),
+`pivot_window` (1..5), `tolerance` (.005..05). Pure calculations also accept
+bounded D/Williams/money-flow parameters. Responses include applied parameters;
+minimum-session metadata lists defaults, so custom windows change their warm-up.
+
+Method references: [StockCharts stochastic](https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/stochastic-oscillator-fast-slow-and-full),
+[Williams R](https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/williams-r),
+[ROC](https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/rate-of-change-roc-and-momentum),
+[ADL](https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/accumulation-distribution-line).
+Our explicit gap, seed and undefined-value conventions above remain authoritative.
+
+### Structure and pattern confirmation
+
+`confirmed-market-structure-v1` analyzes only sessions whose actual exchange close
+is at or before the cutoff. Indicators use backward windows; pivots use a centered
+window with an explicit confirmation delay. Defaults: 2 sessions on each side,
+120-session analysis lookback (pure bound 30..252), 2% geometric tolerance.
+Strict extrema reject ties, invalid windows and ambiguous simultaneous high/low
+pivots for pattern geometry. Alternating pivots retain the most extreme same-kind
+point. Each pivot stores its observed date AND confirmable date/time. Never use
+the observed date as its information-availability date.
+
+Structure compares the last two confirmed highs and lows with tolerance, yielding
+higher highs/lows, lower highs/lows or mixed. Zones are confirmed pivot prices
+± half tolerance, de-duplicated within tolerance, not guaranteed bounds.
+
+Double tops/bottoms use three alternating pivots with outer levels within
+tolerance and neckline separation greater than tolerance. Head/shoulders and
+inverse patterns use five alternating pivots, similar shoulders, a middle extreme
+beyond both shoulders by tolerance, and a linear neckline through the intervening
+pivots. Triangle/rectangle rules fit lines to three highs and three lows, require
+each residual ≤ tolerance × mean pivot price, and define flat slope as
+tolerance × mean price /20 per session. Triangles must narrow to <80% of initial
+width and remain positive width when the last pivot becomes confirmable.
+Ascending/descending triangles have one flat boundary; symmetrical triangles
+have inward slopes. Rectangles have flat boundaries and width ≤15% of mean price.
+
+A candidate exists only once all its pivots are confirmable. Confirmation needs a
+closed price beyond its relevant neckline/boundary by half tolerance (1% default).
+Double/H&S direction is constrained; triangles/rectangles may resolve either way.
+Invalidation occurs beyond the opposite far boundary by full tolerance. Status
+can become invalidated after confirmation; both dates are retained. Missing bars
+stop lifecycle traversal. Confirmation volume is relative volume ≥1.5, otherwise
+false or unavailable. At most 100 pivots, 50 patterns, 50 candles and 100 events
+are returned. Pattern IDs include geometry and methodology. Historical queries
+truncate first and recompute; present-day pattern lists are not a vintage ledger.
+
+Closed candles include doji (body ≤10% of range), hammer/shooting star
+(body >10% and ≤35%, long wick ≥2× body, opposite wick ≤0.5× body plus prior
+three-session directional context), and strict opposite-body engulfing. Breakouts/
+breakdowns compare closes with prior 20-session extrema and half tolerance.
+Retests within five sessions touch that reference tolerance and close on its held
+side. Pullbacks approach a rising SMA20 within tolerance after prior five-session
+extension. Gaps require nonoverlapping adjacent valid ranges by >0.5%; corporate
+actions/dividends/provider errors can explain them. These are deterministic
+geometric observations; no probabilities, profit targets or reversal guarantees.
+
+The dashboard provides indicator selection, parameter controls, optional pivots,
+zones, candidate-level pattern boundaries and event annotations. Keyboard/native
+tooltips and the lifecycle table expose observed/confirmable/confirmation and
+invalidation dates. Pattern lines show levels when the candidate became known;
+they do not extrapolate fitted boundaries or price targets.
+
+The existing Technical specialist owns five added bounded StructuredTools:
+`technical_structure`, `technical_patterns`, `technical_volume`,
+`technical_volatility`, `technical_breakouts`. They share the cached deterministic
+report. Only currently confirmed allowlisted patterns with actual confirmation
+timestamps ≤cutoff enter claim evidence. Finite interpretation predicates reject
+invented values, dates and expected returns. Evidence/cache methodology version
+changed; four agents, request scope, budgets, SSE and durable recovery remain.
+
+Explicit `/technical/DEMO?synthetic=true` is available only with DATA_MODE=demo.
+The fictional series covers January 2024–June 2026, never writes price tables and
+never substitutes for actual-company history. Its finite horizon stays labeled
+stale; absent observation timestamps stay unknown. Synthetic risk uses fictional
+DEMO_BENCH, never mislabeled SPY/QQQ. Research requires `technical_demo:true` and
+DEMO alone; the default prior financial-only demo remains available.
 
 ```text
 GET /technical/AAPL

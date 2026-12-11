@@ -62,7 +62,8 @@ def test_langchain_tools_cannot_escape_scope(database):
     state=ResearchState(request=request,plan=plan(database,request),analysis_cutoff=datetime.now(timezone.utc),limits=Limits())
     budget=Budget(state.limits);registry=ToolRegistry(database,state,budget)
     tools=scoped_tools(registry,'technical')
-    assert set(tools)=={'technical_summary','technical_history'}
+    assert set(tools)=={'technical_summary','technical_history','technical_structure',
+                        'technical_patterns','technical_volume','technical_volatility','technical_breakouts'}
     for args in ({'companies':['MSFT']},{'companies':['AAPL'],'sql':'DELETE FROM stock_prices'},
                  {'companies':['AAPL'],'_name':'fundamental_summary'}):
         with pytest.raises(ValueError):tools['technical_summary'].invoke(args)

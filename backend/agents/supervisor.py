@@ -7,7 +7,7 @@ from backend.research import normalize_question
 from backend.agents.state import Plan, ResearchRequest
 
 PATTERNS = {
-    'technical': r'technical|momentum|trend|moving average|rsi|macd|bollinger|atr|adx|obv|crossover|support|resistance',
+    'technical': r'technical|momentum|trend|moving average|rsi|macd|bollinger|atr|adx|obv|crossover|support|resistance|stochastic|williams|\bcci\b|\broc\b|\bcmf\b|chart pattern|breakout|breakdown',
     'fundamental': r'fundamental|profitability|financial (?:health|strength)|revenue|earnings|cash flow|valuation|debt|liquidity|balance sheet|income statement|business performance|p/e|\bdcf\b|intrinsic|margin of safety|dividend discount',
     'risk': r'risk|volatility|beta|sharpe|drawdown|correlation|benchmark|relative volume|returns?',
     'news': NEWS + r'|developments|why .* (?:decline|fall|rise|move)|earnings announcement',

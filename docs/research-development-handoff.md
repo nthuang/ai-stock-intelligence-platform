@@ -1,5 +1,202 @@
 # Valuation phase — December 2, 2026
 
+## Latest continuation — December 10 technical analysis and stock screening
+
+**Resume here. Checkpoints 1–7 implemented; final pytest: 476 passed, zero failed
+or skipped, one upstream Starlette/AnyIO deprecation warning, 81.88 seconds.**
+Preserved the 414-test baseline and added 62 focused cases. Four specialists,
+LangGraph/StructuredTools, financial RAG/model/index/review artifacts, existing
+financial/valuation formulas and original backtest remain. No commits, pushes,
+deployment, live provider requests, private .env changes or live database changes.
+
+### Completed checkpoints and actual evidence
+
+1. Prepared `financial-rag-operator-checklist.md` and bounded AAPL/MSFT/NVDA pilot
+   commands. Added causal stochastic K/D, CCI, Williams R, ROC, VPT, ADL, CMF,
+   relative volume, volume confirmation, slopes/alignment/consistency, normalized
+   ATR/descriptive bounds, Bollinger widths, contraction/expansion, volatility
+   regimes and 52-week distances. Existing smoothing/adjustment/gap conventions
+   retained. No daily approximation mislabeled intraday VWAP.
+2. Confirmed pivots, trend relations/zones, eight chart patterns and five candle
+   types, breakouts/breakdowns, gaps/pullbacks/retests. Initial technical group:
+   **23 passed in 6.75s**. Observed pivots and confirmable dates are distinct;
+   candidates/confirmations/invalidations and actual exchange-close timestamps
+   respect cutoffs. Positive and negative fixtures include invalidation and
+   insufficient/missing data. No predictive probabilities or price targets.
+3. Extended SVG workspace with supported parameters, selectable indicators,
+   optional annotations and lifecycle details. Added five scoped Technical tools
+   sharing deterministic reports, synthetic provenance and finite evidence
+   predicates. Evidence/cache version `technical-structure-evidence-v3`.
+   Final focused Technical Agent + existing agent/LangGraph group:
+   **49 passed in 10.64s**. New indicator definitions bypass the model.
+4. Current watchlist/custom subset/explicit DEMO universe abstraction, bounded
+   typed query groups, metric/operator allowlists, sorting, pagination,
+   missing-data explanations, per-metric provenance and snapshot fingerprints.
+   PostgreSQL read-only transactions/local statement timeouts; cooperative
+   deadlines and per-process concurrency slots. No new schema or service.
+5. Fundamental valuation/growth/profitability/health, technical and aligned risk
+   filters reuse existing calculations. Historical filing availability and
+   current-only quote restrictions preserved; nonpositive P/E cannot pass as
+   cheap. Screen tests cover missing/undefined ratios, period/currency metadata,
+   financial sources, numerical bounds, lazy domains, scope, sort and pagination.
+   Combined focused screening/technical group: **54 passed in 24.06s** before the
+   final eight agent/education additions; final aggregate above includes all.
+6. Stock Screener UI: eleven visible editable presets, grouped filters/AND/OR,
+   columns, sort/pages, exclusions, freshness, snapshot inspection and transfers
+   to Technical/Fundamental/Valuation/Comparison/Research. `/ask` accepts typed
+   request-owned filters; three explicit natural examples are deterministic.
+   Ambiguous thresholds require explicit filters. No fifth agent or hidden score.
+7. Up to eight historical cutoffs, finite fictional DEMO daily history and
+   DEMO_BENCH risk, separate reproducible descriptive artifact and documentation.
+   Full regression and actual native/browser/model checks completed as below.
+
+### Final verification and release limits
+
+- Newly initialized disposable **PostgreSQL 17.10 / pgvector 0.8.2**, UTC, port
+  55447, database `technical_test`; full pytest **476 passed**, no skips.
+  The old /tmp resources were absent. Restored unchanged hash-locked Python and
+  pinned native PG using the existing script; no architecture redesign.
+- All **six Chromium workspaces** passed: technical, fundamental, valuation/
+  comparison, research, filings and new screening. Screening checks actual API
+  values/provenance, editable combined filters, historical exclusions, confirmed
+  pattern annotations, technical panels, research/fundamental transfer, mobile
+  width and zero external browser requests. Final actual public-demo screening
+  passed with original rate limits. Native public-demo HTTP smoke also passed.
+- Private checkpoint browser: HTTP 200, stable research ID, actual SSE recovery,
+  completed replay and mobile passed, using only random disposable schemas.
+- Restored unchanged optional embedding lock/pinned BGE assets. Offline inference
+  acceptance passed: dimension 384, normalized embeddings, exact excerpts and
+  eight real-tokenizer chunk checks. Existing frozen retrieval evaluation ran on
+  a new random disposable database: all strategies/splits had ZERO company,
+  cutoff and excerpt-integrity violations. `--check` exited 1 as expected:
+  **release_accepted FALSE**. Proposed rankings are not human acceptance.
+- Independent **287 relevance judgments remain pending**. No real SEC/Groq/
+  Yahoo/Tavily pilot, real-company relevance/parse acceptance or hosted CI ran.
+  Frozen RAG artifacts/gates remain unchanged. Pilot commands are prepared only.
+- Original backtest reproduced byte-for-byte. News-policy evaluation: 60/60
+  retrieval cases and 16/16 guardrail expectations, zero unsupported probes
+  accepted. This is authored-fixture policy verification, not live accuracy.
+- Separate `data/processed/screening_descriptive_demo.json` reproduced byte-for-
+  byte from fixed fictional cutoffs. It is descriptive membership, not a strategy
+  return study. No original backtest output was replaced.
+- Python/JavaScript syntax, pip check and CI YAML parsing passed. All three Compose
+  configurations (automation, demo, opt-in RAG) passed config validation using an
+  empty temporary Docker client config, with .env.example explicitly selected.
+- **Docker runtime remains unverified.** WSL has no Docker integration; Windows
+  readiness probe could not find the docker_engine pipe (and reported private
+  client-config access denied). No further daemon loops, builds, volume changes
+  or container deployment. CI now includes separate deterministic-screen replay
+  and public screening browser steps; hosted execution is unobserved.
+- **NEW unresolved security finding:** pip-audit 2.10.1 against bootstrap/base/
+  optional embedding locks reports FOUR orjson 3.13.0 advisories:
+  PYSEC-2026-4403, 4404, 4405, 4406 (CVE-2026-111182, 111186, 111189, 120506).
+  No fixed versions are listed by the audit; pip/PyPI checked 3.13.0 as latest.
+  No advisories were ignored and locks were not silently downgraded. Retained
+  actual report: `data/processed/technical_dependency_audit.json`. Earlier clean
+  audit notes below are historical and do not supersede this finding. Resolve
+  and re-audit upstream/framework compatibility before release; do not claim
+  security acceptance. This is separate from passing tests and pending RAG review.
+
+### Behavior and limitations to preserve
+
+Historical screens use **current membership and revised price history**, not
+vintage prices or historical index constituents. Sector/broad-index datasets are
+unavailable and rejected. Explicit cutoffs exclude unclosed sessions and future
+confirmations, require financial availability and retain endpoint gaps as null.
+Current screens reuse the latest stored closed endpoint with explicit stale dates.
+No currency conversion, inferred historical current quote, cross-company fiscal
+alignment guarantee or automatically chosen DCF assumptions. Unknown fetch
+provenance stays unknown. Geometric confirmation is not predictive validity.
+DEMO is fictional and finite through June 2026; its risk benchmark is fictional,
+never actual SPY/QQQ. At most 20 companies, 20 conditions/columns/rows per page,
+four groups and eight replay dates. The service is an on-demand bounded snapshot,
+not a persisted point-in-time market database. See methodology docs for formulas.
+
+### Files and continuation
+
+New: `backend/technical_indicators.py`, `market_structure.py`, `technical_demo.py`,
+`screening.py`, `screening_api.py`, `screening_routing.py`, `static/screening.js`;
+`tests/test_technical_extended.py`, `test_market_structure.py`, `test_screening.py`,
+`test_technical_agent_extended.py`; `scripts/check_screening_dashboard.cjs`,
+`evaluate_screening.py`; two separately named processed JSON artifacts; operator
+checklist and `docs/stock-screening.md`.
+Modified: technical/API/schema/routing, Technical Agent registry/policy/evidence,
+dashboard, browser orchestrator, exact tool-allowlist test, CI, README and technical/
+agent/handoff docs. No dependencies, existing filing services or schema changed.
+
+Exact safe startup/verification commands and example workflows are in
+`docs/stock-screening.md`; SEC pilot commands require explicit operator approval
+in `docs/financial-rag-operator-checklist.md`. Review this diff, then resolve the
+upstream security finding, independent review, approved real-company pilot and
+Docker/hosted CI acceptance. Do not restart RAG development or imply missing
+sector/index coverage. No next implementation checkpoint is left half-built.
+
+Optional suggested commits (none created):
+`feat: expand confirmed technical analysis and agent evidence`;
+`feat: add deterministic stock screening and historical research workspace`.
+
+### Verification environment
+
+WSL Python 3.13.5: `/tmp/market-technical-venv/bin/python`; PG clients:
+`/tmp/market-technical-pg17/bin`; cluster `/tmp/market-technical-pg17-data`, log
+`/tmp/market-technical-pg17.log`; pinned model `/tmp/market-technical-bge`;
+Playwright 1.65.1 `/tmp/market-technical-browser/node_modules`, existing home-cache
+Chromium; Node20 `/home/nthuang/.nvm/versions/node/v20.20.2/bin/node`.
+Always set PYTHON_DOTENV_DISABLED=1 and explicit disposable TEST_DATABASE_URL.
+The WSL distro was terminating between commands and clearing /tmp; a temporary
+keepalive was used during verification. These /tmp paths are ephemeral: check
+them before use and restore only when absent. Existing helper
+`scripts/build_disposable_pgvector.sh /tmp/market-technical-pg17` rebuilds pinned
+native binaries without system package installation. No existing cluster was
+reused or system port 5432 touched. All application/browser helpers cleaned up
+their temporary processes and random schemas; process inspection found no API or
+browser left running. Disposable PG17 was stopped cleanly after final verification;
+temporary verification wrapper scripts were removed. Only repository changes and
+separately named review artifacts remain. WSL keepalive is stopped at turn end;
+its /tmp resources may disappear with distro shutdown (do not claim retention).
+
+If resources still exist, restart ONLY that disposable cluster before the example
+startup/verification commands, from the repository root in WSL:
+
+```bash
+export PATH="/tmp/market-technical-venv/bin:/tmp/market-technical-pg17/bin:$PATH"
+export PYTHON_DOTENV_DISABLED=1 DATA_MODE=demo
+pg_ctl -D /tmp/market-technical-pg17-data -l /tmp/market-technical-pg17.log \
+  -o '-h 127.0.0.1 -p 55447 -k /tmp' start
+export TEST_DATABASE_URL=postgresql+psycopg2://nthuang@127.0.0.1:55447/technical_test
+python -m pytest -q
+NODE_PATH=/tmp/market-technical-browser/node_modules python -m scripts.check_application_browsers --harness screening --harness technical
+python -m scripts.evaluate_screening --output /tmp/screening-replay.json
+cmp data/processed/screening_descriptive_demo.json /tmp/screening-replay.json
+```
+
+If /tmp has been cleared, restore the unchanged lock environment and pinned assets,
+and initialize a NEW UTC disposable cluster. Keep WSL alive across restore/test
+commands. Do not substitute any private/live database to avoid environment setup.
+
+## Earlier checkpoint note — retained as implementation history
+
+Checkpoint 1/2 focused verification: **23 passed in 6.75s** covering preserved
+indicators, added stochastic/CCI/Williams/ROC, VPT/ADL/CMF/relative volume, slopes,
+alignment, normalized ATR/band widths/causal volatility regimes; delayed pivots,
+double tops/bottoms, triangles/rectangles, head/shoulders, invalidation, candles,
+breakouts and retests. Future pivots are unavailable before their right-window
+confirmation; geometric matches do not imply predictive success. More integration
+verification follows. No existing financial formula or original backtest changed.
+
+Operational RAG checklist/pilot prepared in financial-rag-operator-checklist.md;
+no live requests or human approvals. Docker is absent from this WSL distro; one
+bounded probe reported Docker Desktop WSL integration unavailable, no daemon loop.
+The old /tmp verification paths were cleared externally. Recreated unchanged locked
+Python 3.13 in `/tmp/market-technical-venv`; restoring pinned native PG17/pgvector
+with the EXISTING build script to `/tmp/market-technical-pg17`. Do not mistake this
+environment restoration for a RAG redesign or a newly verified Docker build.
+
+Current additions: backend/technical_indicators.py and market_structure.py,
+tests/test_technical_extended.py and test_market_structure.py. Next complete report/
+dashboard/Technical Agent integration, then deterministic screener and full suite.
+Keep December 10's four-agent/RAG provenance and independent-review limitations.
+
 ## Latest continuation — December 10 integrated financial filing application
 
 **Resume here; December 9 below is historical.** D evaluation/review infrastructure,

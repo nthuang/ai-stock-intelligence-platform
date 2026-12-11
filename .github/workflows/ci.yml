@@ -52,6 +52,11 @@ jobs:
         run: |
           python -m scripts.backtest_signals
           git diff --exit-code -- data/processed/backtest_metrics.json
+      - name: Reproduce separate fictional screening observations
+        run: |
+          python -m scripts.evaluate_screening --output /tmp/screening-evaluation.json
+          python -m scripts.evaluate_screening --output /tmp/screening-evaluation-repeat.json
+          cmp /tmp/screening-evaluation.json /tmp/screening-evaluation-repeat.json
       - name: Evaluate news policy and expose semantic gaps
         run: python -m scripts.evaluate_news --check --output data/processed/news_evaluation.json
       - name: Upload evaluation report
@@ -87,6 +92,8 @@ jobs:
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_research_resume
       - name: Verify new filing workspace and public-demo boundaries
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness filing
+      - name: Verify public screening, chart annotations and research transfer
+        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness screening
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down

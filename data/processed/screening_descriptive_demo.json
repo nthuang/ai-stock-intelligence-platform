@@ -1,0 +1,706 @@
+{
+  "methodology_version": "deterministic-screen-v1",
+  "purpose": "Fictional descriptive screen replay; not returns, strategy optimization or point-in-time membership validation.",
+  "request": {
+    "benchmark": "SPY",
+    "columns": [
+      "fundamental.revenue_growth_yoy",
+      "technical.rsi_14",
+      "risk.beta"
+    ],
+    "combine": "and",
+    "currency": "USD",
+    "cutoff": null,
+    "descending": false,
+    "groups": [
+      {
+        "combine": "and",
+        "conditions": [
+          {
+            "metric": "fundamental.revenue_growth_yoy",
+            "op": "gt",
+            "upper": null,
+            "value": 0
+          },
+          {
+            "metric": "technical.rsi_14",
+            "op": "between",
+            "upper": 100,
+            "value": 0
+          }
+        ]
+      }
+    ],
+    "include_excluded": true,
+    "limit": 20,
+    "offset": 0,
+    "period": "ttm",
+    "sessions": 21,
+    "sort": "ticker",
+    "tickers": [],
+    "universe": "demo",
+    "window": 60
+  },
+  "snapshots": [
+    {
+      "cutoff": "2024-01-03T15:00:00+00:00",
+      "matches": 0,
+      "observations": [
+        {
+          "company_name": "Fictional DEMO Learning Company",
+          "conditions": [
+            {
+              "actual": 56.33802816901409,
+              "metric": "fundamental.revenue_growth_yoy",
+              "op": "gt",
+              "passed": true,
+              "reason": "Compared stored deterministic value.",
+              "upper": null,
+              "value": 0
+            },
+            {
+              "actual": null,
+              "metric": "technical.rsi_14",
+              "op": "between",
+              "passed": false,
+              "reason": "Insufficient contiguous valid closed-bar history or undefined calculation.",
+              "upper": 100,
+              "value": 0
+            }
+          ],
+          "matched": false,
+          "ticker": "DEMO",
+          "values": {
+            "fundamental.revenue_growth_yoy": {
+              "currency": "USD",
+              "data_status": "ok",
+              "market_snapshot_id": null,
+              "observation_ids": [
+                "0f135f9d23bc421e9f74b0f29b22623dc2661d2affb8eaf68ab74402c17e705f",
+                "243bf52e1d5bf72e81b8ef2dad3d270426d312ca742b29f7370617bb389cd841",
+                "28e3ee3e8b9303baedf74a753005c8b1b82a187a0400b20c3234b97c0fd59f3c",
+                "444c9b1527bbf1d102dbf753cba2136ead41783e51a0a1fef2f96173cbb92319",
+                "543871ccd26dd43b402ed639f452a1687772cc94065a6c5c28b6aea66d534a3b",
+                "60a2265f593515b3d629cf947e2ae207cbb2200db0604fc07de0e085787077a7",
+                "9c232c4ad0a4c3d46c4bcdd6317177e1ed286b088417b127d0af750adb8c5699",
+                "f5c07aa950c82310a6aabb26ee870f7728dd7359aec17b6295f069cfd887a3da"
+              ],
+              "period": "ttm",
+              "period_end": "2023-09-30",
+              "period_start": "2022-10-01",
+              "reason": null,
+              "refresh": {
+                "error": null,
+                "last_attempt": "2026-07-01 00:00:00",
+                "last_success": "2026-07-01 00:00:00",
+                "next_attempt": "2026-07-02 00:00:00",
+                "status": "ok",
+                "ticker": "DEMO"
+              },
+              "retrieved_at": "2026-02-15 00:00:00",
+              "sources": [
+                {
+                  "accession": "SYNTHETIC-2023-Q3",
+                  "available_at": "2023-10-30 00:00:00",
+                  "end": "2023-09-30",
+                  "filed": "2023-10-30",
+                  "id": "0f135f9d23bc421e9f74b0f29b22623dc2661d2affb8eaf68ab74402c17e705f",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2023-07-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 303000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2023-Q2",
+                  "available_at": "2023-07-30 00:00:00",
+                  "end": "2023-06-30",
+                  "filed": "2023-07-30",
+                  "id": "f5c07aa950c82310a6aabb26ee870f7728dd7359aec17b6295f069cfd887a3da",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2023-04-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 302000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2023-Q1",
+                  "available_at": "2023-04-30 00:00:00",
+                  "end": "2023-03-31",
+                  "filed": "2023-04-30",
+                  "id": "444c9b1527bbf1d102dbf753cba2136ead41783e51a0a1fef2f96173cbb92319",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2023-01-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 301000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2022-Q4",
+                  "available_at": "2023-01-30 00:00:00",
+                  "end": "2022-12-31",
+                  "filed": "2023-01-30",
+                  "id": "243bf52e1d5bf72e81b8ef2dad3d270426d312ca742b29f7370617bb389cd841",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2022-10-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 204000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2022-Q3",
+                  "available_at": "2022-10-30 00:00:00",
+                  "end": "2022-09-30",
+                  "filed": "2022-10-30",
+                  "id": "60a2265f593515b3d629cf947e2ae207cbb2200db0604fc07de0e085787077a7",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2022-07-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 203000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2022-Q2",
+                  "available_at": "2022-07-30 00:00:00",
+                  "end": "2022-06-30",
+                  "filed": "2022-07-30",
+                  "id": "28e3ee3e8b9303baedf74a753005c8b1b82a187a0400b20c3234b97c0fd59f3c",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2022-04-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 202000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2022-Q1",
+                  "available_at": "2022-04-30 00:00:00",
+                  "end": "2022-03-31",
+                  "filed": "2022-04-30",
+                  "id": "9c232c4ad0a4c3d46c4bcdd6317177e1ed286b088417b127d0af750adb8c5699",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2022-01-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 201000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2021-Q4",
+                  "available_at": "2022-01-30 00:00:00",
+                  "end": "2021-12-31",
+                  "filed": "2022-01-30",
+                  "id": "543871ccd26dd43b402ed639f452a1687772cc94065a6c5c28b6aea66d534a3b",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2021-10-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 104000000.0
+                }
+              ],
+              "stale": false,
+              "status": "available",
+              "synthetic": true,
+              "unit": "%",
+              "value": 56.33802816901409
+            },
+            "risk.beta": {
+              "benchmark": "DEMO_BENCH",
+              "date": "2024-01-02",
+              "methodology": "Unadjusted Close price returns, not total returns. 252 sessions/year; sample standard deviation; Sharpe risk-free rate 0. No gap filling. Beta/correlation require the full common rolling window. Volume and Z-score baselines exclude today.",
+              "reason": "Insufficient aligned window, unavailable benchmark or undefined variance.",
+              "sessions": 21,
+              "stale": true,
+              "status": "unavailable",
+              "synthetic": true,
+              "unit": "ratio",
+              "value": null,
+              "window": 60
+            },
+            "technical.rsi_14": {
+              "date": "2024-01-02",
+              "methodology_version": "daily-technical-extended-v1",
+              "observed_at": null,
+              "parameters": {
+                "cci": 20,
+                "money_flow": 20,
+                "roc": 12,
+                "stochastic": 14,
+                "stochastic_d": 3,
+                "williams": 14
+              },
+              "reason": "Insufficient contiguous valid closed-bar history or undefined calculation.",
+              "session_status": "unknown",
+              "stale": true,
+              "status": "unavailable",
+              "structure_version": "confirmed-market-structure-v1",
+              "synthetic": true,
+              "unit": "percent",
+              "value": null
+            }
+          }
+        }
+      ],
+      "snapshot_id": "fdac34a3b7db57dd83a2de289f01dee3ef0c20d51ce7b31d48722ccfb4af8aa2"
+    },
+    {
+      "cutoff": "2025-06-30T23:59:00+00:00",
+      "matches": 1,
+      "observations": [
+        {
+          "company_name": "Fictional DEMO Learning Company",
+          "conditions": [
+            {
+              "actual": 30.53435114503817,
+              "metric": "fundamental.revenue_growth_yoy",
+              "op": "gt",
+              "passed": true,
+              "reason": "Compared stored deterministic value.",
+              "upper": null,
+              "value": 0
+            },
+            {
+              "actual": 22.824602109382454,
+              "metric": "technical.rsi_14",
+              "op": "between",
+              "passed": true,
+              "reason": "Compared stored deterministic value.",
+              "upper": 100,
+              "value": 0
+            }
+          ],
+          "matched": true,
+          "ticker": "DEMO",
+          "values": {
+            "fundamental.revenue_growth_yoy": {
+              "currency": "USD",
+              "data_status": "ok",
+              "market_snapshot_id": null,
+              "observation_ids": [
+                "0f135f9d23bc421e9f74b0f29b22623dc2661d2affb8eaf68ab74402c17e705f",
+                "3a83ca12d79c516b6b276f972a559f32e14cf2dbe9b1e78ce8465030c11f989a",
+                "5adc947fbceee5a0423095ef6d9b75370a69708a39a3a70346588cca7e61e51c",
+                "9a94dd08004d949174905de734a5713cf478ea72e68c0f7e3433e0af68258af4",
+                "dbb58fb9c55933971de2d67d6bb269d3df7e4d21b9c987ec45f52f43c62c3fe4",
+                "e42c1a4c4f7c412e5f6decc0a3553b83cd79338b0623519f32811237d3ccf149",
+                "f5c07aa950c82310a6aabb26ee870f7728dd7359aec17b6295f069cfd887a3da",
+                "f96c6fdc5c269a5ef716f67dd8e6ef9f6c898cc4211cc722345df0e5c01da490"
+              ],
+              "period": "ttm",
+              "period_end": "2025-03-31",
+              "period_start": "2024-04-01",
+              "reason": null,
+              "refresh": {
+                "error": null,
+                "last_attempt": "2026-07-01 00:00:00",
+                "last_success": "2026-07-01 00:00:00",
+                "next_attempt": "2026-07-02 00:00:00",
+                "status": "ok",
+                "ticker": "DEMO"
+              },
+              "retrieved_at": "2026-02-15 00:00:00",
+              "sources": [
+                {
+                  "accession": "SYNTHETIC-2025-Q1",
+                  "available_at": "2025-04-30 00:00:00",
+                  "end": "2025-03-31",
+                  "filed": "2025-04-30",
+                  "id": "e42c1a4c4f7c412e5f6decc0a3553b83cd79338b0623519f32811237d3ccf149",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2025-01-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 501000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2024-Q4",
+                  "available_at": "2025-01-30 00:00:00",
+                  "end": "2024-12-31",
+                  "filed": "2025-01-30",
+                  "id": "dbb58fb9c55933971de2d67d6bb269d3df7e4d21b9c987ec45f52f43c62c3fe4",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2024-10-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 404000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2024-Q3",
+                  "available_at": "2024-10-30 00:00:00",
+                  "end": "2024-09-30",
+                  "filed": "2024-10-30",
+                  "id": "3a83ca12d79c516b6b276f972a559f32e14cf2dbe9b1e78ce8465030c11f989a",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2024-07-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 403000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2024-Q2",
+                  "available_at": "2024-07-30 00:00:00",
+                  "end": "2024-06-30",
+                  "filed": "2024-07-30",
+                  "id": "f96c6fdc5c269a5ef716f67dd8e6ef9f6c898cc4211cc722345df0e5c01da490",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2024-04-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 402000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2024-Q1",
+                  "available_at": "2024-04-30 00:00:00",
+                  "end": "2024-03-31",
+                  "filed": "2024-04-30",
+                  "id": "9a94dd08004d949174905de734a5713cf478ea72e68c0f7e3433e0af68258af4",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2024-01-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 401000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2023-Q4",
+                  "available_at": "2024-01-30 00:00:00",
+                  "end": "2023-12-31",
+                  "filed": "2024-01-30",
+                  "id": "5adc947fbceee5a0423095ef6d9b75370a69708a39a3a70346588cca7e61e51c",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2023-10-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 304000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2023-Q3",
+                  "available_at": "2023-10-30 00:00:00",
+                  "end": "2023-09-30",
+                  "filed": "2023-10-30",
+                  "id": "0f135f9d23bc421e9f74b0f29b22623dc2661d2affb8eaf68ab74402c17e705f",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2023-07-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 303000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2023-Q2",
+                  "available_at": "2023-07-30 00:00:00",
+                  "end": "2023-06-30",
+                  "filed": "2023-07-30",
+                  "id": "f5c07aa950c82310a6aabb26ee870f7728dd7359aec17b6295f069cfd887a3da",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2023-04-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 302000000.0
+                }
+              ],
+              "stale": false,
+              "status": "available",
+              "synthetic": true,
+              "unit": "%",
+              "value": 30.53435114503817
+            },
+            "risk.beta": {
+              "benchmark": "DEMO_BENCH",
+              "date": "2025-06-30",
+              "methodology": "Unadjusted Close price returns, not total returns. 252 sessions/year; sample standard deviation; Sharpe risk-free rate 0. No gap filling. Beta/correlation require the full common rolling window. Volume and Z-score baselines exclude today.",
+              "reason": null,
+              "sessions": 21,
+              "stale": true,
+              "status": "available",
+              "synthetic": true,
+              "unit": "ratio",
+              "value": -2.4194641005400417,
+              "window": 60
+            },
+            "technical.rsi_14": {
+              "date": "2025-06-30",
+              "methodology_version": "daily-technical-extended-v1",
+              "observed_at": null,
+              "parameters": {
+                "cci": 20,
+                "money_flow": 20,
+                "roc": 12,
+                "stochastic": 14,
+                "stochastic_d": 3,
+                "williams": 14
+              },
+              "reason": null,
+              "session_status": "unknown",
+              "stale": true,
+              "status": "available",
+              "structure_version": "confirmed-market-structure-v1",
+              "synthetic": true,
+              "unit": "percent",
+              "value": 22.824602109382454
+            }
+          }
+        }
+      ],
+      "snapshot_id": "4bdfd5a7f8a8ac430799ce5df3def4d67ae49c88d827bd300b4f563097bf4108"
+    },
+    {
+      "cutoff": "2026-06-30T23:59:00+00:00",
+      "matches": 1,
+      "observations": [
+        {
+          "company_name": "Fictional DEMO Learning Company",
+          "conditions": [
+            {
+              "actual": 24.84472049689441,
+              "metric": "fundamental.revenue_growth_yoy",
+              "op": "gt",
+              "passed": true,
+              "reason": "Compared stored deterministic value.",
+              "upper": null,
+              "value": 0
+            },
+            {
+              "actual": 77.62724061786936,
+              "metric": "technical.rsi_14",
+              "op": "between",
+              "passed": true,
+              "reason": "Compared stored deterministic value.",
+              "upper": 100,
+              "value": 0
+            }
+          ],
+          "matched": true,
+          "ticker": "DEMO",
+          "values": {
+            "fundamental.revenue_growth_yoy": {
+              "currency": "USD",
+              "data_status": "ok",
+              "market_snapshot_id": null,
+              "observation_ids": [
+                "68a201c0cc3d10f161ee78ff9eae5dfdddc71161535bc69fb5d166b588f2a8d8",
+                "d4ec5f283bec584369fa09ffc3a32902e13b84c9f45953324fe22d3b575c1ad4"
+              ],
+              "period": "ttm",
+              "period_end": "2025-12-31",
+              "period_start": "2025-01-01",
+              "reason": null,
+              "refresh": {
+                "error": null,
+                "last_attempt": "2026-07-01 00:00:00",
+                "last_success": "2026-07-01 00:00:00",
+                "next_attempt": "2026-07-02 00:00:00",
+                "status": "ok",
+                "ticker": "DEMO"
+              },
+              "retrieved_at": "2026-02-15 00:00:00",
+              "sources": [
+                {
+                  "accession": "SYNTHETIC-2025-FY",
+                  "available_at": "2026-01-30 00:00:00",
+                  "end": "2025-12-31",
+                  "filed": "2026-01-30",
+                  "id": "68a201c0cc3d10f161ee78ff9eae5dfdddc71161535bc69fb5d166b588f2a8d8",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2025-01-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 2010000000.0
+                },
+                {
+                  "accession": "SYNTHETIC-2024-FY",
+                  "available_at": "2025-01-30 00:00:00",
+                  "end": "2024-12-31",
+                  "filed": "2025-01-30",
+                  "id": "d4ec5f283bec584369fa09ffc3a32902e13b84c9f45953324fe22d3b575c1ad4",
+                  "provider": "synthetic",
+                  "source_url": "",
+                  "start": "2024-01-01",
+                  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+                  "unit": "USD",
+                  "value": 1610000000.0
+                }
+              ],
+              "stale": false,
+              "status": "available",
+              "synthetic": true,
+              "unit": "%",
+              "value": 24.84472049689441
+            },
+            "risk.beta": {
+              "benchmark": "DEMO_BENCH",
+              "date": "2026-06-30",
+              "methodology": "Unadjusted Close price returns, not total returns. 252 sessions/year; sample standard deviation; Sharpe risk-free rate 0. No gap filling. Beta/correlation require the full common rolling window. Volume and Z-score baselines exclude today.",
+              "reason": null,
+              "sessions": 21,
+              "stale": false,
+              "status": "available",
+              "synthetic": true,
+              "unit": "ratio",
+              "value": 0.9162261338347141,
+              "window": 60
+            },
+            "technical.rsi_14": {
+              "date": "2026-06-30",
+              "methodology_version": "daily-technical-extended-v1",
+              "observed_at": null,
+              "parameters": {
+                "cci": 20,
+                "money_flow": 20,
+                "roc": 12,
+                "stochastic": 14,
+                "stochastic_d": 3,
+                "williams": 14
+              },
+              "reason": null,
+              "session_status": "unknown",
+              "stale": false,
+              "status": "available",
+              "structure_version": "confirmed-market-structure-v1",
+              "synthetic": true,
+              "unit": "percent",
+              "value": 77.62724061786936
+            }
+          }
+        }
+      ],
+      "snapshot_id": "db2f4270191af8f7f4ec6df9bfd39e4d591c4e425e3fac1008b9ef0d2010f911"
+    }
+  ],
+  "structure_summary": {
+    "confirmed_patterns": [
+      {
+        "candidate_date": "2026-02-26",
+        "confirmation_date": "2026-03-03",
+        "confirmation_timestamp": "2026-03-03T21:00:00+00:00",
+        "direction": "down",
+        "end": "2026-02-24",
+        "id": "pattern_4cf705ce5155a5ec90877c4e",
+        "invalidated_date": null,
+        "kind": "head_shoulders",
+        "lower_level": 118.44367480914708,
+        "pivot_ids": [
+          "c7b11ba48d01bb10873637db",
+          "01941b5ea9a8ee7b3ff517ce",
+          "517f0940542616a290226ca9",
+          "70cfd9b60308aa81052456e8",
+          "b4e45b0a974d51b077de4f4a"
+        ],
+        "rule": "Predefined geometry and close beyond neckline/boundary after all pivots were confirmable; not a prediction.",
+        "start": "2026-01-15",
+        "status": "confirmed",
+        "tolerance_pct": 2.0,
+        "upper_level": 124.81614490402711,
+        "volume_confirmation": false
+      },
+      {
+        "candidate_date": "2026-03-30",
+        "confirmation_date": "2026-04-02",
+        "confirmation_timestamp": "2026-04-02T20:00:00+00:00",
+        "direction": "up",
+        "end": "2026-03-26",
+        "id": "pattern_018f1bd1ab3b7ddd0fdddb5e",
+        "invalidated_date": null,
+        "kind": "double_bottom",
+        "lower_level": 113.32625569943731,
+        "pivot_ids": [
+          "890da77000d44db696934145",
+          "c7ab450cf4b7cf1602d47fda",
+          "5d87d40e46e2b11b739c3bbd"
+        ],
+        "rule": "Predefined geometry and close beyond neckline/boundary after all pivots were confirmable; not a prediction.",
+        "start": "2026-03-09",
+        "status": "confirmed",
+        "tolerance_pct": 2.0,
+        "upper_level": 117.91413262233765,
+        "volume_confirmation": false
+      },
+      {
+        "candidate_date": "2026-05-20",
+        "confirmation_date": "2026-05-27",
+        "confirmation_timestamp": "2026-05-27T20:00:00+00:00",
+        "direction": "down",
+        "end": "2026-05-18",
+        "id": "pattern_6ba2d5d025eb4e882a408e65",
+        "invalidated_date": null,
+        "kind": "head_shoulders",
+        "lower_level": 119.59002854755543,
+        "pivot_ids": [
+          "d15b360c5f9dd3972c86a7b0",
+          "0941c0b39d544fa426b385a5",
+          "5bac06c5663ccf61145287fe",
+          "59133e5743c6e6c70620e36a",
+          "d6e85117d7f621f6d41a08f0"
+        ],
+        "rule": "Predefined geometry and close beyond neckline/boundary after all pivots were confirmable; not a prediction.",
+        "start": "2026-04-10",
+        "status": "confirmed",
+        "tolerance_pct": 2.0,
+        "upper_level": 126.72590499696827,
+        "volume_confirmation": false
+      },
+      {
+        "candidate_date": "2026-06-22",
+        "confirmation_date": "2026-06-24",
+        "confirmation_timestamp": "2026-06-24T20:00:00+00:00",
+        "direction": "up",
+        "end": "2026-06-17",
+        "id": "pattern_130b1f4bbcc53661a3d73ed1",
+        "invalidated_date": null,
+        "kind": "descending_triangle",
+        "lower_level": 115.58933066826245,
+        "pivot_ids": [
+          "5bac06c5663ccf61145287fe",
+          "59133e5743c6e6c70620e36a",
+          "d6e85117d7f621f6d41a08f0",
+          "e24aa564fa035154d32ca354",
+          "059fe606a5479d8a554dbb95",
+          "2715712b3aacb5ae89644b0f"
+        ],
+        "rule": "Predefined geometry and close beyond neckline/boundary after all pivots were confirmable; not a prediction.",
+        "start": "2026-04-28",
+        "status": "confirmed",
+        "tolerance_pct": 2.0,
+        "upper_level": 118.23761250034013,
+        "volume_confirmation": false
+      },
+      {
+        "candidate_date": "2026-06-22",
+        "confirmation_date": "2026-06-26",
+        "confirmation_timestamp": "2026-06-26T20:00:00+00:00",
+        "direction": "up",
+        "end": "2026-06-17",
+        "id": "pattern_93e7f547a5b1c415d111bd9b",
+        "invalidated_date": null,
+        "kind": "double_bottom",
+        "lower_level": 115.0701825316979,
+        "pivot_ids": [
+          "e24aa564fa035154d32ca354",
+          "059fe606a5479d8a554dbb95",
+          "2715712b3aacb5ae89644b0f"
+        ],
+        "rule": "Predefined geometry and close beyond neckline/boundary after all pivots were confirmable; not a prediction.",
+        "start": "2026-06-01",
+        "status": "confirmed",
+        "tolerance_pct": 2.0,
+        "upper_level": 120.09390415846063,
+        "volume_confirmation": false
+      }
+    ],
+    "pivots": 16
+  },
+  "universe": "One fictional DEMO company and fictional DEMO_BENCH benchmark; unchanged financial fixture."
+}

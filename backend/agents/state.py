@@ -20,9 +20,16 @@ class ResearchRequest(AskRequest):
     domains: list[Domain] = Field(default_factory=list, max_length=4)
     mode: Literal['learning', 'research'] = 'research'
     valuation: DCFRequest | None = None
+    technical_demo: bool = False
 
     @model_validator(mode='after')
     def valuation_scope(self):
+        if self.screening is not None:
+            raise ValueError('Run request-owned screening through /ask or /screening/search, then select up to four explicit companies for research')
+        if self.technical_demo:
+            import os
+            if os.getenv('DATA_MODE') != 'demo' or self.companies != ['DEMO']:
+                raise ValueError('Synthetic technical research requires DEMO alone in offline mode')
         if self.valuation is not None:
             if len(self.companies)!=1 or self.cutoff!=self.valuation.valuation_date:
                 raise ValueError('Valuation research requires one explicit company and cutoff equal to the valuation date')

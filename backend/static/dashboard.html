@@ -14,6 +14,10 @@
 #filing-workspace blockquote{margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 #research-report,#research-evidence{overflow-wrap:anywhere;min-width:0}
 #research-report small{display:block;overflow-wrap:anywhere}
+#screening-workspace .news-controls label,#technical-form label{display:grid;gap:6px;min-width:0;max-width:100%;flex:1 1 200px}
+#screening-workspace input,#screening-workspace select,#technical-form input,#technical-form select,#technical-panel{min-width:0;max-width:100%;width:100%}
+#screening-workspace input[type=checkbox],#technical-form input[type=checkbox]{width:auto}
+#screening-workspace pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head>
 <body><main>
 <header><div><div class="eyebrow">Market Observatory / Research demo</div><h1>Stock Intelligence</h1><p>Your watchlist. Market context. Traceable observations.</p></div><a href="/docs">API documentation ↗</a></header>
@@ -50,6 +54,22 @@
  <p id="advanced-answer" aria-live="polite"></p><details><summary>Stored financial context</summary><pre id="advanced-context" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><ul id="advanced-sources" class="source-cards"></ul>
 </section>
 </main>
+<section id="screening-workspace" class="panel full" aria-labelledby="screening-heading">
+<h2 id="screening-heading">Stock Screener</h2>
+<p>Discover research candidates using explicit financial, technical and risk conditions. Coverage is limited to monitored equities. A match is not a recommended purchase.</p>
+<form id="screen-form">
+<div class="news-controls"><label>Universe<select id="screen-universe"></select></label><label>Custom tickers (comma separated)<input id="screen-tickers" placeholder="AAPL,MSFT"></label><label>Educational preset<select id="screen-preset"><option value="">Custom screen</option></select></label><button type="button" id="screen-apply">Load editable preset</button></div>
+<p id="screen-coverage" class="note"></p>
+<div class="news-controls"><label>Historical cutoff (UTC)<input id="screen-cutoff" type="datetime-local"></label><label>Financial period<select id="screen-period"><option value="ttm">TTM</option><option value="annual">Annual</option><option value="quarterly">Quarterly</option></select></label><label>Reporting currency<input id="screen-currency" value="USD" pattern="[A-Z]{3}" maxlength="3"></label><label>Benchmark<select id="screen-benchmark"><option>SPY</option><option>QQQ</option></select></label><label>Return sessions<input id="screen-sessions" type="number" min="1" max="126" value="21"></label><label>Risk window<input id="screen-window" type="number" min="20" max="126" value="60"></label></div>
+<h3>Filter conditions</h3><label>Combine conditions<select id="screen-combine"><option value="and">AND — all conditions</option><option value="or">OR — any condition</option></select></label><div id="screen-conditions"></div><button type="button" id="screen-add">Add condition</button>
+<details><summary>Explicit AND/OR groups (optional JSON)</summary><p class="note">When entered, these groups replace the rows above. Maximum four groups and twenty total conditions. Each group: {"combine":"and","conditions":[{"metric":"technical.rsi_14","op":"lt","value":30}]}.</p><label>Groups JSON<textarea id="screen-groups" rows="5" style="width:100%;max-width:100%"></textarea></label><label>Combine groups<select id="screen-group-combine"><option value="and">AND</option><option value="or">OR</option></select></label></details>
+<details><summary>Result columns and definitions</summary><p class="note">Choose up to twenty. Values retain their own dates, units and missing-data reasons.</p><div id="screen-columns" class="legend"></div></details>
+<div class="news-controls"><label>Sort metric<select id="screen-sort"><option value="ticker">Ticker</option></select></label><label>Direction<select id="screen-direction"><option value="asc">Ascending</option><option value="desc">Descending</option></select></label><label>Page size<select id="screen-limit"><option>5</option><option>10</option><option>20</option></select></label><button id="screen-submit" type="submit">Run stored-data screen</button></div></form>
+<p id="screen-status" role="status"></p><p id="screen-limitations" class="note"></p><div id="screen-results" class="table-wrap"></div><div class="legend"><button id="screen-prev" disabled>Previous page</button><button id="screen-next" disabled>Next page</button></div>
+<details><summary>Excluded companies and unavailable data</summary><div id="screen-excluded" class="table-wrap"></div></details>
+<details><summary>Historical membership inspection</summary><p>Up to eight explicit UTC cutoffs, one per line. Uses current membership and revised stored prices. This is descriptive replay, with no strategy returns or threshold optimization.</p><label>UTC cutoffs<textarea id="screen-history-dates" rows="4" placeholder="2025-06-30T23:59:00Z" style="width:100%"></textarea></label><button id="screen-history-run" type="button">Inspect historical matches</button><p id="screen-history-status" role="status"></p><div id="screen-history"></div></details>
+<details><summary>Learn screening and inspect the snapshot</summary><p>Low valuation multiples can reflect business risk. Growth needs comparable periods and positive bases. ADX measures strength; moving averages describe direction. Relative volume uses the preceding twenty sessions. Beta needs a complete common benchmark window. Sharpe here assumes zero risk-free yield. Missing values do not equal zero or false. Historical financial availability follows filing dates; current-only valuation ratios are unavailable at explicit cutoffs. Always compare periods, sources, currencies and freshness.</p><pre id="screen-snapshot" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>
+</section>
 <section class="panel full" aria-labelledby="technical-heading">
 <h2 id="technical-heading">Technical Analysis</h2>
 <form id="technical-form" class="legend">
@@ -57,6 +77,12 @@
 <label>From <input type="date" id="technical-start"></label>
 <label>Through <input type="date" id="technical-end"></label>
 <label>Cutoff (UTC) <input type="datetime-local" id="technical-cutoff"></label>
+<label>Stochastic window <input id="technical-stochastic" type="number" min="5" max="63" value="14"></label>
+<label>CCI window <input id="technical-cci" type="number" min="5" max="63" value="20"></label>
+<label>ROC window <input id="technical-roc" type="number" min="1" max="63" value="12"></label>
+<label>Pivot right/left sessions <input id="technical-pivot_window" type="number" min="1" max="5" value="2"></label>
+<label>Structure tolerance (fraction) <input id="technical-tolerance" type="number" min="0.005" max="0.05" step="0.005" value="0.02"></label>
+<label><input type="checkbox" id="technical-synthetic"> Explicit fictional DEMO history (offline only)</label>
 <button type="submit">Analyze stored history</button></form>
 <div id="technical-overlays" class="legend" aria-label="Price overlays"></div>
 <p id="technical-status" role="status"></p>
@@ -64,9 +90,14 @@
 <div id="technical-price" class="chart"></div><div id="technical-volume" class="chart"></div>
 <h3>RSI · 14 sessions</h3><div id="technical-rsi" class="chart"></div>
 <h3>MACD · 12 / 26 / 9</h3><div id="technical-macd" class="chart"></div>
+<label>Additional indicator <select id="technical-panel"><option value="stochastic">Stochastic %K / %D</option><option value="rsi_14">RSI</option><option value="macd">MACD / signal / histogram</option><option value="directional">ADX / +DI / −DI</option><option value="cci">CCI</option><option value="williams_r">Williams %R</option><option value="roc_pct">ROC %</option><option value="atr_14">ATR</option><option value="cmf">Chaikin Money Flow</option><option value="obv">OBV</option><option value="vpt">Volume Price Trend</option><option value="adl">Accumulation/distribution</option><option value="relative_volume">Relative volume</option><option value="normalized_atr_pct">Normalized ATR %</option><option value="bb_width_pct">Bollinger width %</option></select></label>
+<div id="technical-extra" class="chart"></div>
+<div class="legend" id="technical-annotations"><label><input type="checkbox" value="pivots" checked> Confirmed pivots</label><label><input type="checkbox" value="zones"> Support/resistance zones</label><label><input type="checkbox" value="patterns" checked> Pattern boundaries</label><label><input type="checkbox" value="events"> Breakouts, gaps and retests</label></div>
+<p id="technical-structure-note"></p><div id="technical-structure" class="table-wrap"></div>
 <p id="technical-observations"></p><div id="technical-values" class="table-wrap"></div>
 <details><summary>Historical threshold and crossover events</summary><ul id="technical-events"></ul></details>
 <details><summary>Learn the indicators and their limitations</summary><div id="technical-help"></div></details>
+<details><summary>Expanded formulas and structure rules</summary><p>Stochastic and Williams %R describe a close within its recent high/low range; extreme readings can persist. CCI measures typical-price deviation, ROC measures price change. VPT and accumulation/distribution are price-volume proxies, not measured capital flows. CMF divides rolling money-flow volume by volume. Relative volume excludes the current session from its baseline. ADX measures strength; SMA slopes and alignment describe direction.</p><p>Contraction and expansion compare band width to the prior twenty widths. Volatility regimes use prior 126 volatility observations, so classifications change with the window and imply no future distribution. ATR bands are descriptive ranges. Pivots require the specified later right-window sessions. Double tops/bottoms, head/shoulders, triangles and rectangles are bounded geometric rules; confirmation requires a later boundary crossing. Candidate, confirmed and invalidated states describe those rules, with no estimated success rate. No daily-bar VWAP is presented.</p><div id="technical-formula-list"></div></details>
 </section>
 <section class="panel full" aria-labelledby="fundamental-heading">
 <h2 id="fundamental-heading">Fundamental Analysis</h2>
@@ -126,6 +157,7 @@
 <button type="button" id="research-example" hidden>Load offline research example</button>
 <p id="research-mode-note" class="note">Financial values come from stored calculations. Model-selected interpretations are validated and rendered by the application.</p>
 <form id="research-form" class="news-controls">
+<label><input type="checkbox" id="research-technical-demo"> Include explicit fictional DEMO technical history (DEMO alone)</label>
 <label style="flex:1">Question <input id="research-question" maxlength="1000" required placeholder="Analyze Apple momentum, profitability and historical risk"></label>
 <label>Companies (up to four) <select id="research-companies" multiple size="3" aria-label="Research companies"></select></label>
 <label>Style <select id="research-style"><option value="learning">Learning</option><option value="research">Comprehensive research</option></select></label>
@@ -365,14 +397,18 @@ function technicalSvg(target,rows,keys,kind){
 }
 function renderTechnical(){
  if(!technicalData)return;const rows=technicalData.series,latest=technicalData.latest;
- for(const target of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events'])el(target).replaceChildren();
+ for(const target of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note'])el(target).replaceChildren();
  el('technical-observations').textContent=(technicalData.observations||[]).join(' ');
+ el('technical-formula-list').replaceChildren();for(const [key,formula] of Object.entries(technicalData.methodology?.formulas||{})){const p=document.createElement('p');p.textContent=key+': '+formula;el('technical-formula-list').append(p);}
  if(!rows.length)return;
  const overlays=[...el('technical-overlays').querySelectorAll('input:checked')].map(i=>i.value);
  technicalSvg('technical-price',rows,['open','high','low','close',...overlays],'Candlesticks');
  technicalSvg('technical-volume',rows,['volume'],'Volume');
  chart('technical-rsi',[{name:'RSI',color:colors[0],values:rows.map(r=>r.rsi_14)},{name:'30',color:colors[2],values:rows.map(()=>30)},{name:'70',color:colors[2],values:rows.map(()=>70)}],rows.map(r=>r.date));
  technicalSvg('technical-macd',rows,['macd_histogram','macd','macd_signal'],'MACD histogram, MACD and signal');
+ const panel=el('technical-panel').value,extra=panel==='stochastic'?['stochastic_k','stochastic_d']:panel==='directional'?['adx_14','plus_di_14','minus_di_14']:panel==='macd'?['macd','macd_signal','macd_histogram']:[panel];
+ chart('technical-extra',extra.map((key,i)=>({name:key,color:colors[i],values:rows.map(r=>r[key])})),rows.map(r=>r.date));
+ renderStructure();
  const table=document.createElement('table');for(const key of ['rsi_14','atr_14','adx_14','plus_di_14','minus_di_14','obv','high_52w','low_52w','support_20','resistance_20','distance_sma_20_pct','distance_sma_50_pct','distance_sma_100_pct','distance_sma_200_pct']){const tr=document.createElement('tr'),th=document.createElement('th'),td=document.createElement('td');th.textContent=key;td.textContent=number(latest[key]);tr.append(th,td);table.append(tr);}el('technical-values').append(table);
  for(const event of technicalData.events){const li=document.createElement('li');li.textContent=`${event.date}: ${event.indicator} crossed ${event.direction} (${event.session_status})`;el('technical-events').append(li);}
 }
@@ -380,10 +416,34 @@ async function loadTechnical(){
  const request=++technicalRequest;el('technical-status').textContent='Calculating stored technical history…';
  const params=new URLSearchParams();for(const key of ['start','end'])if(el('technical-'+key).value)params.set(key,el('technical-'+key).value);
  if(el('technical-cutoff').value)params.set('cutoff',el('technical-cutoff').value+'Z');
+ for(const key of ['stochastic','cci','roc','pivot_window','tolerance'])params.set(key,el('technical-'+key).value);
+ if(el('technical-synthetic').checked)params.set('synthetic','true');
  try{const result=await get('/technical/'+encodeURIComponent(el('technical-ticker').value)+'?'+params);if(request!==technicalRequest)return;technicalData=result;renderTechnical();el('technical-status').textContent=`${result.ticker}: ${result.status}. Latest ${result.latest?.date||'unavailable'} (${result.latest?.session_status||'unknown'}). ${result.availability?.stale?'Historical / stale.':''} Mode: ${result.availability?.mode||'unknown'}. Observed: ${result.latest?.observed_at||'unavailable'}. ${result.availability?.missing_or_invalid_sessions??0} missing/invalid sessions. Historical replay uses current stored revisions.`;}
- catch(error){if(request===technicalRequest){technicalData=null;el('technical-observations').textContent='';for(const id of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events'])el(id).replaceChildren();el('technical-status').textContent=error.message;}}
+ catch(error){if(request===technicalRequest){technicalData=null;el('technical-observations').textContent='';for(const id of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note','technical-formula-list'])el(id).replaceChildren();el('technical-status').textContent=error.message;}}
 }
 el('technical-form').onsubmit=event=>{event.preventDefault();loadTechnical();};
+el('technical-panel').onchange=renderTechnical;
+el('technical-annotations').onchange=renderTechnical;
+el('technical-synthetic').onchange=()=>{if(el('technical-synthetic').checked){if(![...el('technical-ticker').options].some(o=>o.value==='DEMO'))el('technical-ticker').add(new Option('DEMO — fictional','DEMO'));el('technical-ticker').value='DEMO';}};
+el('technical-ticker').onchange=()=>{if(el('technical-ticker').value!=='DEMO')el('technical-synthetic').checked=false;};
+function renderStructure(){
+ const data=technicalData.analysis||{},rows=technicalData.series,svg=el('technical-price').querySelector('svg'),out=el('technical-structure');out.replaceChildren();
+ el('technical-structure-note').textContent=`${technicalData.synthetic?'FICTIONAL DEMO. ':''}Structure: ${data.trend_structure||'unavailable'}. ${data.limitation||''} Pivot annotations show observed dates; confirmable dates are listed below. Pattern boundaries are the levels at candidate confirmation, not price targets.`;
+ const selected=new Set([...el('technical-annotations').querySelectorAll('input:checked')].map(n=>n.value));
+ const overlays=[...el('technical-overlays').querySelectorAll('input:checked')].map(i=>i.value),values=rows.flatMap(r=>['open','high','low','close',...overlays].map(k=>r[k])).filter(Number.isFinite);
+ let lo=Math.min(...values),hi=Math.max(...values);if(lo===hi){lo--;hi++;}
+ const x=date=>{const i=rows.findIndex(r=>r.date===date);return i<0?null:50+(i+.5)/rows.length*900;},y=v=>230-(v-lo)/(hi-lo)*180;
+ function mark(tag,attrs,label){if(!svg)return;const node=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);node.setAttribute('tabindex','0');node.setAttribute('aria-label',label);const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=label;node.append(title);svg.append(node);}
+ if(selected.has('zones'))for(const zone of data.zones||[])if(zone.upper>=lo&&zone.lower<=hi)mark('rect',{x:50,y:y(Math.min(hi,zone.upper)),width:900,height:Math.max(1,y(Math.max(lo,zone.lower))-y(Math.min(hi,zone.upper))),fill:zone.kind==='support'?'#78d9c0':'#ffa5a5',opacity:.13},`${zone.kind} zone ${zone.lower.toFixed(2)}–${zone.upper.toFixed(2)}; known ${zone.confirmable_date}`);
+ if(selected.has('pivots'))for(const p of data.pivots||[])if(x(p.date)!==null&&p.price>=lo&&p.price<=hi)mark('circle',{cx:x(p.date),cy:y(p.price),r:4,fill:'#edbc7c'},`${p.kind} ${p.date}, confirmable ${p.confirmable_date}: ${p.price}`);
+ if(selected.has('patterns'))for(const p of (data.patterns||[]).slice(-10))for(const value of [p.upper_level,p.lower_level])if(x(p.candidate_date)!==null&&value>=lo&&value<=hi)mark('line',{x1:x(p.candidate_date),x2:950,y1:y(value),y2:y(value),stroke:p.status==='confirmed'?'#8db5ff':'#a7b8c9','stroke-dasharray':'5 5'},`${p.kind}: ${p.status}, candidate ${p.candidate_date}, confirmed ${p.confirmation_date||'unavailable'}`);
+ if(selected.has('events'))for(const e of data.events||[])if(x(e.date)!==null&&e.level>=lo&&e.level<=hi)mark('circle',{cx:x(e.date),cy:y(e.level),r:6,fill:'none',stroke:'#8db5ff'},`${e.kind} ${e.date}, level ${e.level}`);
+ const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Structure, pattern lifecycle and candle details';details.append(summary);out.append(details);
+ const table=document.createElement('table');details.append(table);const header=document.createElement('tr');for(const label of ['Type','Status','Observed / start','Pivot confirmable / candidate','Confirmed','Invalidated','Volume confirmation']){const th=document.createElement('th');th.textContent=label;header.append(th);}table.append(header);
+ const entries=[...(data.pivots||[]).slice(-20).map(p=>[p.kind,'confirmed',p.date,p.confirmable_date,p.confirmation_timestamp,'','']),...(data.patterns||[]).map(p=>[p.kind,p.status,p.start,p.candidate_date,p.confirmation_timestamp,p.invalidated_date,p.volume_confirmation]),...(data.candlesticks||[]).slice(-10).map(p=>[p.kind,p.status,p.start,p.end,p.confirmation_timestamp,'',''])];
+ for(const cells of entries){const tr=document.createElement('tr');for(const value of cells){const td=document.createElement('td');td.textContent=value==null?'Unavailable':String(value);tr.append(td);}table.append(tr);}
+ if(!entries.length)details.append(document.createTextNode('No confirmed pivots or matching geometric patterns in the available history.'));
+}
 get('/tickers').then(result=>{for(const ticker of [...new Set([...result.tickers,'SPY','QQQ'])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el('technical-ticker').append(option);}loadTechnical();}).catch(error=>{el('technical-status').textContent=error.message;});
 
 let fundamentalData=null,fundamentalRequest=0;
@@ -538,6 +598,7 @@ el('research-form').onsubmit=event=>{
  for(const id of ['research-report','research-evidence','research-events','research-gaps','research-execution'])el(id).replaceChildren();el('research-stats').textContent='';
  for(const d of Object.keys(researchProgress))researchProgress[d]='Not selected';showResearchProgress();
  const body={question:el('research-question').value,companies:[...el('research-companies').selectedOptions].map(o=>o.value),domains:[...el('research-domains').selectedOptions].map(o=>o.value),mode:el('research-style').value,benchmark:el('research-benchmark').value,period:el('research-period').value};
+ if(el('research-technical-demo').checked)body.technical_demo=true;
  if(el('research-cutoff').value)body.cutoff=el('research-cutoff').value+':00Z';
  if(valuationResearch){body.valuation=valuationResearch;body.cutoff=valuationResearch.valuation_date;valuationResearch=null;}
  streamResearch('/research/stream',body);
@@ -619,4 +680,4 @@ function renderComparisonCharts(out,data){
  for(const row of rows){const label=document.createElement('p');label.textContent=`${row.ticker}: ${row.value??'Unavailable'} ${row.unit} · ${row.period}`;label.title='Source observations: '+row.ids.join(', ');section.append(label);if(Number.isFinite(row.value)){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 24');svg.setAttribute('width','100%');svg.setAttribute('height','24');svg.setAttribute('role','img');svg.setAttribute('aria-label',label.textContent);const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',row.value<0?300-Math.abs(row.value)/max*290:300);rect.setAttribute('width',Math.abs(row.value)/max*290);rect.setAttribute('height','20');rect.setAttribute('fill',row.value<0?'#ffa5a5':'#78d9c0');svg.append(rect);section.append(svg);}}
  const note=document.createElement('p');note.className='note';note.textContent='Zero is centered. Each metric has its own scale. '+(data.periods_aligned?'Review accounting and business differences.':'Reporting periods differ or are missing; values may not be comparable.');section.append(note);wrapper.append(section);}
 }
-</script><script src="/assets/filings.js" defer></script></body></html>
+</script><script src="/assets/filings.js" defer></script><script src="/assets/screening.js" defer></script></body></html>

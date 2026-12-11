@@ -5,10 +5,13 @@ from backend.news_cache import digest
 from backend.evidence import interpret_evidence, TOPICS
 from backend import technical, fundamentals
 
-VERSION = 'financial-evidence-v1'
+VERSION = 'technical-structure-evidence-v3'
 
 
 def unit(metric):
+    if metric in ('stochastic_k','stochastic_d','williams_r','normalized_atr_pct','bb_width_pct','historical_volatility_pct'):return '%'
+    if metric in ('cci','ma_alignment','trend_consistency','relative_volume','cmf','volume_confirmation','volatility_contraction','volatility_expansion','volatility_regime'):return 'index/ratio'
+    if metric in ('adl','vpt'):return 'cumulative volume units'
     if metric.endswith('_pct') or metric.endswith('_pp'):
         return 'percentage points' if metric.endswith('_pp') else '%'
     if metric in ('volume','obv'):
@@ -55,6 +58,40 @@ def evidence_for(results):
                                     'warnings':data.get('warnings',[])})
                 continue
             if result.domain=='technical':
+                from datetime import datetime
+                analysis=data.get('analysis') or {}
+                def confirmed_by_cutoff(value):
+                    try:
+                        stamp=datetime.fromisoformat(value)
+                        boundary=datetime.fromisoformat(data['analysis_cutoff'])
+                        return stamp.tzinfo is not None and boundary.tzinfo is not None and stamp<=boundary
+                    except (ValueError,TypeError,KeyError):return False
+                structure=analysis.get('trend_structure')
+                pivots=analysis.get('pivots',[])
+                if structure in ('higher_highs_higher_lows','lower_highs_lower_lows','mixed') and pivots and all(confirmed_by_cutoff(p.get('confirmation_timestamp')) for p in pivots):
+                    add('technical',ticker,'trend_structure',structure,'confirmed pivot relation',pivots[-1]['confirmable_date'],
+                        definition='Last confirmed high/low relations within the configured lookback and tolerance; not a forecast.',
+                        provenance={'methodology_version':analysis.get('methodology_version'),'parameters':analysis.get('parameters'),
+                            'pivots':pivots[-4:],'synthetic':data.get('synthetic',False)})
+                for event in analysis.get('events',[])[-5:]:
+                    if event.get('kind') in ('breakout','breakdown','retest','pullback','gap_up','gap_down') and confirmed_by_cutoff(event.get('confirmation_timestamp')):
+                        add('technical',ticker,'structure_event',event['kind'],'closed-bar rule',event['date'],
+                            definition='Closed-bar price-action rule, not a recommended trade or causal explanation.',
+                            provenance={'event':event,'methodology_version':analysis.get('methodology_version'),'synthetic':data.get('synthetic',False)})
+                for candle in analysis.get('candlesticks',[])[-5:]:
+                    if candle.get('kind') in ('doji','hammer','shooting_star','bullish_engulfing','bearish_engulfing') and confirmed_by_cutoff(candle.get('confirmation_timestamp')):
+                        add('technical',ticker,'candlestick_pattern',candle['kind'],'closed-bar geometry',candle['confirmation_date'],
+                            definition=candle.get('rule','Closed-bar geometry, not predictive validity.'),provenance={'pattern':candle,'methodology_version':analysis.get('methodology_version'),'synthetic':data.get('synthetic',False)})
+                for pattern in (data.get('analysis') or {}).get('patterns',[])[-10:]:
+                    accepted_kinds={'double_top','double_bottom','ascending_triangle','descending_triangle','symmetrical_triangle','head_shoulders','inverse_head_shoulders','rectangle'}
+                    try:
+                        confirmed=datetime.fromisoformat(pattern['confirmation_timestamp'])
+                        boundary=datetime.fromisoformat(data['analysis_cutoff'])
+                        valid=pattern.get('kind') in accepted_kinds and pattern.get('status')=='confirmed' and confirmed<=boundary and confirmed.tzinfo is not None
+                    except (ValueError,TypeError,KeyError):valid=False
+                    if valid:add('technical',ticker,'chart_pattern',pattern['kind'],'geometric rule',pattern['confirmation_date'],
+                        provenance={'pattern':pattern,'methodology_version':(data.get('analysis') or {}).get('methodology_version'),'synthetic':data.get('synthetic',False)},
+                        definition='Deterministic confirmed geometry, not predictive accuracy or a trade recommendation.')
                 rows = data.get('series') or [data.get('latest') or {}]
                 for row in rows[-3:]:
                     for metric,value in row.items():
@@ -63,8 +100,11 @@ def evidence_for(results):
                         definition=technical.METHOD['formulas'].get(metric,technical.METHOD['limitations'])
                         add('technical',ticker,metric,value,unit(metric),row.get('date'),
                             definition=definition,reason='Insufficient or invalid stored history' if value is None else '',
-                            provenance={'provider':'stored Yahoo OHLCV','observed_at':row.get('observed_at'),
-                                        'session_status':row.get('session_status'),'price_basis':technical.METHOD['price_basis']})
+                            provenance={'provider':'fictional DEMO OHLCV' if data.get('synthetic') else 'stored Yahoo OHLCV',
+                                        'synthetic':data.get('synthetic',False),'observed_at':row.get('observed_at'),
+                                        'session_status':row.get('session_status'),
+                                        'methodology_version':technical.METHOD['version'],
+                                        'price_basis':(data.get('methodology') or technical.METHOD)['price_basis']})
                 for event in data.get('events',[])[-10:]:
                     add('technical',ticker,'crossover_event',str(event),'event',event.get('date'),
                         provenance={'methodology':technical.METHOD['cutoff']},definition='Historical event; not a trading recommendation.')
@@ -104,6 +144,15 @@ def evidence_for(results):
 
 
 INTERPRETATIONS = {
+    'structure_observation':'Confirmed pivot relations describe the observed structure within this lookback and tolerance. They do not guarantee continuation.',
+    'price_action_observation':'A closed bar matched the configured price-action rule. Levels can fail and do not establish future returns.',
+    'candle_observation':'This closed candle matched a predefined body/wick rule. No reversal probability is inferred.',
+    'pattern_observation':'This closed-price geometry matched predefined rules after its pivots were confirmable. No success probability or future price move is inferred.',
+    'stochastic_high':'Fast stochastic is above 80; strong momentum can persist and is not a reversal prediction.',
+    'stochastic_low':'Fast stochastic is below 20; weak momentum can persist and is not a buy recommendation.',
+    'aligned_uptrend':'SMA20 exceeds SMA50 and SMA50 exceeds SMA200. This is historical alignment, not a forecast.',
+    'volume_supported':'The price rise coincided with volume at least 1.5 times the prior-20-session baseline; this does not establish causation.',
+    'contraction_observed':'Band width is below .75 times its preceding 20-session median. Expansion direction is unknown.',
     'filing_quote':'Attributed filing excerpt; evidence-only, no independently verified qualitative conclusion.',
     'valuation_context':'Use this disclosure to review explicit assumptions; it supplies no numerical forecast.',
     'observe':'This is a stored observation, not a forecast.',
@@ -126,6 +175,14 @@ INTERPRETATIONS = {
 
 
 def allowed(e, name):
+    if name=='structure_observation':return e.metric=='trend_structure' and e.available
+    if name=='price_action_observation':return e.metric=='structure_event' and e.available
+    if name=='candle_observation':return e.metric=='candlestick_pattern' and e.available
+    if name=='pattern_observation':return e.metric=='chart_pattern' and e.available and e.provenance.get('pattern',{}).get('status')=='confirmed'
+    if name in ('stochastic_high','stochastic_low'):return e.metric=='stochastic_k' and isinstance(e.value,(float,int)) and (e.value>80 if name=='stochastic_high' else e.value<20)
+    if name=='aligned_uptrend':return e.metric=='ma_alignment' and e.value==1
+    if name=='volume_supported':return e.metric=='volume_confirmation' and e.value==1
+    if name=='contraction_observed':return e.metric=='volatility_contraction' and e.value==1
     if e.kind=='filing_disclosure':return e.available and name in ('filing_quote','valuation_context')
     if name in ('filing_quote','valuation_context'):return False
     if name=='missing': return not e.available
@@ -196,7 +253,7 @@ def validate_findings(items, eligible, domain, origin):
 def fallback(eligible,domain):
     items=[{'evidence_id':e.id,'company':e.company,'interpretation':'filing_quote'} for e in eligible
            if e.domain==domain and e.kind=='filing_disclosure'][:6]
-    priorities=['valuation_value_per_share','valuation_difference_from_reference_pct','distance_sma_200_pct','rsi_14','macd','adx_14','atr_14','obv',
+    priorities=['valuation_value_per_share','valuation_difference_from_reference_pct','trend_structure','chart_pattern','distance_sma_200_pct','rsi_14','relative_volume','adx_14','normalized_atr_pct','volatility_regime','macd','atr_14','obv',
                 'revenue_growth_yoy','free_cash_flow','net_margin','net_income','revenue',
                 'debt_to_equity','current_ratio','trailing_pe','beta','annualized_volatility_pct',
                 'max_drawdown_pct','sharpe_zero_rf','relative_return_pp','cumulative_return_pct']

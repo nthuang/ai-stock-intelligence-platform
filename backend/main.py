@@ -75,6 +75,11 @@ def filing_dashboard_script():
     return FileResponse(Path(__file__).parent/'static'/'filings.js',media_type='application/javascript')
 
 
+@app.get('/assets/screening.js',include_in_schema=False)
+def screening_dashboard_script():
+    return FileResponse(Path(__file__).parent/'static'/'screening.js',media_type='application/javascript')
+
+
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request: Request, exc: SQLAlchemyError):
     # Avoid exposing connection URLs, query parameters, or driver messages.
@@ -281,6 +286,9 @@ def research_metadata(rows):
 def ask(request: AskRequest):
     if not request.question.strip():
         raise HTTPException(status_code=422, detail="question must not be blank")
+    from backend.screening_routing import answer as screen_answer
+    screened=screen_answer(engine,request)
+    if screened is not None:return screened
     from backend.question_routing import answer
     deterministic = answer(engine, request)
     if deterministic is not None:
@@ -424,20 +432,29 @@ def benchmarks():
 
 @app.get('/technical/{ticker}')
 def technical_analysis(ticker: str, start: date | None = None, end: date | None = None,
-                       cutoff: datetime | None = None):
+                       cutoff: datetime | None = None,synthetic:bool=False,
+                       stochastic:int=Query(default=14,ge=5,le=63),cci:int=Query(default=20,ge=5,le=63),
+                       roc:int=Query(default=12,ge=1,le=63),pivot_window:int=Query(default=2,ge=1,le=5),
+                       tolerance:float=Query(default=.02,ge=.005,le=.05)):
     from backend.technical import report
     ticker = ticker.upper()
-    if ticker not in {*universe.names(engine), *universe.BENCHMARKS}:
+    if ticker not in {*universe.names(engine), *universe.BENCHMARKS} and not (synthetic and ticker=='DEMO' and os.getenv('DATA_MODE')=='demo'):
         raise HTTPException(status_code=404, detail='Ticker is not in the monitored universe')
     if start and end and start > end:
         raise HTTPException(status_code=422, detail='start must be on or before end')
     if cutoff and (cutoff.tzinfo is None or cutoff > datetime.now(timezone.utc)):
         raise HTTPException(status_code=422, detail='cutoff must be timezone-aware and not in the future')
     # Read stored history even when a provider is down; freshness is explicit.
-    result = report(engine, ticker, start=start, end=end, cutoff=cutoff)
+    if synthetic and (ticker!='DEMO' or os.getenv('DATA_MODE')!='demo'):raise HTTPException(422,'Synthetic technical data is DEMO-only in offline mode')
+    result = report(engine, ticker, start=start, end=end, cutoff=cutoff,synthetic=synthetic,
+                    parameters={'stochastic':stochastic,'cci':cci,'roc':roc},structure_parameters={'pivot_window':pivot_window,'tolerance':tolerance})
     result['refresh'] = market_refresh.status()
-    result['quantitative_context'] = (quantitative.report(engine, as_of=result['latest']['date'])
-                                      if result['latest'] else {'status': 'unavailable'})
+    if synthetic:
+        from backend.technical_demo import risk
+        result['quantitative_context']=risk(cutoff or datetime.now(timezone.utc))
+    else:
+        result['quantitative_context'] = (quantitative.report(engine, as_of=result['latest']['date'])
+                                        if result['latest'] else {'status': 'unavailable'})
     return result
 
 
@@ -480,3 +497,5 @@ from backend.valuation_api import router as valuation_router
 app.include_router(valuation_router)
 from backend.filings.api import router as filing_router
 app.include_router(filing_router)
+from backend.screening_api import router as screening_router
+app.include_router(screening_router)

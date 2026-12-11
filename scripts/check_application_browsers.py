@@ -20,7 +20,7 @@ from sqlalchemy import create_engine,text
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--harness',action='append',choices=['technical','fundamental','valuation','research','filing'])
+    parser.add_argument('--harness',action='append',choices=['technical','fundamental','valuation','research','filing','screening'])
     parser.add_argument('--public-demo',action='store_true');parser.add_argument('--http-only',action='store_true');args=parser.parse_args()
     if not os.getenv('TEST_DATABASE_URL','').startswith('postgresql'):parser.error('Disposable TEST_DATABASE_URL required')
     base=create_engine(os.environ['TEST_DATABASE_URL']);schema='browser_filing_'+uuid4().hex;engine=None;process=None
@@ -53,7 +53,7 @@ def main():
             try:
                 if args.http_only:
                     subprocess.run([sys.executable,'-m','scripts.smoke_test','--base-url',address],env=env,check=True,timeout=90)
-                for harness in ([] if args.http_only else args.harness or ['technical','fundamental','valuation','research','filing']):
+                for harness in ([] if args.http_only else args.harness or ['technical','fundamental','valuation','research','filing','screening']):
                     subprocess.run(['node','scripts/check_'+harness+'_dashboard.cjs'],env={**env,'TEST_BASE_URL':address,'TEST_RESEARCH_KEY':key},check=True,timeout=120)
                 print('All requested isolated offline browser harnesses passed')
             except Exception:

@@ -6,6 +6,7 @@ import pandas as pd
 from sqlalchemy import select
 from backend.models import StockPrice, StockObservation, PriceHistoryState
 from backend.market_calendar import year_schedule, session_bounds, market_state
+from backend.technical_indicators import FORMULAS,VERSION as INDICATOR_VERSION,Parameters
 
 SMA = (20, 50, 100, 200)
 EMA = (12, 26, 50, 200)
@@ -26,6 +27,10 @@ METHOD = {
                  'distance_pct': '100*(close/moving_average-1)'},
     'minimum_sessions': {'sma': 'n', 'ema': 'n', 'rsi_14': 15, 'macd': 26, 'macd_signal': 34, 'bollinger': 20, 'atr_14': 15, 'adx_14': 28, 'obv': 1, 'high_52w': 252, 'support_20': 21},
 }
+METHOD['formulas'].update(FORMULAS)
+METHOD['version']=INDICATOR_VERSION
+METHOD['minimum_sessions'].update(stochastic_k=14,stochastic_d=16,cci=20,williams_r=14,roc_pct=13,cmf=20,
+    relative_volume=21,sma_20_slope_pct=25,historical_volatility_pct=21,volatility_regime=147)
 
 
 def smooth(values, n, alpha=None):
@@ -48,7 +53,7 @@ def smooth(values, n, alpha=None):
     return result
 
 
-def calculate(frame):
+def calculate(frame,parameters=None):
     """Input is one symbol indexed by exchange sessions, including missing rows."""
     out = frame[['open', 'high', 'low', 'close', 'volume']].apply(pd.to_numeric, errors='coerce').copy()
     valid = np.isfinite(out).all(axis=1) & (out[['open', 'high', 'low', 'close']] > 0).all(axis=1) & (out.volume >= 0)
@@ -96,6 +101,8 @@ def calculate(frame):
     out['support_20'] = l.shift().rolling(20).min()
     out['resistance_20'] = h.shift().rolling(20).max()
     out['valid'] = valid
+    from backend.technical_indicators import extend
+    out=extend(out,parameters)
     return out.replace([np.inf, -np.inf], np.nan)
 
 
@@ -114,25 +121,33 @@ def events(frame):
     return sorted(result, key=lambda event: (event['date'], event['indicator']))
 
 
-def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None):
+def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None,parameters=None,structure_parameters=None,synthetic=False):
     now = now or datetime.now(timezone.utc)
     boundary = cutoff or now
     boundary = min(boundary, now)
     last_date = min(end or boundary.date(), boundary.date())
     prices, observations = StockPrice.__table__, StockObservation.__table__
-    with engine.connect() as connection:
-        coverage = connection.scalar(select(PriceHistoryState.coverage_start).where(PriceHistoryState.ticker == ticker))
-        rows = connection.execute(select(prices, observations.c.observed_at).outerjoin(observations,
-            (prices.c.date == observations.c.date) & (prices.c.ticker == observations.c.ticker)).where(
-            prices.c.ticker == ticker, prices.c.date >= (coverage or datetime(1900, 1, 1)), prices.c.date <= datetime.combine(last_date, datetime.max.time()))
-            .order_by(prices.c.date.desc()).limit(1500)).mappings().all()
+    if synthetic:
+        if os.getenv('DATA_MODE')!='demo' or ticker!='DEMO':raise ValueError('Synthetic technical history is DEMO-only in offline mode')
+        from backend.technical_demo import frame
+        fixture=frame();fixture=fixture.loc[fixture.index.date<=last_date]
+        rows=[{'date':day,**row.to_dict(),'observed_at':None} for day,row in fixture.iterrows()]
+    else:
+        with engine.connect() as connection:
+            coverage = connection.scalar(select(PriceHistoryState.coverage_start).where(PriceHistoryState.ticker == ticker))
+            rows = connection.execute(select(prices, observations.c.observed_at).outerjoin(observations,
+                (prices.c.date == observations.c.date) & (prices.c.ticker == observations.c.ticker)).where(
+                prices.c.ticker == ticker, prices.c.date >= (coverage or datetime(1900, 1, 1)), prices.c.date <= datetime.combine(last_date, datetime.max.time()))
+                .order_by(prices.c.date.desc()).limit(1500)).mappings().all()
     base = {'ticker': ticker, 'methodology': METHOD, 'series': [], 'events': [], 'latest': None,
-            'analysis_cutoff': boundary.isoformat(), 'status': 'unavailable'}
+            'analysis_cutoff': boundary.isoformat(), 'status': 'unavailable','synthetic':synthetic}
+    if synthetic:base['methodology']={**METHOD,'price_basis':'Explicit fictional DEMO OHLCV, not Yahoo prices or actual investment performance.'}
     if not rows:
         return base
     raw = pd.DataFrame(rows).sort_values('date').set_index('date')
     schedules = pd.concat([year_schedule(y) for y in range(raw.index[0].year, last_date.year + 1)])
     dates = schedules.index[(schedules.index >= raw.index[0]) & (schedules.index.date <= last_date)]
+    if synthetic:dates=dates[dates<=raw.index[-1]] # fixture has a declared finite horizon
     # A historical intraday cutoff cannot reconstruct that day's final candle.
     if cutoff is not None:
         dates = dates[[session_bounds(d.date().isoformat())[1] <= boundary for d in dates]]
@@ -141,7 +156,11 @@ def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None):
     if dates.empty:
         return base
     aligned = raw.reindex(dates)
-    calculated = calculate(aligned)
+    configured=Parameters.model_validate(parameters or {})
+    calculated = calculate(aligned,configured.model_dump())
+    from backend.market_structure import analyze
+    closed=calculated.loc[[session_bounds(day.date().isoformat())[1]<=boundary for day in calculated.index]]
+    structure=analyze(closed,structure_parameters,session_close=lambda day:session_bounds(day)[1])
     all_events = events(calculated)
     shown = calculated.loc[str(start):] if start else calculated
     series = []
@@ -173,6 +192,7 @@ def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None):
         if distance is not None:
             observations_text.append(f'The close is {abs(distance):.2f}% {"above" if distance >= 0 else "below"} its 200-session SMA; this describes trend position, not a trading opportunity.')
     return {**base, 'status': 'ok' if latest and latest['valid'] else 'unavailable', 'series': series,
+            'analysis':structure,'parameters':configured.model_dump(),
             'events': selected_events, 'latest': latest, 'observations': observations_text,
             'availability': {'first_stored_session': raw.index[0].date().isoformat(), 'stored_observations': len(raw),
                              'missing_or_invalid_sessions': int((~calculated.valid).sum()),

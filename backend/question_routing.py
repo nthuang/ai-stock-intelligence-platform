@@ -8,6 +8,10 @@ from backend.models import StockPrice, StockObservation
 from backend.research import normalize_question
 
 TECHNICAL = [(r'\brsi\b', 'rsi_14'), (r'\bmacd\b', 'macd'),
+             (r'\bstochastic\b','stochastic_k'),(r'\bcci\b|commodity channel','cci'),
+             (r'williams','williams_r'),(r'\broc\b|rate of change','roc_pct'),
+             (r'\bcmf\b|chaikin money flow','cmf'),(r'\bvpt\b|volume price trend','vpt'),
+             (r'\badl\b|accumulation.distribution','adl'),
              (r'\batr\b', 'atr_14'), (r'\badx\b', 'adx_14'),
              (r'\bobv\b|on.balance volume', 'obv')]
 FUNDAMENTAL = [(r'\bforward p/?e\b', 'forward_pe'), (r'\bp/?e\b|price.to.earnings', 'trailing_pe'),
@@ -24,6 +28,7 @@ FUNDAMENTAL = [(r'\bforward p/?e\b', 'forward_pe'), (r'\bp/?e\b|price.to.earning
 QUANT = r'\bbeta\b|\bcorrelation\b|\bvolatility\b|\bsharpe\b|\bdrawdown\b|\bz.score\b|\brelative volume\b|\bbenchmark\b|outperform|underperform|cumulative return|broader market'
 NEWS = r'\bnews\b|\bheadlines?\b|\bcatalysts?\b|\barticles?\b|\bwhy did\b|\b(?:cause|caused|causing)\b'
 ACRONYMS = {'RSI','MACD','ATR','ADX','OBV','SMA','EMA','MA','EPS','FCF','TTM','USD','PE','PEG','ROE','ROA','ROIC',
+            'CCI','ROC','VPT','CMF','ADL',
             'DCF','FCFF','FCFE','WACC','DDM','EBITDA','EV','WHAT','IS','THE','HOW','DOES','EXPLAIN','COMPARE','WHICH','HAS','LOWEST','HIGHEST','STOCK','STOCKS','AI','ETF'}
 LESSONS = {
     'rsi_14': 'RSI measures the balance of recent gains and losses. Readings above 70 or below 30 are conventional momentum thresholds, not guaranteed reversals.',
@@ -160,7 +165,7 @@ def _answer(engine, request, route, cache):
             result['answer_kind']='educational'
             return finish(' '.join(explanations)+' Use these measures alongside other evidence, not in isolation.')
     educational = not selected and key and re.search(
-        r'\b(?:define|definition|what does|explain what|explain how|how should i interpret)\b|^\s*what is (?:an? |the )?(?:high |low )?(?:rsi|macd|atr|adx|obv|p/e|pe|free cash flow|revenue|roe|roa)\b', question, re.I)
+        r'\b(?:define|definition|what does|explain what|explain how|how should i interpret)\b|^\s*what is (?:an? |the )?(?:high |low )?(?:rsi|macd|atr|adx|obv|stochastic|cci|commodity channel|williams|roc|rate of change|cmf|chaikin money flow|vpt|volume price trend|adl|accumulation.distribution|p/e|pe|free cash flow|revenue|roe|roa)\b', question, re.I)
     if not selected and key and re.match(r'^(?:explain|define)\s+(?:the\s+)?(?:rsi|macd|atr|adx|obv|p/e|pe|roe|roa|free cash flow|revenue)\b', question, re.I):
         educational = True
     if educational:
@@ -243,7 +248,8 @@ def _answer(engine, request, route, cache):
         elif kind=='technical' and key not in ('sma_7','sma_30'):
             lookup=('technical',ticker,cutoff)
             if lookup not in cache:
-                cache[lookup]=technical.report(engine,ticker,**({'cutoff':cutoff} if cutoff else {}))
+                cache[lookup]=technical.report(engine,ticker,**({'cutoff':cutoff} if cutoff else {}),
+                    **({'synthetic':True} if getattr(request,'technical_demo',False) else {}))
             data=cache[lookup]
             latest = data.get('latest') or {}
             result['technical_context'][ticker] = {k:data.get(k) for k in ('latest','status','methodology','availability')}

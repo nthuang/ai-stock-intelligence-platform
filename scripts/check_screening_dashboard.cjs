@@ -1,0 +1,52 @@
+/* Uses real offline API responses in an isolated application schema. */
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true});
+ try {
+  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('request',request=>{if(!request.url().startsWith(process.env.TEST_BASE_URL))external.push(request.url());});
+  await page.goto(process.env.TEST_BASE_URL+'/dashboard');
+  await page.waitForFunction(()=>document.querySelector('#screen-preset').options.length>=10);
+  await page.selectOption('#screen-universe','demo');
+  assert.match(await page.locator('#screen-coverage').innerText(),/fictional/i);
+  await page.locator('.condition-value').fill('0');await page.selectOption('.condition-op','gte');
+  await page.locator('#screen-submit').click();
+  await page.waitForFunction(()=>document.querySelector('#screen-status').textContent.includes('1 matched / 1'));
+  assert.match(await page.locator('#screen-results').innerText(),/FICTIONAL/);
+  await page.locator('#screen-results summary').click();
+  assert.match(await page.locator('#screen-results').innerText(),/DEMO_BENCH/);
+  await page.selectOption('#screen-preset','growth_quality');await page.locator('#screen-apply').click();
+  assert.equal(await page.locator('.condition-metric').count(),2);
+  assert.equal(await page.locator('.condition-value').first().inputValue(),'10');
+  await page.locator('#screen-add').click();await page.locator('.condition-value').last().fill('100');
+  await page.locator('#screen-submit').click();
+  await page.waitForFunction(()=>document.querySelector('#screen-status').textContent.includes('1 matched / 1'));
+  await page.locator('#screen-results button').filter({hasText:/^Technical$/}).click();
+  await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('DEMO: ok'));
+  assert.ok(await page.locator('#technical-price circle').count()>0);
+  assert.ok(await page.locator('#technical-price line[stroke-dasharray]').count()>0);
+  assert.ok(await page.locator('#technical-extra svg').count()===1);
+  assert.match(await page.locator('#technical-structure-note').innerText(),/FICTIONAL/);
+  await page.selectOption('#technical-panel','directional');
+  await page.locator('#technical-annotations input[value="zones"]').check();
+  await page.locator('#screen-results button').filter({hasText:/^Research$/}).click();
+  assert.equal(await page.locator('#research-technical-demo').isChecked(),true);
+  assert.deepEqual(await page.locator('#research-companies').evaluate(s=>[...s.selectedOptions].map(o=>o.value)),['DEMO']);
+  assert.match(await page.locator('#research-question').inputValue(),/observed/);
+  await page.locator('#screen-results button').filter({hasText:/^Fundamental$/}).click();
+  await page.waitForFunction(()=>document.querySelector('#fundamental-status').textContent.includes('DEMO:'));
+  await page.getByText('Historical membership inspection',{exact:true}).click();
+  await page.locator('#screen-history-dates').fill('2024-01-03T15:00:00Z\n2026-06-30T23:59:00Z');
+  await page.locator('#screen-history-run').click();
+  await page.waitForFunction(()=>document.querySelector('#screen-history-status').textContent.includes('Descriptive'));
+  assert.equal(await page.locator('#screen-history > details').count(),2);
+  assert.match(await page.locator('#screen-history').innerText(),/0 \/ 1 matched/);
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#screening-heading').scrollIntoViewIfNeeded();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log('Screening browser passed: editable combined filters, actual provenance, historical cutoff, chart annotations, research/fundamental transfer, mobile, zero external requests.');
+ } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
