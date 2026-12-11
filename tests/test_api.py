@@ -57,7 +57,8 @@ def test_watchlist_and_benchmarks_are_separate_and_removed_history_is_retained(c
             open=100, high=105, low=99, close=104, volume=1000, daily_return_pct=4, signal='BIG_GAIN'))
     assert all(row['Ticker'] != 'SPY' for row in client.get('/signals/latest').json())
     assert client.get('/benchmarks').json()['benchmarks'][0]['latest']['Ticker'] == 'SPY'
-    assert client.get('/ai-summary/latest').json()['quantitative_context']['benchmark'] == 'SPY'
+    monkeypatch.setenv('RESEARCH_API_KEY','api-test-key')
+    assert client.get('/ai-summary/latest',headers={'X-Research-Key':'api-test-key'}).json()['quantitative_context']['benchmark'] == 'SPY'
 
 
 def test_analytics_and_quantitative_ask_do_not_use_news_or_llm(client, monkeypatch):
@@ -93,9 +94,10 @@ def test_new_stock_is_available_through_existing_api_contracts(client, monkeypat
     assert client.post('/watchlist', json={'ticker': 'AMD'}, headers={'X-Watchlist-Key': 'watch-test'}).status_code == 201
     assert client.get('/stocks?ticker=AMD').json()[0]['Ticker'] == 'AMD'
     assert 'AMD' in client.get('/tickers').json()['tickers']
-    answer = client.post('/ask', json={'question': 'What is AMD closing price?'}).json()
+    monkeypatch.setenv('RESEARCH_API_KEY','api-test-key')
+    answer = client.post('/ask', json={'question': 'What is AMD closing price?'},headers={'X-Research-Key':'api-test-key'}).json()
     assert '$100.00' in answer['answer'] and 'Unsupported' not in answer['answer']
-    news = client.post('/stock-news', json={'ticker': 'AMD', 'date': '2026-01-02'}).json()
+    news = client.post('/stock-news', json={'ticker': 'AMD', 'date': '2026-01-02'},headers={'X-Research-Key':'api-test-key'}).json()
     assert news['ticker'] == 'AMD' and news['news_status'] == 'snapshot_unavailable'
 
 
@@ -284,7 +286,8 @@ def test_legacy_live_prices_never_inherit_timestamp_from_newer_fetch(client, mon
     monkeypatch.setenv('DATA_MODE', 'live')
     monkeypatch.setattr(main.market_refresh, 'ensure', lambda: None)
     monkeypatch.setattr(main.market_refresh, 'last_success', '2026-01-03T23:00:00Z')
-    response = client.post('/stock-news', json={'ticker': 'AAPL', 'date': '2026-01-02'}).json()
+    monkeypatch.setenv('RESEARCH_API_KEY','api-test-key')
+    response = client.post('/stock-news', json={'ticker': 'AAPL', 'date': '2026-01-02'},headers={'X-Research-Key':'api-test-key'}).json()
     assert response['news_status'] == 'snapshot_unavailable'
     assert response['sources'] == [] and response['analysis_cutoff'] is None
     assert response['data_freshness']['session_status'] == 'unknown'

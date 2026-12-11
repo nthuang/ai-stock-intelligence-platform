@@ -1,5 +1,76 @@
 # Market Observatory development handoff
 
+## Latest cycle: release preparation — December 10, 2026
+
+Resume here; the sentiment/portfolio section below is the completed feature
+baseline. Current targeted release regression: **520 passed, zero failed/skipped,
+84.58s**, one upstream Starlette/AnyIO deprecation. No new agent/model/framework.
+Initial Git status was clean; prior feature work was already committed by the user.
+This cycle remains uncommitted. No private .env/live DB/provider/email/deployment actions.
+
+Checkpoint status and continuation:
+
+1. Targeted release review complete; fixed unauthenticated live legacy `/ask`,
+   `/stock-news`, `/ai-summary/latest` paths. They now share X-Research-Key gating;
+   dashboard and inactive n8n callers supply it. Three new rejection tests run
+   before refresh; four existing live functional calls now explicitly authenticate.
+   Initial regression exposed only those old auth expectations (3 failures, then 1);
+   all financial assertions retained. Latest suite 520 passed. Re-audit of all
+   dependency profiles: zero known vulnerabilities, not universal security acceptance.
+2. Docker environment blocked. Outside sandbox: Ubuntu running, docker-desktop
+   stopped, Docker client 28.3.2, Server null, docker_engine pipe missing. No loop,
+   builds, image sizes or container resource/startup claims. Four Compose configs
+   validated. Native verification continued with existing resources, no rebuild.
+3. Existing-DB upgrade procedure prepared in operations.md: read-only preflight,
+   private consistent DB/n8n backup, hash/list plus actual restore, separate rehearsal,
+   explicit app/checkpoint/optional schema setup and restore/switch rollback. Native
+   synthetic PG17.10/pgvector0.8.2 fresh/upgrade/dump-restore passed; the actual
+   private stock-review backup was not inspected/restored/upgraded.
+4. AAPL/MSFT/NVDA pilot prepared in live-provider-validation.md; all providers
+   remain separately approval-pending. No actual disclosures/results invented.
+5. Independent review export ready: docs/review-packets/filings.html (287) and
+   sentiment.html (17), escaped read-only batches of 20. No judgments approved,
+   grades modified or frozen corpus/split changed. Script refuses packet overwrite.
+6. Groq representative model-backed validation remains approval-pending.
+7. n8n static review complete and summary authorization caller fixed. Workflow
+   remains inactive; OAuth/Gmail/schedule runtime and delivery remain pending.
+   Documented lease/ack ambiguity: no exactly-once inbox guarantee.
+8. Partial measured benchmark completed: release_offline_benchmarks.json records
+   environment, first + five warm samples, 868 fixture rows, in-process SQLite
+   endpoints, screening 1/3/5, DCF/portfolio/research and process RSS. All research
+   cache_hit flags false: true hit/miss profiling, 20-symbol/concurrent load,
+   query counts, browser paint/live/Docker timings and optimization remain pending.
+9. All eight actual Chromium workspace harnesses passed; no framework rewrite.
+   Private checkpoint lookup, interrupted SSE resume, stable ID/completed replay
+   passed independently. Auth key label now explains legacy callers too.
+10. Public fixture deployment plan prepared, not hosted. Requires dedicated
+    fictional DB/network with no private keys, trusted HTTPS proxy and tested restart.
+11. Existing CI definition reviewed; covers engineering checks and keeps human
+    acceptance separate. Hosted jobs not triggered/observed. Git/Actions commands
+    and logical commits are in deployment.md. No commit/push/history rewrite.
+12. README architecture diagram, measured benchmark scope, historical screenshot,
+    walkthrough and five role-specific resume alternatives prepared. Current isolated desktop/mobile captures are now in docs/dashboard-current.png
+    and docs/technical-mobile-current.png, browser-generated and visually inspected.
+
+Actual independent native checks this cycle: both real offline model acceptances,
+complete DB dump/restore, eight browsers/private recovery, frozen-v2 retrieval
+integrity (zero scope/cutoff/excerpt violations; release_accepted=false), exact
+protected backtest reproduction, news policy 60/60 retrieval + 16/16 guardrails,
+pip check, inline JS syntax and Compose validation. Retained release audit,
+benchmark, native/model and retrieval artifacts under data/processed/release_*.
+The old actual sentiment evaluation remains unchanged and independently unreviewed.
+
+Next: read release-readiness.md, operations.md, deployment.md,
+live-provider-validation.md and performance-benchmarks.md. Review this diff; finish
+missing benchmark workloads and review public fixture content: historical real-ticker
+market panels do not yet meet a strictly fictional-only hosting scope. Obtain each provider
+approval before live work. User completes judgments; Docker Desktop must become
+available for runtime tests. Hosted CI requires an operator-selected commit/push.
+Do not treat these dependencies as completed checkpoints or start private live API
+for an unapproved pilot (startup can refresh markets). External portfolio LLM stays off.
+Use existing /tmp/market-sentiment-* resources only if present; restore only if absent.
+Re-run applicable checks for new fixes, not a broad feature rebuild.
+
 ## Latest cycle: sentiment and private portfolios — December 10, 2026
 
 **Resume here. All seven implementation checkpoints complete. Final full suite:

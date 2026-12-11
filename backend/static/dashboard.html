@@ -166,7 +166,7 @@
 <label>Benchmark <select id="research-benchmark"><option>SPY</option><option>QQQ</option></select></label>
 <label>Reporting period <select id="research-period"><option value="ttm">TTM</option><option value="annual">Annual</option><option value="quarterly">Quarterly</option></select></label>
 <label>Historical cutoff (UTC) <input type="datetime-local" id="research-cutoff"></label>
-<label>Private research key (live mode) <input id="research-key" type="password" autocomplete="off"></label>
+<label>Private research key (live questions, summaries, news and agent research) <input id="research-key" type="password" autocomplete="off"></label>
 <button id="research-submit" type="submit">Run research</button>
 </form>
 <p id="research-status" role="status"></p>
@@ -190,7 +190,7 @@ const el=id=>document.getElementById(id);
 const companies={AAPL:'Apple',AMZN:'Amazon',MSFT:'Microsoft',NVDA:'Nvidia',TSLA:'Tesla'};
 let snapshotDate=null,newsRequest=0;
 const number=v=>v==null?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
-async function get(url){const response=await fetch(url);if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail||`Request failed (${response.status}): ${url}`);}return response.json();}
+async function get(url){const response=await fetch(url,{headers:url==='/ai-summary/latest'?{'X-Research-Key':el('research-key').value}:{}});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail||`Request failed (${response.status}): ${url}`);}return response.json();}
 function chart(target,series,dates){
  const width=900,height=280,pad=50;
  const values=series.flatMap(s=>s.values.filter(v=>v!=null&&Number.isFinite(v)));
@@ -273,7 +273,7 @@ async function loadQuantitative(){
 }
 for(const id of ['benchmark','period','risk-window'])el(id).onchange=loadQuantitative;
 el('advanced-form').onsubmit=async event=>{event.preventDefault();el('advanced-submit').disabled=true;el('advanced-answer').textContent='Researching...';el('advanced-sources').replaceChildren();
- try{const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:el('advanced-question').value,benchmark:el('benchmark').value,sessions:Number(el('period').value),window:Number(el('risk-window').value)})});const body=await response.json();if(!response.ok)throw new Error(typeof body.detail==='string'?body.detail:'Research unavailable');el('advanced-answer').textContent=body.answer;el('advanced-context').textContent=JSON.stringify({technical:body.technical_context,financial:body.financial_context,prices:body.price_context},null,2);renderSources(body,'advanced-sources');}catch(error){el('advanced-answer').textContent=error.message;}finally{el('advanced-submit').disabled=false;}
+ try{const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value},body:JSON.stringify({question:el('advanced-question').value,benchmark:el('benchmark').value,sessions:Number(el('period').value),window:Number(el('risk-window').value)})});const body=await response.json();if(!response.ok)throw new Error(typeof body.detail==='string'?body.detail:'Research unavailable');el('advanced-answer').textContent=body.answer;el('advanced-context').textContent=JSON.stringify({technical:body.technical_context,financial:body.financial_context,prices:body.price_context},null,2);renderSources(body,'advanced-sources');}catch(error){el('advanced-answer').textContent=error.message;}finally{el('advanced-submit').disabled=false;}
 };
 function addInsight(target, title, text){
  const item=document.createElement('li'),heading=document.createElement('strong');
@@ -337,7 +337,7 @@ el('news-form').addEventListener('submit',async event=>{
  event.preventDefault();if(!snapshotDate||!el('news-ticker').value)return;
  resetStockNews('Finding reports for this stock and session...');const request=++newsRequest,ticker=el('news-ticker').value,date=snapshotDate;
  el('news-button').disabled=true;el('news-ticker').disabled=true;
- try{const response=await fetch('/stock-news',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticker,date})});
+ try{const response=await fetch('/stock-news',{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value},body:JSON.stringify({ticker,date})});
   if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(typeof body.detail==='string'?body.detail:`Research request failed (${response.status})`);}
   const result=await response.json();if(request!==newsRequest)return;
   if(result.date!==date||result.ticker!==ticker)throw new Error('The news response does not match the selected stock session. Please try again.');

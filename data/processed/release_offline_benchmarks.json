@@ -1,0 +1,89 @@
+{
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "logical_cpus": 12,
+    "cpu_model": "12th Gen Intel(R) Core(TM) i5-1245U"
+  },
+  "scope": "Offline in-process TestClient + in-memory SQLite; first call then five warm calls; not TCP, browser paint, Docker, PostgreSQL load or live-provider measurements.",
+  "stored_market_rows": 868,
+  "lifespan_startup_ms_excluding_imports": 28.170803998364136,
+  "workloads": {
+    "dashboard": {
+      "first_ms": 33.24181900097756,
+      "warm_n": 5,
+      "warm_median_ms": 14.60167700133752,
+      "warm_max_ms": 15.031243001430994,
+      "research_cache_hit_flags": null
+    },
+    "technical": {
+      "first_ms": 551.6838640032802,
+      "warm_n": 5,
+      "warm_median_ms": 264.65400800225325,
+      "warm_max_ms": 291.9194019996212,
+      "research_cache_hit_flags": null
+    },
+    "fundamental": {
+      "first_ms": 134.48702299865545,
+      "warm_n": 5,
+      "warm_median_ms": 113.43907400078024,
+      "warm_max_ms": 177.36238699944806,
+      "research_cache_hit_flags": null
+    },
+    "portfolio": {
+      "first_ms": 261.23187599660014,
+      "warm_n": 5,
+      "warm_median_ms": 49.80390900163911,
+      "warm_max_ms": 51.22972699973616,
+      "research_cache_hit_flags": null
+    },
+    "valuation": {
+      "first_ms": 16.115119000460254,
+      "warm_n": 5,
+      "warm_median_ms": 2.5553339983162005,
+      "warm_max_ms": 3.3923880000656936,
+      "research_cache_hit_flags": null
+    },
+    "screening_1": {
+      "first_ms": 230.67235800044728,
+      "warm_n": 5,
+      "warm_median_ms": 228.43386500244378,
+      "warm_max_ms": 256.56870100283413,
+      "research_cache_hit_flags": null
+    },
+    "screening_3": {
+      "first_ms": 660.6042809980863,
+      "warm_n": 5,
+      "warm_median_ms": 697.6301159993454,
+      "warm_max_ms": 717.0223169996461,
+      "research_cache_hit_flags": null
+    },
+    "screening_5": {
+      "first_ms": 1089.1661339992424,
+      "warm_n": 5,
+      "warm_median_ms": 1114.0695280009822,
+      "warm_max_ms": 1151.4417429971218,
+      "research_cache_hit_flags": null
+    },
+    "research": {
+      "first_ms": 1127.859610998712,
+      "warm_n": 5,
+      "warm_median_ms": 71.91244400019059,
+      "warm_max_ms": 88.631462000194,
+      "research_cache_hit_flags": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    }
+  },
+  "peak_process_rss_kib_linux": 223936,
+  "limits": [
+    "Screening measured only 1/3/5 fixture symbols, not maximum supported 20.",
+    "Model/retrieval acceptance measured separately.",
+    "No throughput, concurrency or production SLO claim."
+  ]
+}

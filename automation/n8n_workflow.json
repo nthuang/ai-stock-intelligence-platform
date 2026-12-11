@@ -23,6 +23,8 @@
     {
       "parameters": {
         "url": "http://api:8000/ai-summary/latest",
+        "sendHeaders": true,
+        "headerParameters": {"parameters": [{"name": "X-Research-Key", "value": "={{ $env.RESEARCH_API_KEY || $env.NOTIFICATION_API_KEY }}"}]},
         "options": {
           "timeout": 240000
         }

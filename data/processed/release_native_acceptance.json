@@ -1,0 +1,46 @@
+{
+  "database": {
+    "postgresql": "17.10",
+    "pgvector": "0.8.2",
+    "fresh_setup": true,
+    "existing_app_upgrade": true,
+    "repeat_setup": true,
+    "custom_format_dump_restore": true,
+    "corpus_hash_preserved": true,
+    "identity_preserved": true,
+    "cosine_distance": 0.0,
+    "chunks": 1,
+    "live_data_touched": false,
+    "embedding_snapshot_restored": true
+  },
+  "sentiment": {
+    "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+    "offline": true,
+    "load_seconds": 0.8812047940009506,
+    "three_input_seconds": 0.01631416599775548,
+    "label_mapping_checks": 3,
+    "truncation_checked": true,
+    "peak_process_rss_kib_linux": 206516,
+    "limitation": "Integrity examples and resource measurement, not independent production accuracy or calibration."
+  },
+  "bge": {
+    "model_version": "98db3e4872536ae8be01232a588cfa6ecb8f8b17b4cc332a318b0565034c75e8",
+    "dimension": 384,
+    "documents": 16,
+    "load_seconds": 0.94589338300284,
+    "document_seconds": 0.09364960799939581,
+    "documents_per_second": 170.84962064233335,
+    "query_seconds": 0.01582183100254042,
+    "peak_process_rss_kib_linux": 411216,
+    "runtime": "CPU, two inference threads; short synthetic inputs; single run, not a benchmark",
+    "offline": true,
+    "real_tokenizer_chunk_checks": 8
+  },
+  "pytest": {
+    "passed": 520,
+    "failed": 0,
+    "skipped": 0,
+    "warnings": 1,
+    "seconds": 84.58
+  }
+}

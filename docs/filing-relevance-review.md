@@ -1,5 +1,9 @@
 # Independent filing relevance review
 
+Read-only [batch review packet](review-packets/filings.html) displays all 287
+judgments with exact candidate text and proposed/human fields. It writes no
+approvals. Record decisions in the JSON below; uncertain cases remain pending.
+
 Open `data/evaluation/filings-v2-review.json`. All documents are fictional. The
 agent's proposed grades are suggestions, not human judgments. Original v1 metrics
 remain in `data/processed`; v2 corpus/split/gates were frozen before measurement.

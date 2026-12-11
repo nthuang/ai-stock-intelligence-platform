@@ -110,6 +110,7 @@ services:
       GENERIC_TIMEZONE: America/New_York
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       ALERT_EMAIL: ${ALERT_EMAIL:-}
+      RESEARCH_API_KEY: ${RESEARCH_API_KEY:-}
       NOTIFICATION_API_KEY: ${NOTIFICATION_API_KEY:-}
       N8N_EDITOR_BASE_URL: "http://localhost:${N8N_PORT:-5678}"
       WEBHOOK_URL: "http://localhost:${N8N_PORT:-5678}/"

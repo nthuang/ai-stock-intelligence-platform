@@ -1,0 +1,104 @@
+# Offline demonstration deployment plan
+
+Prepared only: no hosted service, paid infrastructure or public deployment was
+created. Docker runtime remains blocked locally. This demonstration must not be
+described as validated real-company financial research.
+The current market overview includes historical real-ticker CSV fixtures. A
+strictly fictional-only public release still requires a reviewed fixture/content
+scope change; do not describe the existing Compose demo as satisfying that gate.
+
+Use the existing Docker/Compose architecture on a single Linux host. Start with
+a provisional 2 vCPU/4 GiB memory budget and persistent storage sized from actual
+DB/backups; this is a planning allowance, not a measured minimum. Optional local
+models need additional memory/headroom, explicitly provisioned assets and the
+hash-locked optional inference image. They are unnecessary for fixture demo use.
+Choose a host only after measuring the built images and representative load.
+
+## Isolated build and initialization
+
+Use a NEW project name and dedicated database volume/network. Never mount private
+stock-review/n8n volumes or supply private DB/provider credentials. Inspect merged
+configuration before starting; use `.env.example`, never the private .env:
+
+```bash
+docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml build api
+docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up -d --wait api
+python -m scripts.smoke_test --base-url http://127.0.0.1:18002
+docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml images
+```
+
+These runtime commands are pending an available daemon. Record image IDs/sizes,
+wall time to healthy, `docker stats --no-stream`, HTTP/browser results and all
+optional-feature unavailable states before approving hosting. Reuse the eight
+browser harnesses with TEST_BASE_URL and NODE_PATH; allow rate windows between
+public harnesses as CI does. The isolated native helper covers these workflows
+but does not substitute for container verification.
+
+Explicit migrate/ingest one-shot dependencies initialize this **new demo** DB;
+API startup only verifies schemas. Preserve application revisions 1–4. Private
+checkpoint access is disabled in public mode. Test optional RAG and sentiment
+overlays separately with read-only asset paths and explicit schema/model setup,
+following financial-rag.md and financial-sentiment.md. Missing optional assets
+must not trigger downloads or provider fallback. Do not add those overlays to
+the first public fixture deployment without a demonstrated need.
+
+## Hosting controls
+
+Keep DATA_MODE=demo, DEPLOYMENT_MODE=public_demo; omit all provider, portfolio,
+notification and private research keys. Do not connect the public service to a
+personal DB. The health endpoint checks DB reachability/data state; HTTP success
+does not prove fresh/live financial acceptance. Inspect status/degraded fields.
+
+Terminate HTTPS at an existing reverse proxy, forward only the API port on an
+internal network and keep DB ports private. Preserve SSE buffering-off and long
+enough read timeouts. Trust forwarding headers only from the configured proxy;
+do not trust arbitrary X-Forwarded-For clients. App demo quotas are per process:
+30 requests/client/minute and 600 total/minute. Behind an untrusted proxy all
+clients intentionally share its address. Add proxy body/time/concurrency limits
+and confirm static/dashboard loading under those limits; do not blindly increase
+quotas. Keep one API worker unless aggregate quota behavior is separately reviewed.
+
+No restart policy is currently configured by Compose: the operator must explicitly
+choose/test `unless-stopped` or host service supervision for long-lived services,
+leaving migration/ingestion one-shots unsupervised. Test crash/restart recovery
+before claiming operational reliability. Keep structured logs free of request
+bodies, tokens, DSNs and private ledger data; configure retention/rotation and
+observe health/errors/resource use. Do not enable external tracing for private data.
+
+Back up the demo database/configuration and retain a reproducible fixture seed.
+Private deployments additionally require verified DB and n8n encrypted-credential
+backups, restricted network access and the operator-controlled upgrade procedure.
+Rollback switches to a matched previous image/database pair; never delete volumes.
+
+## Git and hosted CI
+
+The current Git tree was clean before this release cycle; completed feature work
+was already recorded in history. Do not rewrite it. Suggested new commits after
+review: (1) legacy live authorization plus dashboard/n8n callers and regression
+tests; (2) review exports/benchmark tooling and artifacts; (3) operational runbooks
+and presentation. Inspect before staging:
+
+```bash
+git status --short
+git diff --check
+git diff -- backend/access.py tests/test_access.py tests/test_api.py automation/n8n_workflow.json
+git add -p
+git diff --cached --stat
+# Commit/push only when explicitly chosen by the operator.
+```
+
+After an authorized push/PR, inspect Actions in GitHub or use:
+
+```bash
+gh run list --workflow ci.yml --limit 5
+gh run view RUN_ID
+gh run view RUN_ID --log-failed
+```
+
+No hosted run was triggered/observed here. CI already defines locks, PG/pgvector,
+migrations, tests, Docker/smoke, browsers/recovery, backtest/news, real optional
+models, retrieval integrity and dependency audit. Human relevance acceptance
+remains a separate deliberate `evaluate_filings_v2 --check` gate, never inferred
+from engineering CI success. Before hosting, record the actual run URL/revision
+and inspect artifacts and each job; no skipped failing checks count as acceptance.

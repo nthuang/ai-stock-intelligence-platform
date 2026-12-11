@@ -43,7 +43,8 @@ async def access_control(request, call_next):
             return JSONResponse(status_code=403,content={'detail':'Private filing access denied'})
     if request.url.path.startswith('/filings/') and mode=='public_demo' and os.getenv('DATA_MODE')!='demo':
         return JSONResponse(status_code=403,content={'detail':'Only synthetic filing fixtures are public'})
-    if request.url.path.startswith('/research/') and (os.getenv('DATA_MODE','live')=='live' or durable_enabled or durable_route):
+    research_route = request.url.path.startswith('/research/') or request.url.path in {'/ask','/stock-news','/ai-summary/latest'}
+    if research_route and (os.getenv('DATA_MODE','live')=='live' or (request.url.path.startswith('/research/') and (durable_enabled or durable_route))):
         if mode=='public_demo' and durable_route:
             return JSONResponse(status_code=403,content={'detail':'Durable research access is disabled in the public demo'})
         configured = os.getenv('RESEARCH_API_KEY') or os.getenv('NOTIFICATION_API_KEY','')

@@ -29,6 +29,34 @@ Do not migrate an existing database without the documented backup and approval p
 
 ## Documentation and verification
 
+```mermaid
+flowchart LR
+    UI[Eight dashboard workspaces] --> API[FastAPI: typed and scoped APIs]
+    API --> Calc[Deterministic financial services]
+    API --> Graph[LangGraph supervisor]
+    Graph --> Agents[Technical / Fundamental / News / Quantitative]
+    Agents --> Calc
+    Agents --> RAG[Source-linked filing retrieval]
+    RAG --> PG[(PostgreSQL + pgvector)]
+    Calc --> PG
+    Models[Optional pinned local BGE and sentiment ONNX] --> RAG
+    Models --> Calc
+    Graph --> CP[(Private checkpoints)]
+    Providers[Explicitly enabled bounded providers] --> PG
+```
+
+Offline fixture demonstration: use the isolated Compose commands in
+[deployment](docs/deployment.md). Personal live research stays separate.
+Measured offline warm medians include 2.56 ms for hypothetical DCF and 49.80 ms
+for fictional portfolio reconstruction (five in-process SQLite samples; not
+production latency). See [benchmark scope](docs/performance-benchmarks.md).
+
+![Current offline dashboard](docs/dashboard-current.png)
+
+Current isolated offline dashboard; [mobile technical view](docs/technical-mobile-current.png).
+Market panels include historical ticker fixtures; fictional DEMO research panels
+are labeled separately. Follow the [five-minute walkthrough and resume alternatives](docs/recruiter-walkthrough.md).
+
 - [Financial methodology and valuation](docs/valuation.md)
 - [Fundamental analysis and safe database setup](docs/fundamental-analysis.md)
 - [Technical analysis](docs/technical-analysis.md)
@@ -39,8 +67,9 @@ Do not migrate an existing database without the documented backup and approval p
 - [Financial RAG operator checklist and bounded real-company pilot](docs/financial-rag-operator-checklist.md)
 - [Agent architecture](docs/agent-architecture.md)
 - [Current handoff, verification commands and limitations](docs/research-development-handoff.md)
+- [Release checklist](docs/release-readiness.md), [upgrade operations](docs/operations.md) and [live validation approvals](docs/live-provider-validation.md)
 - [Historical implementation records](docs/implementation-history.md)
 
-**517-test full regression passed, zero failures/skips.** All eight workspace browser harnesses and private durable recovery passed. Verification includes PostgreSQL 17.10/pgvector 0.8.2 dump/restore, actual offline BGE and sentiment inference, and frozen synthetic retrieval integrity. Compatible upstream dependency upgrades remove vulnerable orjson; the new all-profile audit reports zero known vulnerabilities. Human filing review, approved real-company/live-provider evaluation, Docker runtime builds and hosted CI remain pending; see the handoff.
+**520-test full regression passed, zero failures/skips.** All eight workspace browser harnesses and private durable recovery passed. Verification includes PostgreSQL 17.10/pgvector 0.8.2 dump/restore, actual offline BGE and sentiment inference, and frozen synthetic retrieval integrity. Compatible upstream dependency upgrades remove vulnerable orjson; the release re-audit reports zero known vulnerabilities. Live legacy research routes now share research-key authorization. Human filing review, approved real-company/live-provider evaluation, Docker runtime builds and hosted CI remain pending; see the handoff.
 
 The [financial filing workspace](docs/financial-rag.md) integrates immutable SEC sources, local BGE embeddings and PostgreSQL hybrid retrieval with scoped Fundamental Agent tools, exact attributed excerpts, historical comparisons and pinned durable recovery. Explore Business Research under Fundamental Analysis; the public demo uses labeled fictional filings and fixture vectors. [Independent relevance review](docs/filing-relevance-review.md) is pending: synthetic evaluation scores are not real-issuer investment accuracy.

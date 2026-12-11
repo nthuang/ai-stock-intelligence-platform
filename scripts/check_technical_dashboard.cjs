@@ -15,6 +15,10 @@ const {chromium} = require('playwright');
     }
     const count = await page.locator('#technical-price svg rect').count();
     assert.ok(count >= 100);
+    if (process.env.TEST_DESKTOP_SCREENSHOT) {
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.screenshot({path: process.env.TEST_DESKTOP_SCREENSHOT});
+    }
     await page.locator('#technical-overlays input[value="bb_upper"]').check();
     await page.locator('#technical-start').fill('2026-04-01');
     await page.locator('#technical-form button').click();

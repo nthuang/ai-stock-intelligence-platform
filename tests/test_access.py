@@ -1,6 +1,20 @@
 from fastapi.testclient import TestClient
 
 from backend import access, main
+import pytest
+
+
+@pytest.mark.parametrize('path,method', [('/ask','post'),('/stock-news','post'),('/ai-summary/latest','get')])
+def test_legacy_live_research_requires_key_before_any_work(monkeypatch,path,method):
+    monkeypatch.setenv('DATA_MODE','live')
+    monkeypatch.setenv('RESEARCH_API_KEY','release-test-key')
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unauthenticated request reached provider refresh'))
+    client=TestClient(main.app)
+    assert getattr(client,method)(path).status_code==403
+    assert getattr(client,method)(path,headers={'X-Research-Key':'wrong'}).status_code==403
+    # Valid authorization reaches route/body validation without weakening the gate.
+    if method=='post':
+        assert client.post(path,json={},headers={'X-Research-Key':'release-test-key'}).status_code==422
 
 
 def test_notification_endpoints_fail_closed(monkeypatch):
