@@ -1,3 +1,4 @@
+const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Optional browser verification: NODE_PATH must resolve a Playwright installation. */
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
@@ -7,7 +8,7 @@ const {chromium} = require('playwright');
     const page = await browser.newPage({viewport: {width: 1280, height: 900}});
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto((process.env.TEST_BASE_URL || 'http://127.0.0.1:18039') + '/dashboard');
+    await page.goto((process.env.TEST_BASE_URL || 'http://127.0.0.1:18039') + '/dashboard');await visit(page,'technical');
     await page.waitForSelector('#technical-price svg rect', {timeout: 30000});
     assert.match(await page.locator('#technical-status').innerText(), /AAPL: ok/);
     for (const panel of ['volume', 'rsi', 'macd']) {
@@ -19,6 +20,7 @@ const {chromium} = require('playwright');
       await page.evaluate(() => scrollTo(0, 0));
       await page.screenshot({path: process.env.TEST_DESKTOP_SCREENSHOT});
     }
+    await page.getByText('Chart overlays and annotations',{exact:true}).click();await expand(page,'#tech-settings');
     await page.locator('#technical-overlays input[value="bb_upper"]').check();
     await page.locator('#technical-start').fill('2026-04-01');
     await page.locator('#technical-form button').click();

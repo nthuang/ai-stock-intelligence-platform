@@ -1527,3 +1527,29 @@ The private helper cleaned up only its own random schemas and API process. Verif
 Compose containers and temporary local API are stopped after this run; data/volumes retained.
 Restart the retained disposable cluster before that command:
 `/usr/lib/postgresql/14/bin/pg_ctl -D "$(cat /tmp/valuation-pg-location)/data" -l /tmp/valuation-pg-restart.log -o '-h 127.0.0.1 -p 55443 -k /tmp -c timezone=UTC' start`.
+
+## December 11 · Research terminal redesign
+
+### Checkpoint 1 — audit and navigation
+
+Captured the running fictional Docker demo in Chromium at 1440×900, 1024×768 and 390×844 in [the before gallery](ux-review/before/contact.jpg). Inspected the chart, financial, filing, valuation, comparison, research, news, risk, screening and portfolio views. The original document put all workspaces in one scroll. On mobile, indicator controls filled the first screen. Filing and AI forms exposed keys and retrieval configuration, and Portfolio led with private account creation in public mode. Added hash navigation, separate research sections, shared surfaces and visible keyboard focus.
+
+### Checkpoint 2 — company overview
+
+Added the default price and financial overview, session-based chart ranges and a shared ticker/name selector. The overview reuses stored price, filing-period, technical and risk responses. Missing observations have explicit states. Historical workspace results are kept out of latest financial and technical summaries.
+
+### Checkpoint 3 — research
+
+Added a conversational question field, suggestions, compact and detailed presentation, searchable selections, evidence links and expandable exact provenance. Explicit domain and cutoff controls remain available. The existing stream, supervisor, checkpoint and authorization contracts are used.
+
+### Checkpoint 4 — stock research
+
+Technical chart settings, financial chart groups, filing search options and hypothetical DCF assumptions are accessible from dedicated research sections. Source identifiers and detailed calculation results are inspectable.
+
+### Checkpoint 5 — supporting workflows
+
+Moved news coverage, screening, comparison and portfolio into navigable views. Added coverage ranges, matched-filter chips, grouped comparison metrics and a sample portfolio landing flow.
+
+### Checkpoint 6 — settings and accessibility
+
+Moved access keys to session-only Settings controls. The public shell hides private recovery and transaction creation. Desktop/laptop navigation uses a rail and compact screen layouts use wrapping navigation. Source and control labels remain keyboard accessible. Post-change verification follows below.

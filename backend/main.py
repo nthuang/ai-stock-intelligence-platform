@@ -77,8 +77,18 @@ def dashboard():
         html=html.replace('<option>Fictional broad</option>','<option value="SPY">Fictional broad</option>').replace('<option>Fictional learning</option>','<option value="QQQ">Fictional learning</option>')
         html=html.replace("[...result.tickers,'SPY','QQQ']","[...result.tickers,'DEMO_BENCH','EDU_BENCH']").replace('Benchmarks SPY and QQQ','Fictional benchmarks').replace('relative to SPY','relative to the fictional benchmark')
         html=html.replace('Compare DEMO and DEMO','Compare DEMO and DEMOL').replace("['DEMO','DEMO']","['DEMO','DEMOL']")
-        return HTMLResponse(html)
+        return HTMLResponse(html.replace("<body>", '<body data-public="true">'))
     return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
+
+
+@app.get('/assets/dashboard.css', include_in_schema=False)
+def dashboard_styles():
+    return FileResponse(Path(__file__).parent / 'static' / 'dashboard.css', media_type='text/css')
+
+
+@app.get('/modules/{module}.js', include_in_schema=False)
+def terminal_module(module: Literal['terminal', 'presentation', 'overview', 'research-report']):
+    return FileResponse(Path(__file__).parent / 'static' / f'{module}.js', media_type='application/javascript')
 
 
 @app.get('/assets/filings.js',include_in_schema=False)

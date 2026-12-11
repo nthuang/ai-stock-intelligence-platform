@@ -1,3 +1,4 @@
+const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Run only against an isolated local demo with a test-created durable checkpoint. */
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -14,8 +15,8 @@ const {chromium}=require('playwright');
     .filter(key=>key in data).map(key=>[key,data[key]]));
    console.log('Checkpoint lookup',response.status(),JSON.stringify(safe));
   });
-  await page.goto(process.env.TEST_BASE_URL+'/dashboard');
-  await page.locator('#research-key').fill(process.env.TEST_RESEARCH_KEY);
+  await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'research');
+  await privateKey(page,'research-key',process.env.TEST_RESEARCH_KEY);await visit(page,'research');await expand(page,'#research-diagnostics');
   await page.getByText('Recover a private saved execution',{exact:true}).click();
   await page.locator('#research-resume-id').fill(process.env.TEST_RESEARCH_ID);
   await page.locator('#research-recover').click();
@@ -34,7 +35,7 @@ const {chromium}=require('playwright');
   await page.locator('#research-recover').click();
   await page.waitForFunction(()=>document.querySelector('#research-status').textContent==='Completed report available');
   await page.locator('#research-resume').click();
-  await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled && document.querySelector('#research-status').textContent.includes('deterministic_fallback'));
+  await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled && document.querySelector('#research-status').textContent.includes('Rule-based analysis'));
   assert.deepEqual(errors,[]);
   console.log('Research resume: private checkpoint lookup, real SSE recovery, stable ID, completed replay and mobile viewport passed');
  }finally{await browser.close();}

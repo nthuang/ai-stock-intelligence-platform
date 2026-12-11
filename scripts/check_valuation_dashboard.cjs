@@ -1,3 +1,4 @@
+const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Offline demo only; real API calculations, no external browser requests. */
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -5,8 +6,8 @@ const {chromium}=require('playwright');
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  const base=process.env.TEST_BASE_URL||'http://127.0.0.1:18061';
  await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
- page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/dashboard');
- await page.locator('#valuation-workspace > summary').click();await page.locator('#val-demo').click();
+ page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/dashboard');await visit(page,'valuation');
+ await visit(page,'valuation');await page.locator('#val-demo').click();
  await page.locator('#val-form button').first().click();await page.waitForFunction(()=>Math.abs(JSON.parse(document.querySelector('#val-result pre')?.textContent||'{}').values?.value_per_share-95)<1e-8);
  await page.locator('#val-method').selectOption('fcfe');await page.locator('#val-form button').first().click();await page.waitForFunction(()=>Math.abs(JSON.parse(document.querySelector('#val-result pre')?.textContent||'{}').values?.value_per_share-100)<1e-8);
  await page.locator('#val-demo').click();
@@ -20,12 +21,13 @@ const {chromium}=require('playwright');
  const submitted=page.waitForRequest(r=>r.url().endsWith('/research/stream')&&r.method()==='POST');
  await page.locator('#research-submit').click();const request=(await submitted).postDataJSON();assert.equal(request.valuation.method,'fcff');assert.equal(request.valuation.starting_cash_flow,100);assert.equal(request.cutoff,request.valuation.valuation_date);
  await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled&&document.querySelector('#research-stats').textContent.includes('tool calls'));
- assert.match(await page.locator('#research-report').innerText(),/Hypothetical valuation/);assert.match(await page.locator('#research-stats').innerText(),/0 model attempt reservations.*0 news requests/);
+ assert.match(await page.locator('#research-report').innerText(),/Hypothetical valuation/);await expand(page,'#research-diagnostics');assert.match(await page.locator('#research-stats').innerText(),/0 model attempt reservations.*0 news requests/);
+ await visit(page,'valuation');
  for(const [op,fields,result] of [['multiples',{metric:'5',multiple:'20'},'value_per_share'],['dividend-discount',{dividend:'2','dividend-growth':'0','equity-rate':'0.1'},'value_per_share'],['margin-of-safety',{intrinsic:'100',margin:'0.2',market:'70'},'threshold']]){
   await page.locator('#val-operation').selectOption(op);for(const [name,value]of Object.entries(fields))await page.locator('#calc-'+name).fill(value);
   const response=page.waitForResponse(r=>r.url().endsWith('/valuation/'+op));await page.locator('#val-financial-run').click();assert.equal((await response).status(),200);
  }
- await page.getByText('Company Comparisons',{exact:true}).click();await page.locator('#compare-companies').selectOption(['DEMO','AAPL']);await page.locator('#compare-run').click();await page.waitForSelector('#compare-result svg');assert.match(await page.locator('#compare-result').innerText(),/Unavailable/);
- await page.setViewportSize({width:390,height:844});assert.ok(await page.locator('#valuation-workspace').isVisible());await page.locator('#val-demo').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#val-cashflow').inputValue(),'100');assert.deepEqual(errors,[]);
+ await visit(page,'compare');await chooseCompanies(page,'compare-companies',['DEMO','AAPL']);await page.locator('#compare-run').click();await page.getByText('Comparison charts — separate scales for each metric').click();await page.waitForSelector('#compare-result svg');assert.match(await page.locator('#compare-result').innerText(),/Unavailable/);
+ await page.setViewportSize({width:390,height:844});await visit(page,'valuation');assert.ok(await page.locator('#valuation-workspace').isVisible());await page.locator('#val-demo').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#val-cashflow').inputValue(),'100');assert.deepEqual(errors,[]);
  console.log('Valuation/comparison browser checks passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});

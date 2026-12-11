@@ -1,10 +1,11 @@
+const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 const assert=require('node:assert/strict');const {chromium}=require('playwright');
 (async()=>{const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(process.env.TEST_BASE_URL))external.push(r.url());});
- await page.goto(process.env.TEST_BASE_URL+'/dashboard');
+ await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'news');
  await page.waitForFunction(()=>document.querySelector('#sentiment-companies')?.options.length>1);
- await page.locator('#sentiment-example').click();await page.locator('#sentiment-form button[type=submit]').click();
+ await page.getByText('Advanced sentiment settings',{exact:true}).click();await page.locator('#sentiment-example').click();await page.locator('#sentiment-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelector('#sentiment-articles').children.length===5);
  assert.match(await page.locator('#sentiment-status').innerText(),/FICTIONAL LABEL FIXTURES/);
  assert.equal(await page.locator('#sentiment-trend svg').count(),1);
@@ -18,10 +19,10 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  await page.waitForFunction(()=>document.querySelector('#research-evidence').textContent.includes('fictional-sentiment-fixture'));
  await page.locator('details').filter({has:page.locator('#research-evidence')}).locator(':scope > summary').click();
  await page.locator('#research-evidence summary').first().click();
- assert.match(await page.locator('#research-evidence').innerText(),/fictional-sentiment-fixture/);
- await page.locator('#sentiment-cutoff').fill('2026-06-22T14:05');await page.locator('#sentiment-form button[type=submit]').click();
+ await page.locator('#research-evidence details[open] details > summary').first().click();assert.match(await page.locator('#research-evidence').innerText(),/fictional-sentiment-fixture/);
+ await visit(page,'news');await page.locator('#sentiment-cutoff').fill('2026-06-22T14:05');await page.locator('#sentiment-form button[type=submit]').click();
  await page.waitForFunction(()=>document.querySelector('#sentiment-status').textContent.includes('no_coverage'));
- assert.equal(await page.locator('#sentiment-articles').textContent(),'');
+ assert.equal(await page.locator('#sentiment-articles article').count(),0);assert.match(await page.locator('#sentiment-articles').innerText(),/Tone is unavailable/);
  await page.setViewportSize({width:390,height:844});await page.locator('#sentiment-workspace').scrollIntoViewIfNeeded();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('Sentiment browser passed: fixture labeling, actual stored timeline, strict cutoff, classifier evidence, real News Agent SSE, mobile, zero external requests.');

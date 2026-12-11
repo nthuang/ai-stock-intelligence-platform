@@ -1,3 +1,4 @@
+const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Optional Playwright regression harness; uses the isolated synthetic demo. */
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
@@ -6,8 +7,8 @@ const {chromium} = require('playwright');
  try {
   const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto((process.env.TEST_BASE_URL||'http://127.0.0.1:18049')+'/dashboard');
-  await page.waitForSelector('#fundamental-income svg');
+  await page.goto((process.env.TEST_BASE_URL||'http://127.0.0.1:18049')+'/dashboard');await visit(page,'fundamental');
+  await page.locator('#fundamental-ticker').selectOption('DEMO');await page.locator('#fundamental-form button').click();await page.waitForSelector('#fundamental-income svg');
   assert.match(await page.locator('#fundamental-identity').innerText(),/SYNTHETIC/);
   assert.equal(await page.locator('#fundamental-cards .metric').count(),6);
   for(const key of ['income','fcf','margin','health'])assert.equal(await page.locator('#fundamental-'+key+' svg').count(),1);
@@ -15,13 +16,13 @@ const {chromium} = require('playwright');
   await page.locator('#fundamental-form button').click();
   await page.waitForFunction(()=>document.querySelector('#fundamental-status').textContent.includes('Period 2025-10-01'));
   await page.locator('#fundamental-statement').selectOption('cash');
-  assert.match(await page.locator('#fundamental-statements').innerText(),/Operating Cash Flow/);
+  assert.match(await page.locator('#fundamental-statements').innerText(),/Operating cash flow/i);
   await page.locator('#fundamental-statement').selectOption('balance');
-  assert.match(await page.locator('#fundamental-statements').innerText(),/Current Debt/);
+  assert.match(await page.locator('#fundamental-statements').innerText(),/Current debt/i);
   await page.locator('#fundamental-learn summary').focus();
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#fundamental-learn').getAttribute('open')!==null);
-  await page.locator('#fundamental-cutoff').fill('2025-05-01T12:00');
+  await page.getByText('Historical research',{exact:true}).click();await page.locator('#fundamental-cutoff').fill('2025-05-01T12:00');
   await page.locator('#fundamental-form button').click();
   await page.waitForFunction(()=>document.querySelector('#fundamental-status').textContent.includes('to 2025-03-31'));
   assert.equal(await page.locator('#fundamental-sources a').count(),0); // never fake SEC links for synthetic data
