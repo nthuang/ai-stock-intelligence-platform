@@ -1,0 +1,35 @@
+{
+  "scope": "Repeated fixed business-model query; small six-document frozen fictional corpus; real BGE and PostgreSQL/pgvector; no live data or ranking tune.",
+  "query_id": "demo-model",
+  "dataset_sha256": "b9b77a8bb1e75a1d4ca1e45e853b8269c993893969a9ee60f542d377b503fc4c",
+  "python": "3.13.5",
+  "corpus_documents": 6,
+  "human_acceptance": {
+    "worksheet_valid": true,
+    "independent_review_complete": false,
+    "judgments": 287
+  },
+  "results": {
+    "keyword": {
+      "first_after_corpus_evaluation_ms": 44.81719199975487,
+      "warm_n": 30,
+      "median_ms": 38.35347750100482,
+      "p95_ms": 66.62078765111801,
+      "errors": 0
+    },
+    "semantic": {
+      "first_after_corpus_evaluation_ms": 76.08948599954601,
+      "warm_n": 30,
+      "median_ms": 43.92996249953285,
+      "p95_ms": 56.68839060053868,
+      "errors": 0
+    },
+    "hybrid": {
+      "first_after_corpus_evaluation_ms": 43.46370200073579,
+      "warm_n": 30,
+      "median_ms": 46.74922750018595,
+      "p95_ms": 115.40700780096807,
+      "errors": 0
+    }
+  }
+}

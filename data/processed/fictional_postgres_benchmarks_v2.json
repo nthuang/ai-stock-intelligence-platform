@@ -1,0 +1,96 @@
+{
+  "scope": "Offline TestClient API with disposable PostgreSQL; sequential first call + warm samples. Cache measurements are actual SQL storage boundaries, not model-backed full report hits. Portfolio demo retains its isolated SQLite store.",
+  "python": "3.13.5",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "cpu": "x86_64",
+  "logical_cpus": 12,
+  "postgresql": "17.10",
+  "market_rows": 3125,
+  "lifespan_startup_ms": 180.09630400047172,
+  "samples": 30,
+  "workloads": {
+    "portfolio_postgres_service": {
+      "first_ms": 34.349417001067195,
+      "warm_n": 30,
+      "median_ms": 34.29305350073264,
+      "p95_ms": 52.99682315235259,
+      "errors": 0
+    },
+    "technical": {
+      "first_ms": 713.3299359993543,
+      "warm_n": 30,
+      "median_ms": 619.4599905011273,
+      "p95_ms": 938.1519705488241,
+      "errors": 0
+    },
+    "fundamental": {
+      "first_ms": 111.58897699715453,
+      "warm_n": 30,
+      "median_ms": 122.74561100093706,
+      "p95_ms": 250.04407984852145,
+      "errors": 0
+    },
+    "screening_1": {
+      "first_ms": 710.4488930017396,
+      "warm_n": 30,
+      "median_ms": 702.7150004978466,
+      "p95_ms": 970.8786675009828,
+      "errors": 0
+    },
+    "screening_3": {
+      "first_ms": 2353.1204239989165,
+      "warm_n": 30,
+      "median_ms": 2227.6111815008335,
+      "p95_ms": 2756.168332999368,
+      "errors": 0
+    },
+    "valuation": {
+      "first_ms": 19.21506500002579,
+      "warm_n": 30,
+      "median_ms": 4.4390759994712425,
+      "p95_ms": 14.279570650069216,
+      "errors": 0
+    },
+    "portfolio_separate_fixture": {
+      "first_ms": 216.23087799889618,
+      "warm_n": 30,
+      "median_ms": 61.95347799985029,
+      "p95_ms": 152.5092772493735,
+      "errors": 0
+    },
+    "research_offline_uncached": {
+      "first_ms": 1529.128229001799,
+      "warm_n": 30,
+      "median_ms": 193.72071050020168,
+      "p95_ms": 403.5183746991605,
+      "errors": 0
+    },
+    "research_cache_storage_hit": {
+      "first_ms": 3.749040999537101,
+      "warm_n": 30,
+      "median_ms": 1.9852810000884347,
+      "p95_ms": 3.071440750500187,
+      "errors": 0
+    },
+    "research_cache_storage_miss": {
+      "first_ms": 1.6872669984877575,
+      "warm_n": 30,
+      "median_ms": 0.897593001354835,
+      "p95_ms": 2.389354900697071,
+      "errors": 0
+    },
+    "sentiment_one_input": {
+      "first_ms": 6.60813899958157,
+      "warm_n": 30,
+      "median_ms": 3.904163997503929,
+      "p95_ms": 4.695072749018436,
+      "errors": 0
+    }
+  },
+  "peak_process_rss_kib_linux": 408952,
+  "limitations": [
+    "In-process transport; no concurrency or production scalability claim.",
+    "Only three synthetic monitored companies.",
+    "True model-backed full-report cache latency still requires approved provider verification."
+  ]
+}

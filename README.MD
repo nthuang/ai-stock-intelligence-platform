@@ -51,11 +51,12 @@ Measured offline warm medians include 2.56 ms for hypothetical DCF and 49.80 ms
 for fictional portfolio reconstruction (five in-process SQLite samples; not
 production latency). See [benchmark scope](docs/performance-benchmarks.md).
 
-![Current offline dashboard](docs/dashboard-current.png)
+![Current fictional public dashboard](docs/dashboard-fictional.png)
 
-Current isolated offline dashboard; [mobile technical view](docs/technical-mobile-current.png).
-Market panels include historical ticker fixtures; fictional DEMO research panels
-are labeled separately. Follow the [five-minute walkthrough and resume alternatives](docs/recruiter-walkthrough.md).
+Current verified fictional public dashboard; [mobile technical view](docs/technical-mobile-fictional.png).
+Three independently generated companies and two fictional benchmarks are separate
+from historical regression fixtures and private live data. See [public acceptance and startup](docs/fictional-public-demo.md)
+and the [five-minute walkthrough and resume alternatives](docs/recruiter-walkthrough.md).
 
 - [Financial methodology and valuation](docs/valuation.md)
 - [Fundamental analysis and safe database setup](docs/fundamental-analysis.md)
@@ -70,6 +71,6 @@ are labeled separately. Follow the [five-minute walkthrough and resume alternati
 - [Release checklist](docs/release-readiness.md), [upgrade operations](docs/operations.md) and [live validation approvals](docs/live-provider-validation.md)
 - [Historical implementation records](docs/implementation-history.md)
 
-**520-test full regression passed, zero failures/skips.** All eight workspace browser harnesses and private durable recovery passed. Verification includes PostgreSQL 17.10/pgvector 0.8.2 dump/restore, actual offline BGE and sentiment inference, and frozen synthetic retrieval integrity. Compatible upstream dependency upgrades remove vulnerable orjson; the release re-audit reports zero known vulnerabilities. Live legacy research routes now share research-key authorization. Human filing review, approved real-company/live-provider evaluation, Docker runtime builds and hosted CI remain pending; see the handoff.
+**526-test full regression passed, zero failures/skips.** Eight original browser harnesses, fictional public workflows and private durable recovery passed. Docker base/optional builds, isolated startup/restart, PostgreSQL/pgvector dump/restore and real network-disabled BGE/sentiment inference passed locally. Frozen retrieval integrity and the unchanged backtest passed; the all-profile dependency audit reports zero known vulnerabilities. Human review, approved live-provider acceptance and hosted CI remain pending; see the handoff.
 
 The [financial filing workspace](docs/financial-rag.md) integrates immutable SEC sources, local BGE embeddings and PostgreSQL hybrid retrieval with scoped Fundamental Agent tools, exact attributed excerpts, historical comparisons and pinned durable recovery. Explore Business Research under Fundamental Analysis; the public demo uses labeled fictional filings and fixture vectors. [Independent relevance review](docs/filing-relevance-review.md) is pending: synthetic evaluation scores are not real-issuer investment accuracy.

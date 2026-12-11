@@ -21,11 +21,12 @@ def limit():
 
 
 def entries(engine):
+    from backend.public_demo import active,COMPANIES
     with engine.connect() as connection:
         rows = connection.execute(select(WatchlistEntry.__table__)).mappings().all()
     # Compatibility for an initialized database before its first seed.
     if not rows:
-        return [{'ticker': ticker, 'name': name, 'active': True} for ticker, name in DEFAULTS.items()]
+        return [{'ticker': ticker, 'name': name, 'active': True} for ticker, name in (COMPANIES if active() else DEFAULTS).items()]
     return [dict(row) for row in rows if row['active']]
 
 
@@ -42,6 +43,8 @@ def missing_at(engine, market_date):
 
 
 def seed(engine):
+    from backend.public_demo import active,verify
+    if active():verify(engine);return
     from sqlalchemy.dialects.postgresql import insert as pg_insert
     from sqlalchemy.dialects.sqlite import insert as sqlite_insert
     insert = pg_insert if engine.dialect.name == 'postgresql' else sqlite_insert
@@ -53,6 +56,11 @@ def seed(engine):
 
 def ingestion_tickers(engine):
     return [*names(engine), *BENCHMARKS]
+
+
+def benchmark_names():
+    from backend.public_demo import active,BENCHMARKS as fictional
+    return fictional if active() else BENCHMARKS
 
 
 def validate_symbol(value):

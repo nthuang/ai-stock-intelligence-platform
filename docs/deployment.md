@@ -1,11 +1,11 @@
 # Offline demonstration deployment plan
 
-Prepared only: no hosted service, paid infrastructure or public deployment was
-created. Docker runtime remains blocked locally. This demonstration must not be
-described as validated real-company financial research.
-The current market overview includes historical real-ticker CSV fixtures. A
-strictly fictional-only public release still requires a reviewed fixture/content
-scope change; do not describe the existing Compose demo as satisfying that gate.
+No hosted service, paid infrastructure or public deployment was created. Local
+Docker runtime and fictional content acceptance now passed; see
+[December 11 verification](fictional-public-demo.md). Public data is independently
+generated, with three fictional equities and two fictional benchmarks. Existing
+historical regression CSVs remain separate and unchanged. This demonstration must
+not be described as validated real-company financial research.
 
 Use the existing Docker/Compose architecture on a single Linux host. Start with
 a provisional 2 vCPU/4 GiB memory budget and persistent storage sized from actual
@@ -28,7 +28,8 @@ python -m scripts.smoke_test --base-url http://127.0.0.1:18002
 docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml images
 ```
 
-These runtime commands are pending an available daemon. Record image IDs/sizes,
+These runtime commands were verified with a new isolated project on December 11.
+For each release, record image IDs/sizes,
 wall time to healthy, `docker stats --no-stream`, HTTP/browser results and all
 optional-feature unavailable states before approving hosting. Reuse the eight
 browser harnesses with TEST_BASE_URL and NODE_PATH; allow rate windows between

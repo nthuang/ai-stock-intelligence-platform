@@ -1,0 +1,18 @@
+{
+    "workload":  "Docker published loopback GET /health; PowerShell Invoke-RestMethod, no browser rendering",
+    "samples":  30,
+    "median_ms":  10.7088,
+    "p95_nearest_rank_ms":  25.212500000000002,
+    "failures":  0,
+    "error_rate":  0,
+    "api_image_bytes":  160425351,
+    "optional_image_bytes":  201641395,
+    "startup_seconds_including_cached_rebuild_and_dependency_initialization":  37.6037525,
+    "api_idle_memory_mib":  141.1,
+    "postgres_idle_memory_mib":  70.32,
+    "api_idle_cpu_percent":  0.2,
+    "postgres_idle_cpu_percent":  0,
+    "resource_note":  "Single idle docker stats snapshot after smoke; not load capacity or worst-case memory",
+    "api_image_bytes_at_resource_snapshot":  160420475,
+    "final_api_image_id":  "sha256:7421ba1f3ee4064757c5676db3fcf0b27e3ffda13397735de4be0c31f4c405c9"
+}

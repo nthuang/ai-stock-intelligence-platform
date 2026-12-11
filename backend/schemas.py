@@ -110,6 +110,7 @@ class AlertCompleteRequest(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    public_dataset: str | None = None
     latest_snapshot_observed_at: str | None = None
     status: Literal["healthy", "degraded"]
     database: str

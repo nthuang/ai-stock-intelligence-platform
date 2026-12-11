@@ -1,0 +1,8 @@
+{
+  "stage": "init",
+  "results": {
+    "status": "initialized",
+    "providers_contacted": false
+  },
+  "review_status": "operator review pending"
+}

@@ -1,0 +1,2665 @@
+{
+  "dataset_version": "financial-retrieval-v2-frozen",
+  "dataset_sha256": "b9b77a8bb1e75a1d4ca1e45e853b8269c993893969a9ee60f542d377b503fc4c",
+  "human_review": {
+    "worksheet_valid": true,
+    "independent_review_complete": false,
+    "judgments": 287
+  },
+  "release_accepted": false,
+  "labels_used": "proposed agent judgments, NOT human reviewed",
+  "corpus_version": "b04cfb768174262b6dbb8af9312e20c9ae28adf3be4badb236d11c6977cc8daf",
+  "model_version": "98db3e4872536ae8be01232a588cfa6ecb8f8b17b4cc332a318b0565034c75e8",
+  "gates": {
+    "recall@5": 0.8,
+    "mrr": 0.75,
+    "company_violations": 0,
+    "cutoff_violations": 0,
+    "excerpt_failures": 0
+  },
+  "configuration": {
+    "candidate_pool": 40,
+    "top_k": 10,
+    "rrf_k": 60,
+    "comparison_preserves_filings": true
+  },
+  "results": {
+    "keyword": {
+      "summary": {
+        "development": {
+          "recall@1": 0.39999999999999997,
+          "recall@3": 0.5666666666666667,
+          "recall@5": 0.5666666666666667,
+          "recall@10": 0.5666666666666667,
+          "precision@5": 0.26,
+          "mrr": 0.9,
+          "ndcg@10": 0.626611441926197,
+          "latency_mean_ms": 39.82113527308684,
+          "latency_p95_ms": 64.46470499940915,
+          "embedding_mean_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "empty_checks_passed": true
+        },
+        "held_out": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "precision@5": 0.2,
+          "mrr": 1.0,
+          "ndcg@10": 1.0,
+          "latency_mean_ms": 44.5481455722724,
+          "latency_p95_ms": 53.6422470031539,
+          "embedding_mean_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "empty_checks_passed": true
+        }
+      },
+      "per_query": [
+        {
+          "id": "demo-model",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo25a/Management Discussion",
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25/Risk Factors"
+          ],
+          "elapsed_ms": 33.827700000983896,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-segments",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Operating Segments",
+            "demo25a/Risk Factors",
+            "demo25/Business",
+            "demo25/Risk Factors"
+          ],
+          "elapsed_ms": 35.33332699953462,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-supply",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Risk Factors"
+          ],
+          "elapsed_ms": 37.749518000055104,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.6,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.3,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "demo-competition",
+          "split": "development",
+          "retrieved_labels": [],
+          "elapsed_ms": 32.7022930032399,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "5": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "10": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": true,
+          "graded_ndcg@10": 0.0
+        },
+        {
+          "id": "demo-strategy",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Management Discussion",
+            "demo25/Business"
+          ],
+          "elapsed_ms": 44.99998499886715,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-investment",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Liquidity and Capital Resources",
+            "demo25a/Operating Segments"
+          ],
+          "elapsed_ms": 52.85996000020532,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-ip",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Intellectual Property",
+            "demo25a/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Risk Factors"
+          ],
+          "elapsed_ms": 64.46470499940915,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "historical",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors"
+          ],
+          "elapsed_ms": 38.632780000625644,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "longitudinal",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Risk Factors"
+          ],
+          "elapsed_ms": 34.132729000702966,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.5,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.6666666666666666,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.4,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "missing",
+          "split": "development",
+          "retrieved_labels": [],
+          "elapsed_ms": 31.614457999239676,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            }
+          },
+          "empty_expected": true,
+          "empty_observed": true,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "ambiguous",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25/Risk Factors"
+          ],
+          "elapsed_ms": 31.715033001091797,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.5,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.6666666666666666,
+              "ndcg": 0.9197207891481876,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.4,
+              "ndcg": 0.9197207891481876,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.9197207891481876,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.9197207891481876
+        },
+        {
+          "id": "edu-model",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Business"
+          ],
+          "elapsed_ms": 41.608646999520715,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-concentration",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Risk Factors"
+          ],
+          "elapsed_ms": 49.41431800034479,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-regulation",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Risk Factors",
+            "edu25/Business"
+          ],
+          "elapsed_ms": 44.51778899965575,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-strategy",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Management Discussion",
+            "edu25/Capital Allocation"
+          ],
+          "elapsed_ms": 33.68675700039603,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-allocation",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Capital Allocation",
+            "edu25/Liquidity"
+          ],
+          "elapsed_ms": 46.662141001434065,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-liquidity",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Liquidity"
+          ],
+          "elapsed_ms": 53.6422470031539,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-competition",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Intellectual Property",
+            "edu25/Management Discussion",
+            "edu25/Business"
+          ],
+          "elapsed_ms": 42.30512000140152,
+          "embedding_ms": 0.0,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        }
+      ],
+      "failures": [
+        "demo-model",
+        "demo-segments",
+        "demo-competition",
+        "demo-strategy",
+        "demo-investment",
+        "demo-ip"
+      ]
+    },
+    "semantic": {
+      "summary": {
+        "development": {
+          "recall@1": 0.3333333333333333,
+          "recall@3": 0.5833333333333334,
+          "recall@5": 0.6166666666666667,
+          "recall@10": 0.6666666666666666,
+          "precision@5": 0.3,
+          "mrr": 0.9,
+          "ndcg@10": 0.6530540159355247,
+          "latency_mean_ms": 45.05964300022408,
+          "latency_p95_ms": 55.447417002142174,
+          "embedding_mean_ms": 7.882789272447223,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "empty_checks_passed": true
+        },
+        "held_out": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "precision@5": 0.2,
+          "mrr": 1.0,
+          "ndcg@10": 1.0,
+          "latency_mean_ms": 46.672824571682476,
+          "latency_p95_ms": 58.78049499733606,
+          "embedding_mean_ms": 9.137730142226376,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "empty_checks_passed": true
+        }
+      },
+      "per_query": [
+        {
+          "id": "demo-model",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo24/Intellectual Property",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 55.447417002142174,
+          "embedding_ms": 10.226233000139473,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-segments",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Operating Segments",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo24/Intellectual Property",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 48.19068000142579,
+          "embedding_ms": 7.7722919995721895,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-supply",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo25/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo25a/Management Discussion",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 44.18943199925707,
+          "embedding_ms": 7.833134997781599,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.6,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.3,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "demo-competition",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo25a/Risk Factors",
+            "demo25/Business",
+            "demo25/Risk Factors",
+            "demo24/Intellectual Property",
+            "demo25a/Management Discussion",
+            "demo25a/Operating Segments"
+          ],
+          "elapsed_ms": 44.28017800091766,
+          "embedding_ms": 7.0501519985555205,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.6666666666666666,
+              "precision": 0.6666666666666666,
+              "ndcg": 0.7039180890341347,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.6,
+              "ndcg": 0.8854598815714874,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.3,
+              "ndcg": 0.8854598815714874,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.8854598815714875
+        },
+        {
+          "id": "demo-strategy",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Management Discussion",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Risk Factors",
+            "demo25/Business",
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25a/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 45.52843399869744,
+          "embedding_ms": 8.719980000023497,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-investment",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo25a/Operating Segments",
+            "demo25/Business",
+            "demo25a/Management Discussion",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 45.19977800009656,
+          "embedding_ms": 8.622807999927318,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-ip",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Intellectual Property",
+            "demo24/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 40.87415100002545,
+          "embedding_ms": 7.2455640001862776,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "historical",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo24/Business",
+            "demo24/Management Discussion",
+            "demo24/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 45.40925800029072,
+          "embedding_ms": 8.036531999096042,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "longitudinal",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo25a/Liquidity and Capital Resources",
+            "demo25/Liquidity and Capital Resources",
+            "demo25/Risk Factors",
+            "demo24/Intellectual Property",
+            "demo25/Intellectual Property",
+            "demo25a/Intellectual Property",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 42.970770999090746,
+          "embedding_ms": 7.843200000934303,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 0.5,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.38685280723454163,
+              "reciprocal_rank": 0.5
+            },
+            "5": {
+              "recall": 0.5,
+              "precision": 0.2,
+              "ndcg": 0.38685280723454163,
+              "reciprocal_rank": 0.5
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.6052602440527057,
+              "reciprocal_rank": 0.5
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.6052602440527058
+        },
+        {
+          "id": "missing",
+          "split": "development",
+          "retrieved_labels": [],
+          "elapsed_ms": 40.428018000966404,
+          "embedding_ms": 6.516975001432002,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            }
+          },
+          "empty_expected": true,
+          "empty_observed": true,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "ambiguous",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo25/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo25a/Management Discussion",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 43.13795599955483,
+          "embedding_ms": 6.843810999271227,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.6666666666666666,
+              "ndcg": 0.6934264036172708,
+              "reciprocal_rank": 0.5
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.4,
+              "ndcg": 0.6934264036172708,
+              "reciprocal_rank": 0.5
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.6934264036172708,
+              "reciprocal_rank": 0.5
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.6934264036172708
+        },
+        {
+          "id": "edu-model",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Business",
+            "edu25/Liquidity",
+            "edu25/Capital Allocation",
+            "edu25/Risk Factors",
+            "edu25/Intellectual Property",
+            "edu25/Management Discussion"
+          ],
+          "elapsed_ms": 48.89597900182707,
+          "embedding_ms": 7.677023997530341,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-concentration",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Risk Factors",
+            "edu25/Management Discussion",
+            "edu25/Capital Allocation",
+            "edu25/Intellectual Property",
+            "edu25/Liquidity",
+            "edu25/Business"
+          ],
+          "elapsed_ms": 58.78049499733606,
+          "embedding_ms": 15.735387998574879,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-regulation",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Risk Factors",
+            "edu25/Capital Allocation",
+            "edu25/Liquidity",
+            "edu25/Intellectual Property",
+            "edu25/Business",
+            "edu25/Management Discussion"
+          ],
+          "elapsed_ms": 44.625933001952944,
+          "embedding_ms": 7.350716001383262,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-strategy",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Management Discussion",
+            "edu25/Capital Allocation",
+            "edu25/Risk Factors",
+            "edu25/Liquidity",
+            "edu25/Business",
+            "edu25/Intellectual Property"
+          ],
+          "elapsed_ms": 41.49421600232017,
+          "embedding_ms": 8.990395999717293,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-allocation",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Capital Allocation",
+            "edu25/Liquidity",
+            "edu25/Risk Factors",
+            "edu25/Management Discussion",
+            "edu25/Business",
+            "edu25/Intellectual Property"
+          ],
+          "elapsed_ms": 44.610091998038115,
+          "embedding_ms": 8.092161999229575,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-liquidity",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Liquidity",
+            "edu25/Risk Factors",
+            "edu25/Capital Allocation",
+            "edu25/Business",
+            "edu25/Management Discussion",
+            "edu25/Intellectual Property"
+          ],
+          "elapsed_ms": 44.647975999396294,
+          "embedding_ms": 8.124382999085356,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-competition",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Intellectual Property",
+            "edu25/Risk Factors",
+            "edu25/Capital Allocation",
+            "edu25/Business",
+            "edu25/Management Discussion",
+            "edu25/Liquidity"
+          ],
+          "elapsed_ms": 43.65508100090665,
+          "embedding_ms": 7.994042000063928,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        }
+      ],
+      "failures": [
+        "demo-model",
+        "demo-segments",
+        "demo-strategy",
+        "demo-investment",
+        "demo-ip",
+        "longitudinal"
+      ]
+    },
+    "hybrid": {
+      "summary": {
+        "development": {
+          "recall@1": 0.3833333333333333,
+          "recall@3": 0.6333333333333333,
+          "recall@5": 0.6666666666666666,
+          "recall@10": 0.6666666666666666,
+          "precision@5": 0.32,
+          "mrr": 0.95,
+          "ndcg@10": 0.6845000704450729,
+          "latency_mean_ms": 54.06679627247451,
+          "latency_p95_ms": 90.22576400093385,
+          "embedding_mean_ms": 8.961322454772677,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "empty_checks_passed": true
+        },
+        "held_out": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "recall@10": 1.0,
+          "precision@5": 0.2,
+          "mrr": 1.0,
+          "ndcg@10": 1.0,
+          "latency_mean_ms": 54.198802856782486,
+          "latency_p95_ms": 59.256345997710014,
+          "embedding_mean_ms": 10.151018428067411,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "empty_checks_passed": true
+        }
+      },
+      "per_query": [
+        {
+          "id": "demo-model",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25/Risk Factors",
+            "demo25a/Management Discussion",
+            "demo24/Liquidity and Capital Resources",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 46.389360999455675,
+          "embedding_ms": 7.254662003106205,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-segments",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Operating Segments",
+            "demo25/Business",
+            "demo25a/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo24/Risk Factors",
+            "demo24/Intellectual Property",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 46.54195699913544,
+          "embedding_ms": 6.9767909990332555,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-supply",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25/Risk Factors",
+            "demo25a/Management Discussion",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 58.17876199944294,
+          "embedding_ms": 13.563976001023548,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.6,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.3,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "demo-competition",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo25a/Risk Factors",
+            "demo25/Business",
+            "demo25/Risk Factors",
+            "demo24/Intellectual Property",
+            "demo25a/Management Discussion",
+            "demo25a/Operating Segments"
+          ],
+          "elapsed_ms": 90.22576400093385,
+          "embedding_ms": 7.371874999080319,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.6666666666666666,
+              "precision": 0.6666666666666666,
+              "ndcg": 0.7039180890341347,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.6,
+              "ndcg": 0.8854598815714874,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.3,
+              "ndcg": 0.8854598815714874,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.8854598815714875
+        },
+        {
+          "id": "demo-strategy",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Management Discussion",
+            "demo25/Business",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25a/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 46.13488600080018,
+          "embedding_ms": 8.140006997564342,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-investment",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Liquidity and Capital Resources",
+            "demo25a/Operating Segments",
+            "demo25/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo25/Business",
+            "demo25a/Management Discussion",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 46.54438699799357,
+          "embedding_ms": 9.07204600298428,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "demo-ip",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Intellectual Property",
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 51.33297000065795,
+          "embedding_ms": 8.795306999672903,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.3333333333333333,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 0.3333333333333333,
+              "precision": 0.3333333333333333,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 0.3333333333333333,
+              "precision": 0.2,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 0.3333333333333333,
+              "precision": 0.1,
+              "ndcg": 0.46927872602275644,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.4692787260227565
+        },
+        {
+          "id": "historical",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo24/Business",
+            "demo24/Management Discussion",
+            "demo24/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 53.84013599905302,
+          "embedding_ms": 9.457514999667183,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "longitudinal",
+          "split": "development",
+          "retrieved_labels": [
+            "demo25a/Risk Factors",
+            "demo24/Risk Factors",
+            "demo25/Risk Factors",
+            "demo24/Liquidity and Capital Resources",
+            "demo25a/Liquidity and Capital Resources",
+            "demo25/Liquidity and Capital Resources",
+            "demo24/Intellectual Property",
+            "demo25/Intellectual Property",
+            "demo25a/Intellectual Property",
+            "demo25a/Management Discussion"
+          ],
+          "elapsed_ms": 51.105222999467514,
+          "embedding_ms": 9.481594999670051,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.5,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.6666666666666666,
+              "ndcg": 0.9197207891481876,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.4,
+              "ndcg": 0.9197207891481876,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.9197207891481876,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.9197207891481876
+        },
+        {
+          "id": "missing",
+          "split": "development",
+          "retrieved_labels": [],
+          "elapsed_ms": 52.33050899914815,
+          "embedding_ms": 9.397093999723438,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 0.0
+            }
+          },
+          "empty_expected": true,
+          "empty_observed": true,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "ambiguous",
+          "split": "development",
+          "retrieved_labels": [
+            "demo24/Risk Factors",
+            "demo25a/Risk Factors",
+            "demo25/Risk Factors",
+            "demo25a/Management Discussion",
+            "demo24/Liquidity and Capital Resources",
+            "demo25/Business",
+            "demo25a/Operating Segments",
+            "demo24/Intellectual Property"
+          ],
+          "elapsed_ms": 52.11080400113133,
+          "embedding_ms": 9.063679000973934,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 0.0,
+              "precision": 0.0,
+              "ndcg": 0.0,
+              "reciprocal_rank": 0.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.6666666666666666,
+              "ndcg": 0.6934264036172708,
+              "reciprocal_rank": 0.5
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.4,
+              "ndcg": 0.6934264036172708,
+              "reciprocal_rank": 0.5
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 0.6934264036172708,
+              "reciprocal_rank": 0.5
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 0.6934264036172708
+        },
+        {
+          "id": "edu-model",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Business",
+            "edu25/Liquidity",
+            "edu25/Capital Allocation",
+            "edu25/Risk Factors",
+            "edu25/Intellectual Property",
+            "edu25/Management Discussion"
+          ],
+          "elapsed_ms": 56.86944600165589,
+          "embedding_ms": 10.954748999211006,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-concentration",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Risk Factors",
+            "edu25/Management Discussion",
+            "edu25/Capital Allocation",
+            "edu25/Intellectual Property",
+            "edu25/Liquidity",
+            "edu25/Business"
+          ],
+          "elapsed_ms": 58.2979200007685,
+          "embedding_ms": 10.348755000450183,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-regulation",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Risk Factors",
+            "edu25/Business",
+            "edu25/Capital Allocation",
+            "edu25/Liquidity",
+            "edu25/Intellectual Property",
+            "edu25/Management Discussion"
+          ],
+          "elapsed_ms": 58.09437499920023,
+          "embedding_ms": 10.144290998141514,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-strategy",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Management Discussion",
+            "edu25/Capital Allocation",
+            "edu25/Risk Factors",
+            "edu25/Liquidity",
+            "edu25/Business",
+            "edu25/Intellectual Property"
+          ],
+          "elapsed_ms": 59.256345997710014,
+          "embedding_ms": 11.71672700002091,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-allocation",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Capital Allocation",
+            "edu25/Liquidity",
+            "edu25/Risk Factors",
+            "edu25/Management Discussion",
+            "edu25/Business",
+            "edu25/Intellectual Property"
+          ],
+          "elapsed_ms": 50.935136001498904,
+          "embedding_ms": 11.213253997993888,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-liquidity",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Liquidity",
+            "edu25/Risk Factors",
+            "edu25/Capital Allocation",
+            "edu25/Business",
+            "edu25/Management Discussion",
+            "edu25/Intellectual Property"
+          ],
+          "elapsed_ms": 48.037780998129165,
+          "embedding_ms": 8.369933999347268,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        },
+        {
+          "id": "edu-competition",
+          "split": "held_out",
+          "retrieved_labels": [
+            "edu25/Intellectual Property",
+            "edu25/Management Discussion",
+            "edu25/Business",
+            "edu25/Risk Factors",
+            "edu25/Capital Allocation",
+            "edu25/Liquidity"
+          ],
+          "elapsed_ms": 47.900615998514695,
+          "embedding_ms": 8.309419001307106,
+          "company_violations": 0,
+          "cutoff_violations": 0,
+          "excerpt_failures": 0,
+          "duplicate_rate": 0.0,
+          "metrics": {
+            "1": {
+              "recall": 1.0,
+              "precision": 1.0,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "3": {
+              "recall": 1.0,
+              "precision": 0.3333333333333333,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "5": {
+              "recall": 1.0,
+              "precision": 0.2,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            },
+            "10": {
+              "recall": 1.0,
+              "precision": 0.1,
+              "ndcg": 1.0,
+              "reciprocal_rank": 1.0
+            }
+          },
+          "empty_expected": false,
+          "empty_observed": false,
+          "graded_ndcg@10": 1.0
+        }
+      ],
+      "failures": [
+        "demo-model",
+        "demo-segments",
+        "demo-strategy",
+        "demo-investment",
+        "demo-ip"
+      ]
+    }
+  }
+}

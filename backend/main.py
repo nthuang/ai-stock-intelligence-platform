@@ -48,6 +48,8 @@ async def lifespan(app):
         raise RuntimeError('Public demo requires DATA_MODE=demo')
     from backend.migrations import require_current
     require_current(engine)
+    from backend.public_demo import active,verify
+    if active():verify(engine)
     task = asyncio.create_task(refresh_loop()) if market_refresh.live else None
     try:
         yield
@@ -67,6 +69,15 @@ prices = StockPrice.__table__
 
 @app.get("/dashboard", include_in_schema=False)
 def dashboard():
+    from backend.public_demo import active
+    if active():
+        from fastapi.responses import HTMLResponse
+        html=(Path(__file__).parent/'static'/'dashboard.html').read_text(encoding='utf-8')
+        for before,after in [('AAPL','DEMO'),('AMZN','DEMOL'),('MSFT','EDUCO'),('NVDA','DEMOL'),('TSLA','EDUCO'),('Apple','DEMO Learning'),('Amazon','DEMOL Logistics'),('Microsoft','EDUCO Learning'),('Nvidia','DEMOL Logistics'),('Tesla','EDUCO Learning'),('S&amp;P 500 ETF','Fictional broad benchmark'),('Nasdaq-100 ETF','Fictional learning benchmark'),('SPY ·','Fictional broad ·'),('QQQ ·','Fictional learning ·'),('>SPY<','>Fictional broad<'),('>QQQ<','>Fictional learning<'),('Historical demo snapshot','FICTIONAL independently generated demo snapshot')]:html=html.replace(before,after)
+        html=html.replace('<option>Fictional broad</option>','<option value="SPY">Fictional broad</option>').replace('<option>Fictional learning</option>','<option value="QQQ">Fictional learning</option>')
+        html=html.replace("[...result.tickers,'SPY','QQQ']","[...result.tickers,'DEMO_BENCH','EDU_BENCH']").replace('Benchmarks SPY and QQQ','Fictional benchmarks').replace('relative to SPY','relative to the fictional benchmark')
+        html=html.replace('Compare DEMO and DEMO','Compare DEMO and DEMOL').replace("['DEMO','DEMO']","['DEMO','DEMOL']")
+        return HTMLResponse(html)
     return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
 
 
@@ -87,6 +98,11 @@ def sentiment_dashboard_script():
 
 @app.get('/assets/portfolio.js',include_in_schema=False)
 def portfolio_dashboard_script():
+    from backend.public_demo import active
+    if active():
+        from fastapi.responses import Response
+        script=(Path(__file__).parent/'static'/'portfolio.js').read_text(encoding='utf-8').replace('"AAPL":"0.5"','"DEMO":"0.5"')
+        return Response(script,media_type='application/javascript')
     return FileResponse(Path(__file__).parent/'static'/'portfolio.js',media_type='application/javascript')
 
 
@@ -164,7 +180,8 @@ def health():
     refresh = market_refresh.status()
     degraded = stale or (market_refresh.live and (refresh["refresh_error"] is not None or refresh["last_successful_fetch"] is None
                                                   or snapshot_observed_at is None))
-    return {"status": "degraded" if degraded else "healthy", "database": "connected",
+    from backend.public_demo import active,VERSION
+    return {"public_dataset":VERSION if active() else None,"status": "degraded" if degraded else "healthy", "database": "connected",
             "rows": row_count, "latest_date": latest.date().isoformat() if latest else None,
             "age_days": age, "stale": stale, 'latest_snapshot_observed_at': snapshot_observed_at, **refresh}
 
@@ -453,7 +470,7 @@ def benchmarks():
     market_refresh.ensure()
     with engine.connect() as connection:
         rows = []
-        for ticker, name in universe.BENCHMARKS.items():
+        for ticker, name in universe.benchmark_names().items():
             record = connection.execute(select(prices).where(prices.c.ticker == ticker)
                                         .order_by(prices.c.date.desc()).limit(1)).mappings().first()
             rows.append({'ticker': ticker, 'name': name, 'status': 'ok' if record else 'unavailable',
@@ -469,7 +486,7 @@ def technical_analysis(ticker: str, start: date | None = None, end: date | None 
                        tolerance:float=Query(default=.02,ge=.005,le=.05)):
     from backend.technical import report
     ticker = ticker.upper()
-    if ticker not in {*universe.names(engine), *universe.BENCHMARKS} and not (synthetic and ticker=='DEMO' and os.getenv('DATA_MODE')=='demo'):
+    if ticker not in {*universe.names(engine), *universe.benchmark_names()} and not (synthetic and ticker=='DEMO' and os.getenv('DATA_MODE')=='demo'):
         raise HTTPException(status_code=404, detail='Ticker is not in the monitored universe')
     if start and end and start > end:
         raise HTTPException(status_code=422, detail='start must be on or before end')
@@ -480,7 +497,8 @@ def technical_analysis(ticker: str, start: date | None = None, end: date | None 
     result = report(engine, ticker, start=start, end=end, cutoff=cutoff,synthetic=synthetic,
                     parameters={'stochastic':stochastic,'cci':cci,'roc':roc},structure_parameters={'pivot_window':pivot_window,'tolerance':tolerance})
     result['refresh'] = market_refresh.status()
-    if synthetic:
+    from backend.public_demo import active as public_active
+    if synthetic and not public_active():
         from backend.technical_demo import risk
         result['quantitative_context']=risk(cutoff or datetime.now(timezone.utc))
     else:

@@ -18,6 +18,7 @@
 #screening-workspace input,#screening-workspace select,#technical-form input,#technical-form select,#technical-panel{min-width:0;max-width:100%;width:100%}
 #screening-workspace input[type=checkbox],#technical-form input[type=checkbox]{width:auto}
 #screening-workspace pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.news-controls label{min-width:0;max-width:100%}.news-controls select{min-width:0;max-width:100%}
 </style></head>
 <body><main>
 <header><div><div class="eyebrow">Market Observatory / Research demo</div><h1>Stock Intelligence</h1><p>Your watchlist. Market context. Traceable observations.</p></div><a href="/docs">API documentation ↗</a></header>
@@ -607,7 +608,7 @@ el('research-form').onsubmit=event=>{
  streamResearch('/research/stream',body);
 };
 Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{
- for(const ticker of [...tickers.tickers,...(health.mode==='demo'?['DEMO']:[])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — synthetic financial company':ticker;el('research-companies').append(option);}
+ for(const ticker of new Set([...tickers.tickers,...(health.mode==='demo'?['DEMO']:[])])){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — synthetic financial company':ticker;el('research-companies').append(option);}
  if(health.mode==='demo'){el('research-mode-note').textContent='Offline demonstration: deterministic evidence and interpretations, no model or external provider calls. DEMO financial statements are synthetic. Missing domains are shown explicitly.';el('research-example').hidden=false;}
 }).catch(error=>{el('research-status').textContent=error.message;});
 

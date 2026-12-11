@@ -11,6 +11,15 @@ def check(base_url: str) -> None:
             return json.load(response)
 
     health = get('/health')
+    if health.get('public_dataset')=='fictional-public-v1':
+        assert set(get('/tickers')['tickers'])=={'DEMO','DEMOL','EDUCO'}
+        assert {r['ticker'] for r in get('/benchmarks')['benchmarks']}=={'DEMO_BENCH','EDU_BENCH'}
+        assert get('/analytics')['benchmark_status']=='ok'
+        assert get('/technical/DEMO')['latest']['sma_200'] is not None
+        assert get('/fundamentals/EDUCO?period=annual')['synthetic'] is True
+        assert all(r['Ticker'] in {'DEMO','DEMOL','EDUCO'} for r in get('/stocks?limit=1000'))
+        print('Fictional public HTTP smoke passed: independent companies, benchmarks, warm indicators, financials, no real ticker observations')
+        return
     if health['mode'] == 'demo':
         financial = get('/fundamentals/DEMO?period=annual&limit=4')
         assert financial['synthetic'] is True

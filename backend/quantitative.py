@@ -92,6 +92,8 @@ def metrics(frame, tickers, benchmark, *, sessions=21, window=60, as_of=None):
 
 
 def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None):
+    from backend.public_demo import active
+    if active():benchmark={'SPY':'DEMO_BENCH','QQQ':'EDU_BENCH'}.get(benchmark,benchmark)
     tickers = list(names(engine))
     table = StockPrice.__table__
     with engine.connect() as connection:

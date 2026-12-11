@@ -1,5 +1,12 @@
 # Operations and operator-controlled upgrade
 
+December 11: the existing procedure passed synthetic rehearsal against new Docker
+PostgreSQL 17.10/pgvector 0.8.2 infrastructure, including complete dump/restore and
+identity/vector preservation. Artifact: `fictional_docker_pgvector_restore.json`.
+No actual private backup was provided or used. Public initialization now refuses
+existing populated volumes; it is not an upgrade/sanitization path for private data.
+Use the private procedure below only after separately approving its target.
+
 No existing stock-review configuration, database, credentials or volumes were
 inspected or modified. The following live procedure is prepared, not executed.
 Use a maintenance window and separately approve the exact target before any live

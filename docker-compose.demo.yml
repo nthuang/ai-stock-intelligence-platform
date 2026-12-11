@@ -11,6 +11,8 @@ x-demo-env: &demo-env
   TAVILY_API_KEY: ""
   NOTIFICATION_API_KEY: ""
   WATCHLIST_API_KEY: ""
+  PORTFOLIO_API_KEY: ""
+  PORTFOLIO_LLM_ENABLED: "false"
 
 services:
   migrate:

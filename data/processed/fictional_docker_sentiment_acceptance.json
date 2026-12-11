@@ -1,0 +1,10 @@
+{
+  "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+  "offline": true,
+  "load_seconds": 0.4128225910026231,
+  "three_input_seconds": 0.00844700100060436,
+  "label_mapping_checks": 3,
+  "truncation_checked": true,
+  "peak_process_rss_kib_linux": 202876,
+  "limitation": "Integrity examples and resource measurement, not independent production accuracy or calibration."
+}

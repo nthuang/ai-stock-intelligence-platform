@@ -19,6 +19,12 @@ DEMO_PATH = Path(__file__).resolve().parent.parent / "data/processed/stocks_proc
 
 def ingest(mode: str) -> None:
     require_current(engine)
+    from backend.public_demo import active,seed as public_seed
+    if active():
+        if mode!='demo':raise RuntimeError('Public demo cannot load live data')
+        public_seed(engine)
+        logger.info('Verified independently generated fictional public data')
+        return
     seed(engine)
     if mode == "demo":
         frame = pd.read_csv(DEMO_PATH)

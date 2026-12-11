@@ -84,30 +84,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Verify technical and fundamental browser workspaces
+      - name: Verify fictional-only public container and all existing private workspaces
         run: |
           npm install --prefix /tmp/market-browser playwright@1.65.1
           node /tmp/market-browser/node_modules/playwright/cli.js install --with-deps chromium
-          sleep 65 # public-demo per-client rate window after smoke checks
-          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_technical_dashboard.cjs
-          sleep 65
-          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_fundamental_dashboard.cjs
-          sleep 65
-          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_research_dashboard.cjs
-          sleep 65
-          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_valuation_dashboard.cjs
+          sleep 65 # preserve public rate window after HTTP smoke
+          NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_public_dashboard.cjs
+          NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers
       - name: Verify private checkpoint recovery in Chromium
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_research_resume
-      - name: Verify new filing workspace and public-demo boundaries
-        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness filing
-      - name: Verify public screening, chart annotations and research transfer
-        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness screening
-      - name: Verify private sentiment and portfolio workflows
-        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --harness sentiment --harness portfolio
-      - name: Verify public sentiment boundaries
-        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness sentiment
-      - name: Verify public portfolio isolation and write rejection
-        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness portfolio
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down

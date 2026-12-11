@@ -1,0 +1,13 @@
+{
+  "model_version": "98db3e4872536ae8be01232a588cfa6ecb8f8b17b4cc332a318b0565034c75e8",
+  "dimension": 384,
+  "documents": 16,
+  "load_seconds": 1.1907011000002967,
+  "document_seconds": 0.08236387400029344,
+  "documents_per_second": 194.25992516989908,
+  "query_seconds": 0.010250347000692273,
+  "peak_process_rss_kib_linux": 388512,
+  "runtime": "CPU, two inference threads; short synthetic inputs; single run, not a benchmark",
+  "offline": true,
+  "real_tokenizer_chunk_checks": 8
+}

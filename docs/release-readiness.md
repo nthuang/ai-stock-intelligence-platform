@@ -6,10 +6,10 @@ verification does not establish live-provider accuracy or independent evaluation
 | Category | Actual status |
 | --- | --- |
 | Implementation complete | Four-agent terminal and eight workspaces; forward application revisions 1–4, checkpoint revision 2 |
-| Locally verified | Current 520 tests passed, zero failures/skips (84.58s, one upstream warning); native PG17/pgvector, real models, eight browsers/SSE and restore checks |
+| Locally verified | Current 526 tests passed, zero failures/skips (94.06s, one upstream warning); native PG17/pgvector, real models, eight legacy browsers plus fictional public browser/SSE and restore checks |
 | Live verified | None in this cycle; separate approval required for each provider |
 | Human acceptance pending | 287 filing judgments and 17 sentiment cases; frozen split/content/grades untouched |
-| Environment blocked | Docker Desktop distribution stopped, default engine pipe missing; image sizes/startup/runtime not measured |
+| Docker locally verified | December 11 base/public and optional CPU images built; isolated startup, fictional HTTP/browser, restart, real offline models and PG/pgvector restore passed |
 | Hosted deployment verified | None; no push, hosted CI run or deployment performed |
 
 Confirmed fix: legacy live `/ask`, `/stock-news` and `/ai-summary/latest` were
@@ -37,11 +37,10 @@ deployment with no private credentials or reachable private database. Demo mode
 alone is not data sanitization: never reuse the personal database. Local private
 mode is a trusted-network application, not general multi-tenant authentication.
 
-Content gate: existing market CSV fixtures use real ticker names and are displayed
-as historical demo snapshots, while DEMO filings/sentiment/portfolio are fictional.
-The current demo must not be described as entirely fictional-only. Reconcile this
-with the requested fictional-only public-release scope before hosting; the current
-isolated verification does not certify that content requirement.
+Content gate complete locally: [fictional public acceptance](fictional-public-demo.md).
+Public ingest never reads the preserved historical CSVs; startup rejects an
+unmarked, nonfictional or inconsistent database instead of sanitizing it. The
+original historical fixtures are retained only for regression paths.
 
 Read [operations/upgrade](operations.md), [deployment](deployment.md),
 [provider approval matrix](live-provider-validation.md), [measurements](performance-benchmarks.md)

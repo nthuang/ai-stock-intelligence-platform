@@ -21,6 +21,68 @@ schema drift or ambiguous source identity. Do not reset budgets to finish a pilo
 
 ## Pilot preparation
 
+December 11: `scripts.approved_pilot` is now prepared and its scope/DSN guards
+are regression tested. Only its offline `init` stage was run, on the new owned
+`market_pilot_20261211_ready` database. No provider stage was run. Initialization
+creates application schema, three-company membership and an isolated-pilot marker;
+it refuses existing tables. Subsequent stages reject unexpected membership or any
+portfolio rows. CLI acknowledgment does not replace approval in this conversation.
+
+Exact WSL/Linux commands, from the repository, using the prepared owned cluster
+(restart it only if present; restore ephemeral resources only if absent):
+
+```bash
+export PYTHON_DOTENV_DISABLED=1 PORTFOLIO_LLM_ENABLED=false
+export PATH="/tmp/market-sentiment-venv/bin:/tmp/market-sentiment-pg17/bin:$PATH"
+export PILOT_DATABASE_URL="postgresql+psycopg2://$(id -un)@127.0.0.1:55447/market_pilot_20261211_ready"
+# Already initialized in this cycle: do NOT run init against existing tables.
+# For a NEW differently named market_pilot_* DB only:
+# python -m scripts.approved_pilot --stage init --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-init-new.json
+
+# Execute EACH following command only AFTER that specific provider approval.
+python -m scripts.approved_pilot --stage market --approved-stage market --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-market-first.json
+python -m scripts.approved_pilot --stage facts --approved-stage facts --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-facts-first.json
+```
+
+Market stage requests only AAPL/MSFT/NVDA/SPY/QQQ via existing bounded transport;
+it does not overwrite regression CSVs. Internal Yahoo transport can issue multiple
+HTTP attempts per logical symbol; do not call five logical downloads five HTTP
+requests. A second incremental pass requires the approved repeat scope and a new
+output filename. Facts stage uses the shared SEC daily cap 30. Set a real SEC
+contact privately after approval; credentials remain in the shell/secret store.
+
+SEC HTML additionally requires explicit optional schema setup on the pilot DB and
+already provisioned BGE assets (no downloads at API startup):
+
+```bash
+python -m scripts.setup_filing_schemas --database-url-env PILOT_DATABASE_URL
+# After separate SEC HTML approval:
+python -m scripts.approved_pilot --stage filings --approved-stage filings --database-url-env PILOT_DATABASE_URL --model-directory /tmp/market-sentiment-bge --output /tmp/pilot-filings-first.json
+python -m backend.filings.indexing --database-url-env PILOT_DATABASE_URL --model-directory /tmp/market-sentiment-bge --max-chunks 2000
+# After separate Groq approval, with its existing key/model configured privately:
+python -m scripts.approved_pilot --stage groq --approved-stage groq --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-groq-first.json
+# After separate Tavily approval (RSS fallback is disabled in this stage):
+python -m scripts.approved_pilot --stage tavily --approved-stage tavily --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-tavily-first.json
+# After separate Yahoo RSS approval (three feeds only, no Tavily request):
+python -m scripts.approved_pilot --stage rss --approved-stage rss --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-rss-first.json
+# Local stored-excerpt inference after news approval/retrieval; no provider request:
+python -m scripts.classify_news_sentiment --directory /tmp/market-sentiment-model --database-url-env PILOT_DATABASE_URL --limit 100
+```
+
+Groq stage uses seven bounded public-company questions, at most two model calls per
+question and persistent daily cap 20, with live news disabled. The operator must
+inspect partial failures, numbers and citations; a completed CLI is not acceptance.
+RSS stage is one explicit feed attempt per company; retain its artifact and do not
+silently loop/retry. Output paths refuse overwrite. Do not run the live API simply
+to inspect pilot data, because its refresh loop has a separate Yahoo workload.
+
+Gmail delivery remains manual in the existing n8n editor: import a new inactive
+workflow, select the existing OAuth credential without exporting it, enter the
+approved recipient privately, inspect the three HTTP headers/URLs, then click
+Execute Workflow once only after Gmail approval. See operations.md for leases,
+acknowledgment ambiguity and duplicate checks. There is deliberately no unattended
+email-sending pilot command.
+
 Use a new empty disposable database with no personal holdings/credentials. Follow
 [native setup](sentiment-portfolio-verification.md) and explicitly migrate/setup
 filing schemas. Use current `/tmp/market-sentiment-*` paths if present; older

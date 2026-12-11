@@ -20,7 +20,7 @@ from sqlalchemy import create_engine,text
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--harness',action='append',choices=['technical','fundamental','valuation','research','filing','screening','sentiment','portfolio'])
+    parser.add_argument('--harness',action='append',choices=['technical','fundamental','valuation','research','filing','screening','sentiment','portfolio','public'])
     parser.add_argument('--public-demo',action='store_true');parser.add_argument('--http-only',action='store_true');args=parser.parse_args()
     if not os.getenv('TEST_DATABASE_URL','').startswith('postgresql'):parser.error('Disposable TEST_DATABASE_URL required')
     base=create_engine(os.environ['TEST_DATABASE_URL']);schema='browser_filing_'+uuid4().hex;engine=None;process=None
@@ -32,10 +32,15 @@ def main():
         from backend.universe import seed
         from scripts.fetch_data import upsert_to_postgres,add_indicators
         import pandas as pd
-        upgrade(engine);seed(engine);seed_financial(engine)
+        upgrade(engine)
+        if args.public_demo:
+            from backend.public_demo import seed as public_seed
+            public_seed(engine)
+        else:
+            seed(engine);seed_financial(engine)
         from backend.sentiment.demo import seed as seed_sentiment
-        seed_sentiment(engine)
-        for path in ('data/processed/stocks_processed.csv','data/processed/benchmarks_demo.csv'):
+        if not args.public_demo:seed_sentiment(engine)
+        for path in (() if args.public_demo else ('data/processed/stocks_processed.csv','data/processed/benchmarks_demo.csv')):
             frame=pd.read_csv(path);frame['Date']=pd.to_datetime(frame['Date'])
             upsert_to_postgres(add_indicators(frame) if 'benchmark' in path else frame,target_engine=engine)
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]

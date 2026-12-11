@@ -1,5 +1,86 @@
 # Market Observatory development handoff
 
+## Latest cycle: fictional public demo and Docker acceptance — December 11, 2026
+
+Resume here. Final full regression **526 passed, zero failures/skips, 94.06s**,
+one upstream Starlette/AnyIO deprecation. The 520 baseline is preserved with six
+new scope, seed, independent-data, approval and benchmark-parity cases. Initial
+Git status was clean; no commits/pushes/deployment/live providers/private .env or
+private DB actions were performed. Four agents and financial formulas preserved.
+
+Checkpoint 1 complete: public_demo.py generates 625 independent sessions each for
+DEMO/DEMOL/EDUCO + DEMO_BENCH/EDU_BENCH. Public ingestion branches before historical
+CSV reads; original market fixtures/backtest remain unchanged. Seed refuses
+nonempty/unmarked DBs. Startup verifies marker, exact symbols/OHLCV/history,
+synthetic financial data and absence of private portfolios. Three fictional
+statement identities reuse/scaled original fictional fixture; DEMO filing/news/
+sentiment/portfolio adapters remain. Public benchmark closes are shared by market,
+technical and portfolio paths. Fixed duplicate DEMO choices, a long benchmark
+select mobile overflow and a lingering real-ticker target-allocation example.
+Actual native public harness passed, zero external browser requests. New public
+screenshots captured only after acceptance and visually inspected.
+
+Checkpoint 2: Docker Desktop 4.44.3 / Engine 28.3.2 now available. NEW isolated
+market-fictional-20261211 project: base/public image build, explicit migrate/ingest,
+verified fictional initialization, health/smoke, public browser across all eight
+workspaces, explicit checkpoint revision 2, restart and post-restart smoke passed.
+No stock-review/n8n volume was reused. Optional CPU image built; 26 focused tests
+passed with --network none. Explicitly copied existing pinned model assets into
+separate network-disabled container: real BGE and sentiment integrity passed.
+New market-vector-20261211 PG17.10/pgvector0.8.2 infrastructure passed full synthetic
+fresh/upgrade/repeat/dump/restore, source/hash/identity/vector preservation.
+Measurements: initial cached rebuild + dependency initialization to healthy 37.60s;
+final public image 160425351 bytes, optional 201641395; idle API 141.1MiB/.20% CPU,
+Postgres 70.32MiB/.00%; 30 loopback health calls median10.71/p9525.21ms, zero errors.
+These are single-host idle/sequential observations, not scalability/peak guarantees.
+
+Checkpoint 3 complete for representative synthetic rehearsal only. The actual
+private backup was neither supplied nor used; actual private upgrade remains a
+separately approved operator action. Existing operations.md commands retained.
+
+Checkpoint 4 measured: 30 warm samples per actual PostgreSQL/API/storage workload,
+including real PostgreSQL portfolio service 34.29/53.00ms median/p95. Distinguish
+that from the standalone public portfolio example's separate SQLite DB. Cache
+hit/miss is the actual PostgreSQL storage boundary; successful model-backed full
+report cache remains approval-dependent/offline-disabled. Thirty real retrieval
+queries each on the frozen six-document fixture: keyword38.35/66.62ms,
+semantic43.93/56.69ms, hybrid46.75/115.41ms. Local sentiment median3.78ms first run.
+Retained both PG benchmark artifacts and prior SQLite measurements unchanged.
+
+Checkpoint 5 prepared: approved_pilot.py supports separately acknowledged market,
+facts, filings, Groq, Tavily-only and RSS-only stages. Guards reject non-PostgreSQL,
+non-market_pilot_* DBs, missing marker, wrong membership or any portfolio rows.
+Only OFFLINE init ran: owned market_pilot_20261211_ready database, application
+schema + AAPL/MSFT/NVDA membership, NO provider requests. Exact commands/scopes
+are in live-provider-validation.md; a CLI flag is not permission. Gmail remains
+manual after approval. PORTFOLIO_LLM_ENABLED stays false, no personal portfolio
+export. Private environment must never be started live as an unapproved pilot.
+
+Checkpoint 6 prepared: CI adds public fictional seed/content tests and built-demo
+browser acceptance; original eight historical regression browser harnesses still
+run in separate local mode with all assertions. Locks/native PG/model/financial/
+evidence/backtest/news/security checks and separate human release gate retained.
+Hosted CI has not run. Exact staging/commit/push/Actions instructions are in
+fictional-public-demo.md; no Git mutation was performed.
+
+Checkpoint 7: full526 + legacy eight browsers/private checkpoint/SSE recovery,
+real optional Docker models, frozen retrieval integrity (human release false),
+news60/60 + guardrails16/16, exact backtest, all-profile audit zero known advisories,
+syntax/Compose verification. Evidence is data/processed/fictional_*.json. No human
+judgment, frozen evaluation, historical CSV or protected result was overwritten.
+
+Read fictional-public-demo.md, release-readiness.md, deployment.md, operations.md,
+live-provider-validation.md and performance-benchmarks.md. Review current diff.
+Remaining gates: 287 human filing judgments, 17 sentiment human reviews, separately
+approved real-company/provider stages, actual private-backup rehearsal, observed
+hosted CI/HTTPS hosting. Local fictional acceptance is not real-issuer accuracy.
+Maximum/concurrent load and full live report-cache performance remain unmeasured.
+Do not rebuild major features or add an agent/model/framework.
+Verification finished with both task-owned Docker projects and the network-disabled
+model container stopped, preserving all volumes/files. The owned native cluster
+was stopped too; pilot data under /tmp is disposable and may need recreation if
+WSL clears it. Existing stock-review/n8n resources were not stopped or modified.
+
 ## Latest cycle: release preparation — December 10, 2026
 
 Resume here; the sentiment/portfolio section below is the completed feature

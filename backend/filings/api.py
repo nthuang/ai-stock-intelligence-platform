@@ -84,6 +84,8 @@ def evidence(evidence_id:str,ticker:str,cutoff:datetime|None=None,corpus_version
 @router.get('/{ticker}',response_model=FilingResponse)
 def filings(ticker:str,cutoff:datetime|None=None,corpus_version:str|None=Query(default=None,max_length=64),
             limit:int=Query(default=20,ge=1,le=20),offset:int=Query(default=0,ge=0,le=1000)):
+    from backend.public_demo import active,COMPANIES
+    if active() and ticker not in COMPANIES:return {'status':'empty','reason':'Only fictional fixture companies are available'}
     engine,moment,snapshot=context([ticker],cutoff,corpus_version)
     return service.catalog(engine,ticker,moment,snapshot,limit=limit,offset=offset)
 

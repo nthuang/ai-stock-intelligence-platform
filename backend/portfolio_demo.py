@@ -28,8 +28,13 @@ def database():
         from backend.technical_demo import frame
         prices=frame();prices=prices.loc[prices.index>='2025-12-31']
         records=[]
+        from backend.public_demo import active,frames
+        public_benchmark=None
+        if active():
+            public_benchmark=next(f for f in frames() if f.Ticker.iloc[0]=='DEMO_BENCH').set_index('Date').Close.to_dict()
         for index,(day,row) in enumerate(prices.iterrows()):
-            for ticker,close in [('DEMO',row.close),('DEMO_BENCH',100+index*.05)]:
+            benchmark_close=public_benchmark[day] if public_benchmark is not None else 100+index*.05
+            for ticker,close in [('DEMO',row.close),('DEMO_BENCH',benchmark_close)]:
                 records.append(dict(date=day.to_pydatetime(),ticker=ticker,open=close,high=close+1,low=close-1,close=close,volume=1000000))
         connection.execute(StockPrice.__table__.insert(),records)
     return engine
