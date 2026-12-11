@@ -1,5 +1,136 @@
 # Market Observatory development handoff
 
+## Latest continuation: hosted CI durable-news failure — December 11, 2026
+
+Resume here. The reported hosted run had 525 passes and one DID NOT RAISE Crash
+failure in test_news_crash_after_physical_request_not_repeated; embedding acceptance
+passed. This cycle fixes a confirmed local-lock collision, not provider behavior.
+No live-provider verification, private .env/DB changes, commits, pushes or deployment.
+
+### Confirmed root cause and deterministic reproduction
+
+news_cache.exclusive used 64 process-local Lock stripes for every resource name.
+The financial_news tool first holds exclusive('news-budget'), whose legacy stripe
+is 29. Before invoking Tavily, its provider guard reserves the physical attempt
+through ExecutionJournal.reserve and exclusive('graph-usage:'+thread_id). A random
+UUID can map that DIFFERENT resource to stripe 29 too (roughly 1/64 under uniform
+hashing). The nested nonblocking acquire then fails locally. No competing query
+or PostgreSQL advisory lock is needed to trigger this false contention.
+
+ExecutionJournal raises BudgetExceeded('Execution ledger busy'); ToolRegistry
+correctly converts that into a limited tool result. The graph returns normally.
+The mocked Tavily search was NEVER reached, so its Crash(BaseException) did not
+exist to propagate. The test's pytest.raises(Crash) consequently failed. LangGraph
+was not swallowing the simulated Crash.
+
+Forced-collision reproduction on exact hosted Python 3.13.18, BEFORE the fix:
+
+```json
+{"route":"workflow","companies":["AAPL"],"domains":["news"],
+ "tools":[{"name":"financial_news","status":"limited","message":"Execution ledger busy"}],
+ "physical_calls":0,"provider_availability":null,"legacy_stripe":29,
+ "journal_usage":{"steps":1,"tool_calls":1,"llm_calls":0,"news_calls":0,"tokens":0,"per_domain":{"news":1}},
+ "reserved_slots":[]}
+```
+
+The forced run reproduced the exact DID NOT RAISE failure (1 failed, 12.44s).
+The original hosted log did not record its UUID; the supplied GitHub job page was
+not readable through the available web tool. Do not claim that the hosted UUID
+itself was retrieved. The confirmed reproduction demonstrates the code defect and
+why random local passes did not establish reliability.
+
+Reviewed and ruled out for the reproduced case: correct company/news routing;
+DATA_MODE=live and configured dummy keys (availability null); original 2026-01-03
+UTC cutoff selects the valid 2026-01-02 closed session; fresh per-test app/checkpoint
+schemas and empty response cache; no exhausted journal/news-call quota; default
+90s live-research deadline. The outer news budget commits before entering the
+provider guard, which is exactly where the nested collision occurred. Conftest
+continues blocking all unmocked SDK calls. Test-order/clock/OS changes are not
+required: the collision reproduces alone on the hosted Python version with the
+same base locks. Public-demo changes did not prevent this route.
+
+### Fix and regression coverage
+
+Modified files:
+
+- backend/news_cache.py: replace modulo-striped local locks with guarded exact
+  active-key reservations. Same-key concurrent/reentrant access remains nonblocking
+  busy; distinct keys can nest. PostgreSQL session advisory keys/acquire/unlock,
+  provider quotas, committed attempt slots and recovery policy are unchanged.
+  Entries are removed on exit, including BaseException; idle UUIDs do not accumulate.
+- tests/test_database_integration.py: preserve pytest.raises and original random
+  case; add deterministic legacy-stripe collision case. Assert one physical call,
+  committed news:AAPL:tavily slot and news_calls=1 before recovery; assert resume
+  and completed replay never repeat that call. Unexpected normal completion prints
+  only sanitized route/tool/physical-call/budget diagnostics.
+- tests/test_news_cache.py: verify distinct old-stripe-colliding keys can nest,
+  exact duplicate resource is still busy, and both keys release after BaseException.
+- docs/research-development-handoff.md: this record. No workflow/dependency change
+  was needed or made. Temporary diagnostic hook script was removed.
+
+### Actual verification
+
+Pre-fix, original Python 3.13.5 + optional local profile:
+individual failing test 1 passed / 7.70s; integration file 30 passed / 18.33s;
+unchanged full suite 526 passed / 122.15s. These successful random runs did NOT
+invalidate the subsequent deterministic failure.
+
+Provisioned separate /tmp/market-ci-31318 using uv with Python 3.13.18 and exact
+hash-locked requirements-bootstrap.lock + requirements.lock ONLY (85 packages),
+matching the hosted test job rather than installing optional inference packages.
+This is Linux/WSL, not a claim of identical GitHub runner hardware/OS image.
+PostgreSQL 17.10 with pgvector0.8.2, random disposable schemas/databases only.
+
+Post-fix on Python 3.13.18:
+- Focused crash cases + news-cache tests: 22 passed / 11.84s.
+- Complete database integration file: 31 passed / 15.36s.
+- Complete suite: **528 passed, zero failed/skipped, 95.08s**, one upstream
+  Starlette/AnyIO deprecation warning.
+- Repeated focused verification: **20 independent executions, 40 case passes,
+  zero failures**, each with random AND forced-collision IDs. The loop stopped on
+  any failure and used no retries. A separate newly created disposable database
+  prevented cross-process advisory-lock contention with the full-suite database.
+- Actual private Chromium checkpoint lookup/interruption/SSE recovery/completed
+  replay passed under Python 3.13.18, with providers disabled.
+- pip check and compileall passed. Downstream backtest and portfolio artifact
+  comparisons were byte-identical; repeated screening output was byte-identical;
+  news policy 60/60 retrieval and 16/16 guardrails passed.
+- Matching native-client equivalent of CI's complete filing DB restore step passed
+  fresh/upgrade/repeat/custom dump restore, preserved corpus/identity/vector snapshot.
+
+The supplied workflow and downstream scripts were reviewed: service-container
+pg_dump/restore credentials/localhost:5432 match its internal service port, public
+browser rate windows remain preserved, locks/model/retrieval/human gates remain.
+No additional compatibility defect was confirmed. Docker-based downstream jobs
+and actual hosted runner behavior must still be observed in the NEW hosted run;
+local native equivalents do not establish hosted success. Embedding acceptance
+already passed in the reported hosted run; it was not unnecessarily rerun here.
+The owned native test cluster was stopped after verification; files were preserved.
+Reproduction environments remain under /tmp when retained by WSL; restart only
+that owned cluster before reuse, and restore ephemeral resources only if absent.
+
+### Exact continuation and hosted requirement
+
+Review/stage only these four files, then commit/push only by operator choice.
+Suggested message: `fix: avoid striped-lock collisions in durable news reservations`.
+A rerun of the old failing SHA does not include this fix. Inspect the new SHA's
+unit/integration result AND every downstream Docker/browser/artifact/security job
+and embedding-acceptance job before marking hosted CI accepted. Do not claim
+hosted CI passes until that run actually succeeds. Live providers remain paused.
+
+Reproduce locally from repo with PYTHON_DOTENV_DISABLED=1 and an explicitly
+selected disposable TEST_DATABASE_URL (never the private/live DSN):
+
+```bash
+/tmp/market-ci-31318/bin/python -m pytest tests/test_database_integration.py::test_news_crash_after_physical_request_not_repeated -q
+/tmp/market-ci-31318/bin/python -m pytest tests/test_database_integration.py -q
+/tmp/market-ci-31318/bin/python -m pytest -q
+NODE_PATH=/tmp/market-sentiment-browser/node_modules /tmp/market-ci-31318/bin/python -m scripts.check_research_resume
+```
+
+The prior feature/release records below are historical and do not claim that the
+reported hosted failure was previously accepted.
+
 ## Latest cycle: fictional public demo and Docker acceptance — December 11, 2026
 
 Resume here. Final full regression **526 passed, zero failures/skips, 94.06s**,

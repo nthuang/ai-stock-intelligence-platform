@@ -78,6 +78,24 @@ def test_concurrent_duplicates_are_not_searched(cache_engine, monkeypatch):
     assert mock.call_count == 1
 
 
+def test_distinct_legacy_stripe_keys_can_nest_and_release_after_crash(cache_engine):
+    stripe=lambda name:int(news_cache.digest(name)[:15],16)%64
+    other=next('nested-resource:'+str(i) for i in range(10000)
+               if stripe('nested-resource:'+str(i))==stripe('news-budget'))
+    class Crash(BaseException):pass
+    with pytest.raises(Crash):
+        with news_cache.exclusive(cache_engine,'news-budget') as outer:
+            assert outer is not None
+            with news_cache.exclusive(cache_engine,other) as inner:
+                assert inner is not None
+                with news_cache.exclusive(cache_engine,'news-budget') as duplicate:
+                    assert duplicate is None
+                raise Crash()
+    for key in ('news-budget',other):
+        with news_cache.exclusive(cache_engine,key) as connection:
+            assert connection is not None
+
+
 def test_quota_storage_failure_fails_closed(cache_engine, monkeypatch):
     NewsCache.__table__.drop(cache_engine)
     search = Mock()

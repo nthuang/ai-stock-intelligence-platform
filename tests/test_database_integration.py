@@ -1,6 +1,6 @@
 """Real production upsert against an explicitly configured disposable PostgreSQL database."""
 import os
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pandas as pd
 import pytest
@@ -534,8 +534,11 @@ def test_provider_crash_windows_do_not_replay(postgres_news_engine,graph_schema,
     assert execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema).model_dump()==resumed.model_dump()
 
 
-def test_news_crash_after_physical_request_not_repeated(postgres_news_engine,graph_schema,monkeypatch):
-    from backend import news
+@pytest.mark.parametrize('lock_key',['random','legacy_stripe_collision'])
+def test_news_crash_after_physical_request_not_repeated(postgres_news_engine,graph_schema,monkeypatch,lock_key):
+    import json
+    from backend import news,news_cache
+    from backend.agents.durability import ExecutionJournal
     from backend.agents.checkpointing import execute
     class Crash(BaseException):pass
     calls=[]
@@ -544,11 +547,29 @@ def test_news_crash_after_physical_request_not_repeated(postgres_news_engine,gra
     monkeypatch.setenv('NEWS_ENABLED','true');monkeypatch.setenv('TAVILY_API_KEY','test-only')
     monkeypatch.setattr(news.TavilyClient,'search',search)
     thread=str(uuid4())
+    if lock_key=='legacy_stripe_collision':
+        stripe=lambda name:int(news_cache.digest(name)[:15],16)%64
+        thread=next(str(UUID(int=i)) for i in range(10000)
+                    if stripe('graph-usage:'+str(UUID(int=i)))==stripe('news-budget'))
     with pytest.raises(Crash):
-        execute(postgres_news_engine,{'question':'Analyze Apple news','domains':['news'],'cutoff':'2026-01-03T00:00:00Z'},thread_id=thread,schema=graph_schema)
+        unexpected=execute(postgres_news_engine,{'question':'Analyze Apple news','domains':['news'],'cutoff':'2026-01-03T00:00:00Z'},thread_id=thread,schema=graph_schema)
+        # Printed only on failure; no credentials, raw content or private DSN.
+        with postgres_news_engine.connect() as connection:
+            ledger=ExecutionJournal(postgres_news_engine,thread)._read(connection) or {}
+        print('Durable news crash diagnostics: '+json.dumps({'route':unexpected.plan.route,
+            'companies':unexpected.plan.companies,'domains':unexpected.plan.domains,'physical_calls':len(calls),
+            'tools':[{'name':r.name,'status':r.status,'message':r.message} for r in unexpected.results],
+            'usage':unexpected.usage.model_dump(),'journal_usage':ledger.get('usage'),
+            'reserved_slots':sorted(ledger.get('slots',{})),'provider_availability':news.availability()}))
+    assert calls==[1]
+    with postgres_news_engine.connect() as connection:
+        ledger=ExecutionJournal(postgres_news_engine,thread)._read(connection)
+    assert ledger['usage']['news_calls']==1 and 'news:AAPL:tavily' in ledger['slots']
     resumed=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
     assert calls==[1] and resumed.usage.news_calls==1
     assert resumed.status in ('partial','unavailable')
+    replay=execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema)
+    assert replay.model_dump()==resumed.model_dump() and calls==[1]
 
 
 def test_cross_connection_resume_lock_and_expiry(postgres_news_engine,graph_schema):

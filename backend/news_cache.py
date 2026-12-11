@@ -13,7 +13,8 @@ from backend import news
 from backend.models import NewsCache, NewsUsage
 from backend.operations import record
 
-_locks = [Lock() for _ in range(64)]
+_lock_guard = Lock()
+_active_locks = set()
 
 
 def digest(value) -> str:
@@ -28,8 +29,15 @@ def exclusive(engine, name: str):
     release the lock, while charged attempts remain in the database.
     """
     key = int(digest(name)[:15], 16)
-    lock = _locks[key % len(_locks)]
-    if not lock.acquire(blocking=False):
+    # Distinct resources may nest: a news-budget lease encloses the durable
+    # provider-attempt reservation. Striped locks can alias those keys and
+    # incorrectly report contention before the physical request is reached.
+    # Keep only active exact keys; idle request IDs never accumulate here.
+    with _lock_guard:
+        reserved = key not in _active_locks
+        if reserved:
+            _active_locks.add(key)
+    if not reserved:
         yield None
         return
     try:
@@ -49,7 +57,8 @@ def exclusive(engine, name: str):
                     except SQLAlchemyError:
                         connection.invalidate()
     finally:
-        lock.release()
+        with _lock_guard:
+            _active_locks.remove(key)
 
 
 def read_cache(connection, table, key, now):
