@@ -1,0 +1,8 @@
+{
+  "previous_package_version": "3.2.1",
+  "package_version": "3.3.0",
+  "previous_official_wheel_url": "https://files.pythonhosted.org/packages/3d/60/0ad36f48e12d646731108bd8485f5bd494347738f0b274f0c31a89205cdb/langgraph_checkpoint_postgres-3.2.1-py3-none-any.whl",
+  "previous_wheel_sha256": "77163c33d76c4f4da0362e544ea19350e1acbfd7f612c4152d207af82501aa91",
+  "migration_count": 10,
+  "migrations_sha256": "2b0cc7564b5744b6d068ef8703dfd504f461490fcc8a1b9c0c0119b15ca984dd"
+}

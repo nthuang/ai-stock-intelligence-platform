@@ -1,0 +1,25 @@
+{
+  "version": "authored-financial-tone-fixtures-v1",
+  "license": "CC0-1.0",
+  "provenance": "Original fictional examples authored for this repository; no third-party news or dataset text copied.",
+  "review_status": "proposed labels; independent human review pending",
+  "cases": [
+    {"id":"growth","text":"DEMO reported higher revenue and stronger operating profit than last year.","label":"positive"},
+    {"id":"beat","text":"DEMO earnings exceeded expectations as demand increased.","label":"positive"},
+    {"id":"buyback","text":"DEMO raised its dividend and announced an additional share buyback.","label":"positive"},
+    {"id":"upgrade","text":"An analyst upgraded DEMO after its earnings outlook improved.","label":"positive"},
+    {"id":"loss","text":"DEMO cut its revenue outlook and warned of a wider loss.","label":"negative"},
+    {"id":"miss","text":"DEMO profit fell sharply and missed analyst expectations.","label":"negative"},
+    {"id":"disruption","text":"A prolonged factory shutdown reduced DEMO production and increased costs.","label":"negative"},
+    {"id":"downgrade","text":"An analyst downgraded DEMO, citing declining profitability and rising debt.","label":"negative"},
+    {"id":"calendar","text":"DEMO will publish its quarterly results on Thursday.","label":"neutral"},
+    {"id":"office","text":"DEMO operates its administrative office in a leased building.","label":"neutral"},
+    {"id":"meeting","text":"DEMO scheduled its annual shareholder meeting for June.","label":"neutral"},
+    {"id":"report","text":"DEMO filed its annual report with the regulator.","label":"neutral"},
+    {"id":"mixed_margin","text":"DEMO revenue increased, but operating profit declined as costs rose.","label":"neutral"},
+    {"id":"spending","text":"DEMO increased investment spending to expand capacity next year.","label":"neutral"},
+    {"id":"mixed_guidance","text":"DEMO raised its sales forecast while lowering its earnings outlook.","label":"neutral"},
+    {"id":"multiple_companies","text":"DEMO gained a customer contract previously held by FICTIONAL RIVAL, which lost the account.","label":"neutral"},
+    {"id":"ambiguous","text":"DEMO is considering a proposal, but the financial terms and outcome remain unknown.","label":"neutral"}
+  ]
+}

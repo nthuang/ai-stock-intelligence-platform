@@ -1,0 +1,28 @@
+const assert=require('node:assert/strict');const {chromium}=require('playwright');
+(async()=>{const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(process.env.TEST_BASE_URL))external.push(r.url());});
+ await page.goto(process.env.TEST_BASE_URL+'/dashboard');
+ await page.waitForFunction(()=>document.querySelector('#sentiment-companies')?.options.length>1);
+ await page.locator('#sentiment-example').click();await page.locator('#sentiment-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#sentiment-articles').children.length===5);
+ assert.match(await page.locator('#sentiment-status').innerText(),/FICTIONAL LABEL FIXTURES/);
+ assert.equal(await page.locator('#sentiment-trend svg').count(),1);
+ assert.equal(await page.locator('#sentiment-price svg').count(),1);
+ assert.match(await page.locator('#sentiment-price-note').innerText(),/does not imply causation/);
+ await page.locator('#sentiment-articles summary').first().click();
+ assert.match(await page.locator('#sentiment-articles').innerText(),/general_text_tone/);
+ await page.locator('#sentiment-research').click();assert.equal(await page.locator('#research-sentiment-demo').isChecked(),true);
+ await page.locator('#research-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#research-report').textContent.includes('sentiment_'),{timeout:30000});
+ await page.waitForFunction(()=>document.querySelector('#research-evidence').textContent.includes('fictional-sentiment-fixture'));
+ await page.locator('details').filter({has:page.locator('#research-evidence')}).locator(':scope > summary').click();
+ await page.locator('#research-evidence summary').first().click();
+ assert.match(await page.locator('#research-evidence').innerText(),/fictional-sentiment-fixture/);
+ await page.locator('#sentiment-cutoff').fill('2026-06-22T14:05');await page.locator('#sentiment-form button[type=submit]').click();
+ await page.waitForFunction(()=>document.querySelector('#sentiment-status').textContent.includes('no_coverage'));
+ assert.equal(await page.locator('#sentiment-articles').textContent(),'');
+ await page.setViewportSize({width:390,height:844});await page.locator('#sentiment-workspace').scrollIntoViewIfNeeded();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ console.log('Sentiment browser passed: fixture labeling, actual stored timeline, strict cutoff, classifier evidence, real News Agent SSE, mobile, zero external requests.');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,334 @@
+{
+  "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+  "fixture_version": "authored-financial-tone-fixtures-v1",
+  "review_status": "proposed labels; independent human review pending",
+  "dataset_license": "CC0-1.0",
+  "samples": 17,
+  "accuracy": 0.7058823529411765,
+  "macro_precision": 0.75,
+  "macro_recall": 0.7685185185185185,
+  "macro_f1": 0.7103174603174603,
+  "per_class": {
+    "negative": {
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "support": 4
+    },
+    "neutral": {
+      "precision": 1.0,
+      "recall": 0.5555555555555556,
+      "f1": 0.7142857142857143,
+      "support": 9
+    },
+    "positive": {
+      "precision": 0.5,
+      "recall": 1.0,
+      "f1": 0.6666666666666666,
+      "support": 4
+    }
+  },
+  "confusion_matrix": {
+    "negative": {
+      "negative": 3,
+      "neutral": 0,
+      "positive": 1,
+      "abstained": 0
+    },
+    "neutral": {
+      "negative": 1,
+      "neutral": 5,
+      "positive": 3,
+      "abstained": 0
+    },
+    "positive": {
+      "negative": 0,
+      "neutral": 0,
+      "positive": 4,
+      "abstained": 0
+    }
+  },
+  "predictions": [
+    {
+      "id": "growth",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.00023414734459947795,
+          "neutral": 7.09117011865601e-05,
+          "positive": 0.9996949434280396
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO reported higher revenue and stronger operating profit than last year.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 15,
+        "original_tokens": 15
+      }
+    },
+    {
+      "id": "beat",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.00021561227913480252,
+          "neutral": 9.70105393207632e-05,
+          "positive": 0.9996874332427979
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO earnings exceeded expectations as demand increased.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 11,
+        "original_tokens": 11
+      }
+    },
+    {
+      "id": "buyback",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.000297341903205961,
+          "neutral": 0.002661808393895626,
+          "positive": 0.9970408082008362
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO raised its dividend and announced an additional share buyback.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 15,
+        "original_tokens": 15
+      }
+    },
+    {
+      "id": "upgrade",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.00026623508892953396,
+          "neutral": 7.24918136256747e-05,
+          "positive": 0.9996613264083862
+        },
+        "truncated": false,
+        "analyzed_text": "An analyst upgraded DEMO after its earnings outlook improved.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 13,
+        "original_tokens": 13
+      }
+    },
+    {
+      "id": "loss",
+      "output": {
+        "label": "negative",
+        "scores": {
+          "negative": 0.998854398727417,
+          "neutral": 0.0005319066694937646,
+          "positive": 0.0006137258606031537
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO cut its revenue outlook and warned of a wider loss.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 15,
+        "original_tokens": 15
+      }
+    },
+    {
+      "id": "miss",
+      "output": {
+        "label": "negative",
+        "scores": {
+          "negative": 0.998802661895752,
+          "neutral": 0.0006831099162809551,
+          "positive": 0.0005142851732671261
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO profit fell sharply and missed analyst expectations.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 12,
+        "original_tokens": 12
+      }
+    },
+    {
+      "id": "disruption",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.000348677538568154,
+          "neutral": 0.00029978525708429515,
+          "positive": 0.9993515610694885
+        },
+        "truncated": false,
+        "analyzed_text": "A prolonged factory shutdown reduced DEMO production and increased costs.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 14,
+        "original_tokens": 14
+      }
+    },
+    {
+      "id": "downgrade",
+      "output": {
+        "label": "negative",
+        "scores": {
+          "negative": 0.9986836314201355,
+          "neutral": 0.0007532619638368487,
+          "positive": 0.0005631095846183598
+        },
+        "truncated": false,
+        "analyzed_text": "An analyst downgraded DEMO, citing declining profitability and rising debt.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 16,
+        "original_tokens": 16
+      }
+    },
+    {
+      "id": "calendar",
+      "output": {
+        "label": "neutral",
+        "scores": {
+          "negative": 8.632057142676786e-05,
+          "neutral": 0.999869704246521,
+          "positive": 4.3954525608569384e-05
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO will publish its quarterly results on Thursday.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 12,
+        "original_tokens": 12
+      }
+    },
+    {
+      "id": "office",
+      "output": {
+        "label": "neutral",
+        "scores": {
+          "negative": 6.857921835035086e-05,
+          "neutral": 0.9998831748962402,
+          "positive": 4.829777390114032e-05
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO operates its administrative office in a leased building.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 13,
+        "original_tokens": 13
+      }
+    },
+    {
+      "id": "meeting",
+      "output": {
+        "label": "neutral",
+        "scores": {
+          "negative": 7.284565072041005e-05,
+          "neutral": 0.9998785257339478,
+          "positive": 4.859926048084162e-05
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO scheduled its annual shareholder meeting for June.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 12,
+        "original_tokens": 12
+      }
+    },
+    {
+      "id": "report",
+      "output": {
+        "label": "neutral",
+        "scores": {
+          "negative": 9.184123337035999e-05,
+          "neutral": 0.9998626708984375,
+          "positive": 4.539525252766907e-05
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO filed its annual report with the regulator.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 12,
+        "original_tokens": 12
+      }
+    },
+    {
+      "id": "mixed_margin",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.0004046858521178365,
+          "neutral": 0.00010029897384811193,
+          "positive": 0.9994950294494629
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO revenue increased, but operating profit declined as costs rose.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 15,
+        "original_tokens": 15
+      }
+    },
+    {
+      "id": "spending",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.0001678453991189599,
+          "neutral": 0.0003809425688814372,
+          "positive": 0.999451220035553
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO increased investment spending to expand capacity next year.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 13,
+        "original_tokens": 13
+      }
+    },
+    {
+      "id": "mixed_guidance",
+      "output": {
+        "label": "negative",
+        "scores": {
+          "negative": 0.5613893866539001,
+          "neutral": 0.0044393413700163364,
+          "positive": 0.43417125940322876
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO raised its sales forecast while lowering its earnings outlook.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 14,
+        "original_tokens": 14
+      }
+    },
+    {
+      "id": "multiple_companies",
+      "output": {
+        "label": "positive",
+        "scores": {
+          "negative": 0.00028912111883983016,
+          "neutral": 0.00014604470925405622,
+          "positive": 0.9995648264884949
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO gained a customer contract previously held by FICTIONAL RIVAL, which lost the account.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 24,
+        "original_tokens": 24
+      }
+    },
+    {
+      "id": "ambiguous",
+      "output": {
+        "label": "neutral",
+        "scores": {
+          "negative": 7.177502993727103e-05,
+          "neutral": 0.9998818635940552,
+          "positive": 4.631727279047482e-05
+        },
+        "truncated": false,
+        "analyzed_text": "DEMO is considering a proposal, but the financial terms and outcome remain unknown.",
+        "model_version": "a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8",
+        "input_tokens": 18,
+        "original_tokens": 18
+      }
+    }
+  ],
+  "load_seconds": 1.0549918220001473,
+  "mean_single_input_seconds": 0.005579381411788585,
+  "max_single_input_seconds": 0.00838541999996778,
+  "peak_process_rss_kib_linux": 202336,
+  "limitations": [
+    "Proposed authored labels, not independent human-reviewed ground truth or production accuracy.",
+    "Small challenge set, no calibrated probabilities or trading-profitability evaluation.",
+    "General text tone cannot assign opposite target-company implications in multi-company text."
+  ]
+}

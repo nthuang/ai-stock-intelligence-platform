@@ -150,3 +150,14 @@ class FinancialBudget(Base):
     key = Column(String(32), primary_key=True)
     requests = Column(Integer, nullable=False)
     last_request = Column(Float, nullable=False)
+
+
+# Revision 3 contracts are shared immutable definitions; include their tables in
+# runtime metadata so fresh test databases match the verified frozen schema.
+from backend.migrations.v003_news import NewsObservation,NewsSentiment
+for _news_table in (NewsObservation.__table__,NewsSentiment.__table__):
+    _news_table.to_metadata(Base.metadata)
+
+from backend.migrations.v004_portfolios import Portfolio,PortfolioTransaction
+for _portfolio_table in (Portfolio.__table__,PortfolioTransaction.__table__):
+    _portfolio_table.to_metadata(Base.metadata)

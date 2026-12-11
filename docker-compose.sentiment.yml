@@ -1,0 +1,15 @@
+# Explicit optional local inference profile; assets are provisioned separately.
+services:
+  api:
+    build:
+      args:
+        INSTALL_EMBEDDINGS: "true"
+    environment:
+      SENTIMENT_MODEL_DIRECTORY: /models/financial-tone
+    volumes:
+      - type: bind
+        source: ${SENTIMENT_MODEL_HOST_DIRECTORY:-./data/models/financial-tone}
+        target: /models/financial-tone
+        read_only: true
+        bind:
+          create_host_path: false

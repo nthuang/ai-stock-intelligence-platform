@@ -56,10 +56,11 @@ class ExecutionContext:
     cache_lease: object=None
     cache_connection: object=None
     cache_key: str | None=None
+    private_portfolio: dict | None=None
 
     def registry(self,domain,report):
         if domain not in self.registries:
-            self.registries[domain]=ToolRegistry(self.engine,report,self.budget)
+            self.registries[domain]=ToolRegistry(self.engine,report,self.budget,private_portfolio=self.private_portfolio)
         return self.registries[domain]
 
     def close(self):
@@ -95,7 +96,10 @@ def validate_request(state,runtime: Runtime[ExecutionContext]):
 
 def supervise(state,runtime: Runtime[ExecutionContext]):
     report=report_of(state)
-    report.plan=plan(runtime.context.engine,report.request)
+    if runtime.context.private_portfolio:
+        report.plan=Plan(route='workflow',companies=[runtime.context.private_portfolio['scope']],domains=['risk'],
+            objective=report.request.question,reason='Authorized read-only portfolio snapshot in the existing Quantitative specialist')
+    else:report.plan=plan(runtime.context.engine,report.request)
     return save(report)
 
 
@@ -125,11 +129,14 @@ def evidence_node(domain):
         report=report_of(state);ctx=runtime.context;started=monotonic()
         registry=ctx.registry(domain,report)
         results=[]
-        if domain=='news' and (not provider.enabled() or news.availability()):
+        sentiment=domain=='news' and bool(re.search(r'sentiment|coverage distribution|financial events',report.request.question,re.I))
+        if domain=='news' and not sentiment and (not provider.enabled() or news.availability()):
             results.append(ToolResult(name='news',domain=domain,status='unavailable',
                 message='News provider access disabled or unavailable; no external request made.'))
         else:
             name={'technical':'technical_summary','fundamental':'fundamental_summary','risk':'risk_metrics','news':'financial_news'}[domain]
+            if domain=='risk' and ctx.private_portfolio:name='portfolio_risk'
+            if sentiment:name='news_sentiment'
             if domain=='fundamental' and re.search(r'\bdcf\b|intrinsic|valuation assumptions|reverse dcf',report.request.question,re.I) and report.request.valuation is None:
                 name='valuation_inputs'
             tools=scoped_tools(registry,domain)
@@ -264,14 +271,14 @@ def build_graph(*,checkpointer=None,interrupt_after=None):
 WORKFLOW=build_graph()
 
 
-def run(engine,request,*,limits=None,graph_limit=32,on_event=None,cancel=None,thread_id=None):
+def run(engine,request,*,limits=None,graph_limit=32,on_event=None,cancel=None,thread_id=None,private_portfolio=None):
     from backend.agents.checkpointing import enabled,execute
-    if enabled():return execute(engine,request,limits=limits,on_event=on_event,cancel=cancel,thread_id=thread_id)
+    if enabled() and private_portfolio is None:return execute(engine,request,limits=limits,on_event=on_event,cancel=cancel,thread_id=thread_id)
     request=ResearchRequest.model_validate(request.model_dump() if isinstance(request,ResearchRequest) else request)
     from backend.filings.service import pin_for_request
     filing_snapshot=pin_for_request(engine,request)
     limits=limits.model_dump() if isinstance(limits,Limits) else limits
-    ctx=ExecutionContext(engine,cancel=cancel)
+    ctx=ExecutionContext(engine,cancel=cancel,private_portfolio=private_portfolio)
     # Custom streaming needs a waiter worker in addition to the graph task.
     # SQLite remains sequential through conditional edges, not executor starvation.
     concurrency=4 if engine.dialect.name=='postgresql' and os.getenv('RESEARCH_PARALLEL','true').lower()=='true' else 2

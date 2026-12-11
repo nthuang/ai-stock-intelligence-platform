@@ -24,5 +24,6 @@ def scoped_tools(registry,domain):
         def invoke(companies, *, _name=name, **arguments):
             return registry.execute(domain,{'name':_name,'companies':companies,**arguments}).model_dump(mode='json')
         result[name]=StructuredTool.from_function(func=invoke,name=name,args_schema=FilingInput if name.startswith('filing_') else CompaniesInput,
-            description=f'Read bounded {domain} evidence using {name}. Only approved companies; cutoff and reporting period are fixed by the request.')
+            description=(f'Read the already authorized immutable portfolio snapshot with {name}; no IDs or transaction writes may be selected by the model.' if name.startswith('portfolio_') else
+                         f'Read bounded {domain} evidence using {name}. Only approved companies; cutoff and reporting period are fixed by the request.'))
     return result

@@ -33,6 +33,7 @@
    if(action==='Fundamental'){choose('fundamental-ticker',ticker);document.getElementById('fundamental-cutoff').value=stamp;document.getElementById('fundamental-period').value=current.request.period;document.getElementById('fundamental-heading').scrollIntoView();document.getElementById('fundamental-form').requestSubmit();}
    if(action==='Valuation'||action==='Compare'){document.getElementById('valuation-workspace').open=true;choose(action==='Compare'?'compare-companies':'val-company',ticker,action==='Compare');document.getElementById('val-cutoff').value=stamp;document.getElementById('valuation-workspace').scrollIntoView();$('status').textContent=action==='Compare'?ticker+' added to comparison. Select at least two companies, then compare.':'Inspect stored candidates and enter valuation assumptions explicitly.';}
    if(action==='Research'){
+    document.getElementById('research-sentiment-demo').checked=false;valuationResearch=null;
     choose('research-companies',ticker);for(const option of document.getElementById('research-companies').options)option.selected=option.value===ticker;
     document.getElementById('research-cutoff').value=stamp;document.getElementById('research-technical-demo').checked=synthetic;
     const domains=new Set(Object.keys(row.values).map(k=>k.split('.')[0]));for(const option of document.getElementById('research-domains').options)option.selected=domains.has(option.value);

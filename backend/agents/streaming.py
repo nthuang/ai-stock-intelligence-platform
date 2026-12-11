@@ -14,11 +14,12 @@ from backend.agents.events import ExecutionInterrupted
 _slots=BoundedSemaphore(2)
 
 
-def response(engine,request=None,*,research_id=None,resume=False):
+def response(engine,request=None,*,research_id=None,resume=False,runner=None):
+    if runner is not None and resume:raise HTTPException(422,'Private snapshot streams are ephemeral')
     if resume and not enabled():raise HTTPException(503,detail='Durable research is not enabled')
     if not _slots.acquire(blocking=False):raise HTTPException(429,detail='Research stream capacity reached')
     identifier=research_id or str(uuid4())
-    queue=Queue(maxsize=128);cancel=Event();done=Event();durable=enabled()
+    queue=Queue(maxsize=128);cancel=Event();done=Event();durable=enabled() and runner is None
 
     def send(event):
         if cancel.is_set():return
@@ -31,7 +32,7 @@ def response(engine,request=None,*,research_id=None,resume=False):
             if resume:
                 result=execute(engine,thread_id=identifier,resume=True,on_event=send,cancel=cancel)
             else:
-                result=run(engine,request,thread_id=identifier,on_event=send,cancel=cancel)
+                result=(runner or run)(engine,request,thread_id=identifier,on_event=send,cancel=cancel)
             send({'event':'research_interrupted' if result.lifecycle=='interrupted' else 'research_completed',
                   'research_id':identifier,'resumable':durable and result.lifecycle=='interrupted',
                   'report':result.model_dump(mode='json')})

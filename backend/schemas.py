@@ -2,8 +2,9 @@
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from backend.screening import ScreenRequest
+from backend.sentiment.api import SentimentQuery
 
 
 class StockRecord(BaseModel):
@@ -52,6 +53,11 @@ class SummaryResponse(BaseModel):
 
 
 class AskRequest(BaseModel):
+    sentiment: SentimentQuery | None = None
+    @model_validator(mode='after')
+    def one_deterministic_service(self):
+        if self.sentiment is not None and self.screening is not None:raise ValueError('Choose one typed deterministic request')
+        return self
     screening: ScreenRequest | None = None
     cutoff: datetime | None = None
     period: Literal['annual', 'quarterly', 'ttm'] = 'ttm'
@@ -74,6 +80,7 @@ class WatchlistRequest(BaseModel):
 
 
 class AskResponse(SummaryResponse):
+    sentiment_context: dict = Field(default_factory=dict)
     screening_context: dict = Field(default_factory=dict)
     answer: str
     answer_kind: str = 'research'

@@ -178,9 +178,12 @@ def evaluate(values, request):
 
 
 def closed_session(cutoff):
+    cutoff=cutoff.astimezone(timezone.utc)
     schedule=year_schedule(cutoff.year)
     closed=schedule[schedule.market_close<=cutoff]
-    if closed.empty: closed=year_schedule(cutoff.year-1)
+    if closed.empty:
+        previous=year_schedule(cutoff.year-1)
+        closed=previous[previous.market_close<=cutoff]
     return closed.index[-1].date()
 
 

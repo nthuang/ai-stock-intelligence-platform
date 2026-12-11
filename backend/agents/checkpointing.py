@@ -17,7 +17,7 @@ from backend.agents.budgets import Budget
 from backend.agents.durability import ExecutionJournal
 from backend.news import setting
 from backend.news_cache import digest
-from backend.checkpoint_migrations import v001_langgraph
+from backend.checkpoint_migrations import v002_serializer as checkpoint_schema
 
 _locks=[Lock() for _ in range(64)]
 GRAPH_VERSION='langgraph-financial-v1'
@@ -58,13 +58,13 @@ def setup(engine,*,schema=None):
     with connection_for(engine,name) as connection:
         connection.execute(sql.SQL('CREATE SCHEMA IF NOT EXISTS {}').format(sql.Identifier(name)))
         saver=PostgresSaver(connection,serde=JsonPlusSerializer(pickle_fallback=False,allowed_json_modules=[],allowed_msgpack_modules=[]))
-        v001_langgraph.setup(connection,saver)
+        checkpoint_schema.setup(connection,saver)
 
 
 @contextmanager
 def saver_for(engine,*,schema=None):
     with connection_for(engine,schema) as connection:
-        try:v001_langgraph.verify(connection)
+        try:checkpoint_schema.verify(connection)
         except Exception:
             raise CheckpointUnavailable('Checkpoint schema unavailable; run explicit setup in an approved database') from None
         yield PostgresSaver(connection,serde=JsonPlusSerializer(pickle_fallback=False,allowed_json_modules=[],allowed_msgpack_modules=[]))

@@ -6,6 +6,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 from backend.schemas import AskRequest
 from backend.valuation_schemas import DCFRequest
+from backend.sentiment.inference import MODEL_VERSION as SENTIMENT_MODEL_VERSION
 
 Domain = Literal['technical', 'fundamental', 'risk', 'news']
 
@@ -21,9 +22,16 @@ class ResearchRequest(AskRequest):
     mode: Literal['learning', 'research'] = 'research'
     valuation: DCFRequest | None = None
     technical_demo: bool = False
+    sentiment_demo: bool = False
+    sentiment_model_version: str=Field(default=SENTIMENT_MODEL_VERSION,pattern='^[0-9a-f]{64}$')
 
     @model_validator(mode='after')
     def valuation_scope(self):
+        if self.sentiment is not None:raise ValueError('Use /ask for typed sentiment statistics; research uses its explicit company scope')
+        if self.sentiment_demo:
+            import os
+            if os.getenv('DATA_MODE')!='demo' or self.companies!=['DEMO']:
+                raise ValueError('Synthetic sentiment research requires DEMO alone in offline mode')
         if self.screening is not None:
             raise ValueError('Run request-owned screening through /ask or /screening/search, then select up to four explicit companies for research')
         if self.technical_demo:

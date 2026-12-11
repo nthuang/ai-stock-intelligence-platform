@@ -8,6 +8,8 @@ A financial research platform built around **Technical Analysis** and **Fundamen
 - Explicit FCFF/WACC and FCFE/cost-of-equity valuation, scenarios, sensitivity, reverse DCF, multiples, dividends and margin of safety.
 - Stored financial provenance, missing-data disclosures and historical cutoff controls.
 - Bounded research with validated evidence, persistent provider budgets, caching, optional durable checkpoints and SSE progress.
+- Versioned news observations, optional local financial sentiment and historical coverage analytics with source-linked evidence.
+- Private decimal/FIFO portfolio tracking, cash-flow-aware performance, risk, allocation and scoped read-only research.
 - An offline synthetic learning company; no price predictions or automated trading.
 
 ## Dashboard and operation
@@ -31,11 +33,14 @@ Do not migrate an existing database without the documented backup and approval p
 - [Fundamental analysis and safe database setup](docs/fundamental-analysis.md)
 - [Technical analysis](docs/technical-analysis.md)
 - [Stock screening API, methodology and offline verification](docs/stock-screening.md)
+- [Financial sentiment, model setup and measured evaluation](docs/financial-sentiment.md)
+- [Private portfolio accounting, APIs and analytics](docs/portfolio-analytics.md)
+- [Dependency security remediation](docs/dependency-security.md)
 - [Financial RAG operator checklist and bounded real-company pilot](docs/financial-rag-operator-checklist.md)
 - [Agent architecture](docs/agent-architecture.md)
 - [Current handoff, verification commands and limitations](docs/research-development-handoff.md)
 - [Historical implementation records](docs/implementation-history.md)
 
-**414-test full regression passed, zero failures/skips.** All five workspace browser harnesses and private durable recovery passed. Verification includes PostgreSQL 17.10/pgvector 0.8.2 dump/restore, actual offline embeddings and frozen synthetic retrieval evaluation. Current Docker builds and hosted CI remain unverified; see the handoff for final checks and limitations.
+**517-test full regression passed, zero failures/skips.** All eight workspace browser harnesses and private durable recovery passed. Verification includes PostgreSQL 17.10/pgvector 0.8.2 dump/restore, actual offline BGE and sentiment inference, and frozen synthetic retrieval integrity. Compatible upstream dependency upgrades remove vulnerable orjson; the new all-profile audit reports zero known vulnerabilities. Human filing review, approved real-company/live-provider evaluation, Docker runtime builds and hosted CI remain pending; see the handoff.
 
 The [financial filing workspace](docs/financial-rag.md) integrates immutable SEC sources, local BGE embeddings and PostgreSQL hybrid retrieval with scoped Fundamental Agent tools, exact attributed excerpts, historical comparisons and pinned durable recovery. Explore Business Research under Fundamental Analysis; the public demo uses labeled fictional filings and fixture vectors. [Independent relevance review](docs/filing-relevance-review.md) is pending: synthetic evaluation scores are not real-issuer investment accuracy.

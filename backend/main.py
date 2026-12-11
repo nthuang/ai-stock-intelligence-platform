@@ -80,6 +80,16 @@ def screening_dashboard_script():
     return FileResponse(Path(__file__).parent/'static'/'screening.js',media_type='application/javascript')
 
 
+@app.get('/assets/sentiment.js',include_in_schema=False)
+def sentiment_dashboard_script():
+    return FileResponse(Path(__file__).parent/'static'/'sentiment.js',media_type='application/javascript')
+
+
+@app.get('/assets/portfolio.js',include_in_schema=False)
+def portfolio_dashboard_script():
+    return FileResponse(Path(__file__).parent/'static'/'portfolio.js',media_type='application/javascript')
+
+
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request: Request, exc: SQLAlchemyError):
     # Avoid exposing connection URLs, query parameters, or driver messages.
@@ -286,6 +296,27 @@ def research_metadata(rows):
 def ask(request: AskRequest):
     if not request.question.strip():
         raise HTTPException(status_code=422, detail="question must not be blank")
+    if not request.sentiment and not request.screening and re.search(r'\bsentiment\b',request.question,re.I):
+        from backend.sentiment.api import SentimentQuery
+        names=universe.names(engine)
+        if os.getenv('DATA_MODE')=='demo':names={**names,'DEMO':'DEMO Learning Company'}
+        selected=[ticker for ticker,name in names.items() if re.search(r'\b'+re.escape(ticker)+r'\b|\b'+re.escape(name.split()[0])+r'\b',request.question,re.I)]
+        if not 1<=len(selected)<=4 or (not request.cutoff and re.search(r'\b20\d{2}\b|last week|last month|last year|as of',request.question,re.I)):
+            answer='Select one to four monitored companies and explicit historical dates in the sentiment workspace or typed sentiment request. No model or provider request was made.'
+            return {'date':'','summary':answer,'answer':answer,'llm_source':'rule','model':'stored-sentiment','stale':True,'signals':[],'answer_kind':'clarification'}
+        request=request.model_copy(update={'sentiment':SentimentQuery(companies=selected,cutoff=request.cutoff,synthetic=selected==['DEMO'])})
+    if request.sentiment:
+        from backend.sentiment.api import query
+        spec=request.sentiment
+        if request.cutoff:
+            if spec.cutoff and spec.cutoff!=request.cutoff:raise HTTPException(422,'Sentiment and question cutoffs must agree')
+            spec=spec.model_copy(update={'cutoff':request.cutoff})
+        try:data=query(engine,spec)
+        except ValueError as exc:raise HTTPException(422,str(exc)) from None
+        answer=' '.join(f"{c['ticker']}: {c['coverage_articles']} stored articles, {c['unique_events']} duplicate-cluster events." for c in data.get('companies',[])) or 'No usable coverage.'
+        return {'date':data.get('analysis_cutoff','')[:10],'summary':answer,'answer':answer,
+            'llm_source':'rule','model':'stored-sentiment','stale':True,'signals':[],
+            'answer_kind':'sentiment','sentiment_context':data,'tools_used':['stored_sentiment']}
     from backend.screening_routing import answer as screen_answer
     screened=screen_answer(engine,request)
     if screened is not None:return screened
@@ -499,3 +530,7 @@ from backend.filings.api import router as filing_router
 app.include_router(filing_router)
 from backend.screening_api import router as screening_router
 app.include_router(screening_router)
+from backend.sentiment.api import router as sentiment_router
+app.include_router(sentiment_router)
+from backend.portfolio_api import router as portfolio_router
+app.include_router(portfolio_router)

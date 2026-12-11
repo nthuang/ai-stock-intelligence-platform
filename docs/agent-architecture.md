@@ -234,3 +234,36 @@ remain direct API calculations, not additional agent tools. All UI inputs are hy
 Dedicated advanced financial controls now replace the required JSON workflow; JSON remains optional for developers. The focused valuation suite passed 32 tests outside the sandbox (64.18 seconds, one upstream warning). Browser verification remains pending.
 
 Final valuation verification: comparison charts and sensitivity heatmap are implemented; valuation Chromium checks passed, including explicit DCF transfer and hypothetical report output. Focused valuation plus PostgreSQL recovery: 33 passed. See the development handoff for final regression and diagnostic results.
+
+## December 10: sentiment and portfolio extensions
+
+The four specialist domains remain unchanged. News and Sentiment now owns
+`news_sentiment`, `news_sentiment_history`, `news_events` and
+`news_sentiment_comparison` tools backed by immutable stored excerpts and versioned local
+classifications. Strict historical snapshots require publication, first-observed
+and classification availability. Server-rendered `sentiment_observation` evidence
+retains source IDs, actual input, timestamps and model/method versions. No LLM
+classifications or article counts are accepted as facts. The optional financial
+sentiment model does not replace BGE embeddings or trigger retrieval at startup.
+
+Quantitative Analysis and Risk owns four portfolio tools for holdings,
+performance, risk and allocation. A private API first authenticates the local
+owner, resolves a portfolio, and constructs one bounded snapshot. A Python-only
+runtime capability restricts the graph to that scope and the Risk Agent; public
+ResearchRequest JSON cannot manufacture a private capability. Tool results,
+cache identities and validated `portfolio_observation` evidence carry owner,
+portfolio, snapshot and methodology identities. Tools cannot mutate transactions.
+
+Private portfolio research uses the existing SSE transport but remains ephemeral:
+capabilities and personal ledger data are not written to durable checkpoints.
+Ordinary research retains its separately gated durable recovery. External LLM
+use for private snapshots additionally requires PORTFOLIO_LLM_ENABLED; default
+false means local deterministic tools/evidence only. Public portfolio research
+uses an independent fictional in-memory database, never the private engine.
+
+Application migrations are now 1–4. The separate explicit checkpoint migration 2
+reviews saver 3.3.0 after serializer remediation and preserves known old ledger
+checkpoints; frozen checkpoint migration 1 remains unchanged. See
+[security review](dependency-security.md), [sentiment](financial-sentiment.md),
+[portfolio methodology and API](portfolio-analytics.md) and the latest handoff for
+measured acceptance and limits.

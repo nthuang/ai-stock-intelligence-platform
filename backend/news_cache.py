@@ -105,6 +105,10 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None):
             result = news.search_stock_news(ticker, market_date, question, **({'cutoff':cutoff} if cutoff else {}))
             retrieved_at = datetime.now(timezone.utc)
             result["retrieved_at"] = retrieved_at.isoformat()
+            # Journal only this newly retrieved, validated excerpt batch. Cache hits
+            # never fabricate an earlier first-observed time or refill old history.
+            from backend.sentiment.observations import record as record_observations
+            result['observation_storage']=record_observations(engine,ticker,result.get('articles',[]),observed_at=retrieved_at)
             ttl = news.setting("NEWS_CACHE_TTL_SECONDS", 21600, 1)
             if result["status"] not in {"ok", "no_results"}:
                 ttl = min(ttl, 60)  # Cooldown, with no automatic credit-consuming retry.

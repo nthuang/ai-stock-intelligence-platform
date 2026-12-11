@@ -57,6 +57,13 @@ jobs:
           python -m scripts.evaluate_screening --output /tmp/screening-evaluation.json
           python -m scripts.evaluate_screening --output /tmp/screening-evaluation-repeat.json
           cmp /tmp/screening-evaluation.json /tmp/screening-evaluation-repeat.json
+      - name: Reproduce separate fictional portfolio accounting
+        run: |
+          python -m scripts.evaluate_portfolio_demo --output /tmp/portfolio-demo.json
+          cmp /tmp/portfolio-demo.json data/processed/portfolio_descriptive_demo.json
+      - name: Audit locked bootstrap, application and optional inference dependencies
+        run: |
+          pipx run --spec pip-audit==2.10.1 pip-audit -r requirements-bootstrap.lock -r requirements.lock -r requirements-embeddings.lock --disable-pip --no-deps --format json --output /tmp/dependency-audit.json
       - name: Evaluate news policy and expose semantic gaps
         run: python -m scripts.evaluate_news --check --output data/processed/news_evaluation.json
       - name: Upload evaluation report
@@ -69,6 +76,7 @@ jobs:
         run: |
           docker compose --env-file .env.example --profile automation config --quiet
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.sentiment.yml config --quiet
       - name: Start offline demo
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
       - name: Verify demo over HTTP
@@ -94,6 +102,12 @@ jobs:
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness filing
       - name: Verify public screening, chart annotations and research transfer
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness screening
+      - name: Verify private sentiment and portfolio workflows
+        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --harness sentiment --harness portfolio
+      - name: Verify public sentiment boundaries
+        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness sentiment
+      - name: Verify public portfolio isolation and write rejection
+        run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers --public-demo --harness portfolio
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down
@@ -135,6 +149,11 @@ jobs:
           python -m pip check
       - name: Explicitly download and verify pinned model assets
         run: python -m scripts.setup_filing_model --directory /tmp/filing-model --download
+      - name: Explicitly provision and verify optional financial sentiment model
+        run: |
+          python -m scripts.setup_sentiment_model --directory /tmp/sentiment-model --download
+          python -m scripts.check_sentiment_model --directory /tmp/sentiment-model --output /tmp/sentiment-acceptance.json
+          python -m scripts.evaluate_sentiment --directory /tmp/sentiment-model --output /tmp/sentiment-evaluation.json
       - name: Verify offline inference and real tokenizer boundaries
         env:
           HF_HUB_OFFLINE: "1"
@@ -147,3 +166,5 @@ jobs:
           path: |
             /tmp/filing-embedding-acceptance.json
             /tmp/filing-retrieval-v2.json
+            /tmp/sentiment-acceptance.json
+            /tmp/sentiment-evaluation.json

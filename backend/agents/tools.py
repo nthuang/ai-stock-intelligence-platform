@@ -14,13 +14,17 @@ OWNERS = {'technical_summary':'technical', 'technical_history':'technical',
           'risk_metrics':'risk', 'financial_news':'news', 'valuation_inputs':'fundamental', 'valuation_dcf':'fundamental'}
 OWNERS.update({name:'fundamental' for name in ('filing_search','filing_list','filing_section','filing_compare')})
 OWNERS.update({name:'technical' for name in ('technical_structure','technical_patterns','technical_volume','technical_volatility','technical_breakouts')})
+OWNERS.update({name:'news' for name in ('news_sentiment','news_sentiment_history','news_events','news_sentiment_comparison')})
+OWNERS.update({name:'risk' for name in ('portfolio_holdings','portfolio_performance','portfolio_risk','portfolio_allocation')})
 
 
 class ToolCall(Contract):
     name: Literal['technical_summary', 'technical_history', 'fundamental_summary',
                   'fundamental_history', 'risk_metrics', 'financial_news', 'valuation_inputs', 'valuation_dcf',
                   'filing_search','filing_list','filing_section','filing_compare',
-                  'technical_structure','technical_patterns','technical_volume','technical_volatility','technical_breakouts']
+                  'technical_structure','technical_patterns','technical_volume','technical_volatility','technical_breakouts',
+                  'news_sentiment','news_sentiment_history','news_events','news_sentiment_comparison',
+                  'portfolio_holdings','portfolio_performance','portfolio_risk','portfolio_allocation']
     companies: list[str] = Field(min_length=1, max_length=4)
     query: str | None = Field(default=None,max_length=2000)
     accession: str | None = Field(default=None,max_length=64)
@@ -29,15 +33,20 @@ class ToolCall(Contract):
 
 
 class ToolRegistry:
-    def __init__(self, engine, state, budget):
+    def __init__(self, engine, state, budget,private_portfolio=None):
         self.engine, self.state, self.budget = engine, state, budget
         self.cache = {}
         self.reports = {}
+        self.private_portfolio=private_portfolio
 
     def validate_call(self, domain, call):
         call = ToolCall.model_validate(call.model_dump() if isinstance(call,ToolCall) else call)
         if OWNERS[call.name] != domain or domain not in self.state.plan.domains:
             raise ValueError('Tool is not permitted for this analyst')
+        if call.name.startswith('portfolio_') and self.private_portfolio is None:
+            raise ValueError('Portfolio tools require a server-authorized runtime snapshot')
+        if self.private_portfolio is not None and not call.name.startswith('portfolio_'):
+            raise ValueError('Portfolio research is limited to its read-only snapshot tools')
         if len(set(call.companies)) != len(call.companies) or not set(call.companies) <= set(self.state.plan.companies):
             raise ValueError('Tool companies exceed approved research scope')
         if not call.name.startswith('filing_') and (call.query or call.accession or call.section or call.accessions):
@@ -66,6 +75,20 @@ class ToolRegistry:
 
     def _read(self, call):
         request, cutoff = self.state.request, self.state.analysis_cutoff
+        if call.name.startswith('portfolio_'):
+            return {self.private_portfolio['scope']:self.private_portfolio['views'][call.name]}
+        if call.name in ('news_sentiment','news_sentiment_history','news_events','news_sentiment_comparison'):
+            from backend.sentiment.service import report
+            key=('sentiment',tuple(call.companies))
+            if key not in self.reports:
+                self.reports[key]=report(self.engine,call.companies,start=cutoff-timedelta(days=30),cutoff=cutoff,
+                    strict=True,synthetic=request.sentiment_demo,
+                    **({'model_version':request.sentiment_model_version} if not request.sentiment_demo else {}))
+            data=self.reports[key]
+            return {ticker:{**{k:v for k,v in data.items() if k not in ('companies','articles')},
+                'company':next((c for c in data.get('companies',[]) if c['ticker']==ticker),{}),
+                'articles':[a for a in data.get('articles',[]) if a['ticker']==ticker][-30:]}
+                for ticker in call.companies}
         if call.name.startswith('filing_'):
             from backend.filings import service
             snapshot=self.state.filing_snapshot
@@ -101,10 +124,8 @@ class ToolRegistry:
             from backend import news, news_cache, universe
             if news.availability():
                 return {ticker:{'status':'unavailable','articles':[]} for ticker in call.companies}
-            calendar=year_schedule(cutoff.year)
-            closed=calendar[calendar.market_close<=cutoff]
-            if closed.empty: closed=year_schedule(cutoff.year-1)
-            session=closed.index[-1].date().isoformat()
+            from backend.screening import closed_session
+            session=closed_session(cutoff).isoformat()
             def guard(provider):
                 self.budget.reserve('news',news=True,slot=f'{ticker}:{provider}')
                 return self.budget.remaining()
@@ -124,16 +145,13 @@ class ToolRegistry:
                 news.provider_guard.reset(token)
                 news.company_context.reset(companies_token)
         if call.name == 'risk_metrics':
-            calendar = year_schedule(cutoff.year)
-            closed = calendar[calendar.market_close<=cutoff]
-            if closed.empty:
-                closed = year_schedule(cutoff.year-1)
+            from backend.screening import closed_session
             if request.technical_demo:
                 from backend.technical_demo import risk
                 data=risk(cutoff,request.sessions,request.window)
             else:
                 data = quantitative.report(self.engine,request.benchmark,request.sessions,request.window,
-                                           as_of=closed.index[-1].date())
+                                           as_of=closed_session(cutoff))
             data['stocks'] = [row for row in data.get('stocks',[]) if row['ticker'] in call.companies]
             data['correlations'] = {ticker:{other:value for other,value in values.items() if other in call.companies}
                                     for ticker,values in data.get('correlations',{}).items() if ticker in call.companies}

@@ -1,4 +1,4 @@
-﻿"""Real production upsert against an explicitly configured disposable PostgreSQL database."""
+"""Real production upsert against an explicitly configured disposable PostgreSQL database."""
 import os
 from uuid import uuid4
 
@@ -198,6 +198,10 @@ def test_versioned_financial_migration_baseline_and_drift(postgres_news_engine):
     from backend.models import FinancialObservation
     engine=postgres_news_engine
     Financial.metadata.drop_all(engine)
+    from backend.migrations.v003_news import Base as News
+    News.metadata.drop_all(engine) # simulate only frozen revision-1 tables
+    from backend.migrations.v004_portfolios import Base as Portfolios
+    Portfolios.metadata.drop_all(engine)
     with engine.begin() as c:
         c.execute(StockPrice.__table__.insert().values(ticker='KEEP',date=pd.Timestamp('2026-01-02'),
             open=100,high=101,low=99,close=100,volume=100))
@@ -212,8 +216,8 @@ def test_versioned_financial_migration_baseline_and_drift(postgres_news_engine):
         c.execute(StockObservation.__table__.insert().values(ticker='KEEP',date=pd.Timestamp('2026-01-02'),observed_at=pd.Timestamp('2026-01-02T22:00:00Z')))
         c.execute(PriceHistoryState.__table__.insert().values(ticker='KEEP',coverage_start=pd.Timestamp('2026-01-02'),backfilled_at=pd.Timestamp('2026-01-02T22:00:00Z')))
         before={name:[dict(row) for row in c.execute(select(table)).mappings()] for name,table in Old.metadata.tables.items()}
-    assert upgrade(engine)==2
-    assert upgrade(engine)==2
+    assert upgrade(engine)==4
+    assert upgrade(engine)==4
     require_current(engine)
     with engine.connect() as c:
         after={name:[dict(row) for row in c.execute(select(table)).mappings()] for name,table in Old.metadata.tables.items()}
@@ -251,6 +255,19 @@ def test_financial_concurrent_ingestion_is_idempotent(postgres_news_engine, monk
         assert c.scalar(select(func.count()).select_from(FinancialObservation))==12
 
 
+def test_private_portfolio_postgres_decimal_and_duplicate_serialization(postgres_news_engine):
+    from backend import portfolio
+    from concurrent.futures import ThreadPoolExecutor
+    from decimal import Decimal
+    engine=postgres_news_engine;account=portfolio.create(engine,{'name':'Disposable exact decimal'})
+    request={'kind':'deposit','cash_amount':'10000000000000000.0123456789','currency':'USD',
+        'occurred_at':'2026-01-02T00:00:00Z','idempotency_key':'exact-concurrent-deposit'}
+    with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(lambda _:portfolio.append(engine,account['id'],request),range(2)))
+    assert sum(r['replayed'] for r in results)==1
+    assert portfolio.snapshot(engine,account['id'])['cash']==Decimal(request['cash_amount'])
+    with engine.connect() as connection:assert len(portfolio.transactions(connection,account['id']))==1
+
+
 def test_migration_fresh_concurrent_and_transactional(postgres_news_engine,monkeypatch):
     from backend.migrations import upgrade, require_current
     from concurrent.futures import ThreadPoolExecutor
@@ -268,7 +285,7 @@ def test_migration_fresh_concurrent_and_transactional(postgres_news_engine,monke
     assert inspect(engine).get_table_names()==[]
     monkeypatch.setattr(migrations,'verify',original)
     with ThreadPoolExecutor(max_workers=2) as pool:
-        assert list(pool.map(lambda _:upgrade(engine),range(2)))==[2,2]
+        assert list(pool.map(lambda _:upgrade(engine),range(2)))==[4,4]
     require_current(engine)
     # Runtime metadata agrees with frozen revisions.
     with engine.connect() as c:original(c,Base.metadata)
@@ -314,6 +331,22 @@ def graph_schema(postgres_news_engine):
     # Only the test-created schema is removed; never application/live records.
     with postgres_news_engine.begin() as connection:
         connection.execute(text(f'DROP SCHEMA "{name}" CASCADE'))
+
+
+def test_explicit_legacy_checkpoint_ledger_upgrade_preserves_resume(postgres_news_engine,graph_schema):
+    from backend.agents.checkpointing import execute,setup,describe,connection_for,CheckpointUnavailable
+    request={'question':'Analyze Apple momentum','cutoff':'2026-01-03T00:00:00Z'}
+    initial=execute(postgres_news_engine,request,schema=graph_schema,interrupt_after=['cache_lookup'])
+    with connection_for(postgres_news_engine,graph_schema) as connection:
+        before=connection.execute('SELECT count(*) AS n FROM checkpoints').fetchone()['n']
+        connection.execute('DELETE FROM research_schema_revision WHERE version=2') # simulate the reviewed known-v1 ledger only
+    with pytest.raises(CheckpointUnavailable):describe(postgres_news_engine,initial.research_id,schema=graph_schema)
+    setup(postgres_news_engine,schema=graph_schema)
+    with connection_for(postgres_news_engine,graph_schema) as connection:
+        assert connection.execute('SELECT count(*) AS n FROM checkpoints').fetchone()['n']==before
+    assert describe(postgres_news_engine,initial.research_id,schema=graph_schema)['resumable']
+    completed=execute(postgres_news_engine,thread_id=initial.research_id,resume=True,schema=graph_schema)
+    assert completed.research_id==initial.research_id and completed.lifecycle=='completed'
 
 
 @pytest.mark.parametrize('stop',['cache_lookup','technical_analyst','synthesis'])

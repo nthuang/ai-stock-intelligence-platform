@@ -31,6 +31,8 @@ def ingest(mode: str) -> None:
             upsert_to_postgres(add_indicators(benchmarks))
         from backend.financial_demo import seed as seed_financial_demo
         seed_financial_demo(engine)
+        from backend.sentiment.demo import seed as seed_sentiment
+        seed_sentiment(engine)
         logger.info("Loaded %d historical demo rows (latest %s)", len(frame), frame["Date"].max())
     else:
         fetch_live()

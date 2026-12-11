@@ -5,7 +5,7 @@ from backend.news_cache import digest
 from backend.evidence import interpret_evidence, TOPICS
 from backend import technical, fundamentals
 
-VERSION = 'technical-structure-evidence-v3'
+VERSION = 'sentiment-portfolio-evidence-v1'
 
 
 def unit(metric):
@@ -34,6 +34,39 @@ def evidence_for(results):
         if result.status not in ('ok','unavailable'):
             continue
         for ticker,data in result.data.items():
+            if result.name.startswith('portfolio_'):
+                for metric,value in data.get('metrics',{}).items():
+                    add('risk',ticker,'portfolio_'+metric,value.get('value'),value.get('unit','unknown'),data.get('analysis_cutoff'),
+                        provenance={k:data.get(k) for k in ('snapshot_id','portfolio_id','owner_scope','methodology_versions','synthetic')},
+                        reason=data.get('reason') or 'Metric unavailable from this authorized closed-history snapshot' if value.get('value') is None else '',
+                        definition='Server-authorized immutable portfolio snapshot. Distinguish contributions from returns; no transaction action or recommendation.')
+                continue
+            if result.name in ('news_sentiment','news_sentiment_history','news_events','news_sentiment_comparison'):
+                provenance={k:data.get(k) for k in ('snapshot_id','model_version','methodology_version','analysis_cutoff','strict','synthetic')}
+                company=data.get('company') or {}
+                for metric in ('coverage_articles','unique_events'):
+                    add('news',ticker,'sentiment_'+metric,company.get(metric),'count',data.get('analysis_cutoff'),
+                        provenance=provenance,definition='Bounded stored coverage; missing news is not neutral. Event counts use lexical duplicate clusters.')
+                for day in company.get('days',[])[-7:]:
+                    for metric in ('positive','neutral','negative','abstained','mixed_events','signed_index','rolling_signed_index'):
+                        add('news',ticker,'sentiment_'+metric,day.get(metric),'signed index' if 'index' in metric else 'count',day['date'],
+                            provenance=provenance,definition='General financial text tone. Signed index=(positive-negative)/(positive+neutral+negative); not a return forecast.')
+                for article in data.get('articles',[])[-10:]:
+                    classification=article.get('classification')
+                    if classification:
+                        add('news',ticker,'sentiment_label',classification['label'],'classifier label',str(article['published_at']),
+                            provenance={**provenance,'observation_id':article['id'],'classification_id':classification['id'],
+                                'url':article['canonical_url'],'analyzed_text':classification['analyzed_text'],'scores':classification['scores'],
+                                'first_observed_at':article['first_observed_at'],'classified_at':classification['classified_at'],
+                                'scope':classification['scope'],'truncated':classification['truncated']},
+                            definition='Classifier output on the displayed available text, not a reported fact about the company or calibrated probability.')
+                        for event in classification.get('events',[])[:3]:
+                            if event.get('evidence_quote') and event['evidence_quote'] in classification['analyzed_text']:
+                                add('news',ticker,'sentiment_event',event['category'],'keyword category',str(article['published_at']),
+                                    provenance={**provenance,'observation_id':article['id'],'evidence_quote':event['evidence_quote'],
+                                        'analyzed_text':classification['analyzed_text'],'url':article['canonical_url']},
+                                    definition='Transparent keyword category with an exact matching span; not independently verified event entailment.')
+                continue
             if result.name.startswith('filing_'):
                 from backend.filings.contracts import FilingPassage
                 for raw in data.get('passages',[])[:10]:
@@ -144,6 +177,8 @@ def evidence_for(results):
 
 
 INTERPRETATIONS = {
+    'portfolio_observation':'Read-only portfolio accounting or historical estimate from the authorized snapshot. Cash flows are separate from gains; missing prices and corporate actions limit accuracy. No transaction or target allocation is recommended.',
+    'sentiment_observation':'Stored classifier output or deterministic coverage statistic. General headline/excerpt tone is not target-company sentiment, causation or a forecast of stock returns.',
     'structure_observation':'Confirmed pivot relations describe the observed structure within this lookback and tolerance. They do not guarantee continuation.',
     'price_action_observation':'A closed bar matched the configured price-action rule. Levels can fail and do not establish future returns.',
     'candle_observation':'This closed candle matched a predefined body/wick rule. No reversal probability is inferred.',
@@ -175,6 +210,8 @@ INTERPRETATIONS = {
 
 
 def allowed(e, name):
+    if name=='portfolio_observation':return e.domain=='risk' and e.metric.startswith('portfolio_') and e.available and bool(e.provenance.get('snapshot_id'))
+    if name=='sentiment_observation':return e.domain=='news' and e.metric.startswith('sentiment_') and e.available
     if name=='structure_observation':return e.metric=='trend_structure' and e.available
     if name=='price_action_observation':return e.metric=='structure_event' and e.available
     if name=='candle_observation':return e.metric=='candlestick_pattern' and e.available
@@ -225,6 +262,11 @@ def validate_findings(items, eligible, domain, origin):
             text+='Evidence-only: statements and expectations are attributed to the company/management, not independently established conclusions.'
             if name=='valuation_context':text+=' This may inform review of explicit valuation assumptions; no growth, discount rate, cash flow or price target is inferred.'
             category='quotation'
+        elif domain=='news' and e.metric.startswith('sentiment_'):
+            if name not in ('sentiment_observation','missing') or not allowed(e,name) or 'topic' in item or 'evidence_quote' in item:
+                rejected.append('Unsupported sentiment claim or interpretation');continue
+            text=f'{e.company} {e.metric}: {e.value if e.available else "unavailable"}. Period: {e.period}. {INTERPRETATIONS["sentiment_observation"]}'
+            category='interpretation'
         elif domain=='news':
             if name!='news_context':
                 rejected.append('Unsupported news interpretation'); continue
@@ -253,7 +295,11 @@ def validate_findings(items, eligible, domain, origin):
 def fallback(eligible,domain):
     items=[{'evidence_id':e.id,'company':e.company,'interpretation':'filing_quote'} for e in eligible
            if e.domain==domain and e.kind=='filing_disclosure'][:6]
-    priorities=['valuation_value_per_share','valuation_difference_from_reference_pct','trend_structure','chart_pattern','distance_sma_200_pct','rsi_14','relative_volume','adx_14','normalized_atr_pct','volatility_regime','macd','atr_14','obv',
+    if domain=='news':
+        selected=sorted([e for e in eligible if e.domain=='news' and e.metric.startswith('sentiment_') and e.available],key=lambda e:e.period,reverse=True)[:8]
+        return validate_findings([{'evidence_id':e.id,'company':e.company,'interpretation':'sentiment_observation'} for e in selected],eligible,domain,'deterministic_fallback')[0]
+    priorities=['portfolio_total_value','portfolio_time_weighted_return_pct','portfolio_annualized_volatility_pct','portfolio_beta','portfolio_top_three_weight','portfolio_cash',
+                'valuation_value_per_share','valuation_difference_from_reference_pct','trend_structure','chart_pattern','distance_sma_200_pct','rsi_14','relative_volume','adx_14','normalized_atr_pct','volatility_regime','macd','atr_14','obv',
                 'revenue_growth_yoy','free_cash_flow','net_margin','net_income','revenue',
                 'debt_to_equity','current_ratio','trailing_pe','beta','annualized_volatility_pct',
                 'max_drawdown_pct','sharpe_zero_rf','relative_return_pp','cumulative_return_pct']

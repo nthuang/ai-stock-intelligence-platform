@@ -75,7 +75,7 @@ def build_specialist(engine,state,registry,budget,domain,complete):
                 {'objective':state.request.question,'mode':state.request.mode,'domain':domain,'evidence':compact,
                  'filing_catalogs':[{ticker:value.get('filings',[]) for ticker,value in result.data.items()}
                                     for result in results if result.name=='filing_list'],
-                 'interpretations':list(INTERPRETATIONS) if domain!='news' else ['news_context'],
+                 'interpretations':list(INTERPRETATIONS) if domain!='news' else ['news_context','sentiment_observation','missing'],
                  'topics':list(TOPICS) if domain=='news' else [],'tools':list(tools),
                  'tool_schemas':{name:tool.args_schema.model_json_schema() for name,tool in tools.items()},
                  'companies':state.plan.companies},seconds=remaining,slot=f'{domain}:{branch["turn"]}')

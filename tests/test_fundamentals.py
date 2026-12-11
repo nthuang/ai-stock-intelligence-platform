@@ -138,10 +138,10 @@ def test_refresh_cache_failure_offline_and_persistence(monkeypatch):
 def test_versioned_migrations_fresh_baseline_and_drift():
     from backend.migrations.v001_baseline import Base as Old
     engine=create_engine('sqlite://')
-    assert upgrade(engine)==2
-    assert upgrade(engine)==2
+    assert upgrade(engine)==4
+    assert upgrade(engine)==4
     baseline=create_engine('sqlite://');Old.metadata.create_all(baseline)
-    assert upgrade(baseline)==2
+    assert upgrade(baseline)==4
     bad=create_engine('sqlite://');Old.metadata.create_all(bad)
     with bad.begin() as c:c.execute(text('ALTER TABLE stock_prices ADD COLUMN unexpected TEXT'))
     with pytest.raises(RuntimeError,match='Incompatible columns'):upgrade(bad)

@@ -17,5 +17,8 @@ pandas_market_calendars==5.7.0
 langgraph==1.2.25
 langchain-core==1.8.5
 langchain-groq==1.2.1
-langgraph-checkpoint-postgres==3.2.1
+langgraph-checkpoint-postgres==3.3.0
+# Supported upstream serializer remediation; keep these transitive bounds explicit.
+langgraph-sdk==0.4.16
+langsmith==0.16.12
 psycopg[binary]==3.3.9

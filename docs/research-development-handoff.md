@@ -1,5 +1,59 @@
-# Valuation phase — December 2, 2026
+# Market Observatory development handoff
 
+## Latest cycle: sentiment and private portfolios — December 10, 2026
+
+**Resume here. All seven implementation checkpoints complete. Final full suite:
+517 passed, zero failures or skips, 88.77 seconds; one upstream Starlette/AnyIO
+deprecation warning.** This section supersedes earlier cycle progress below.
+
+Implemented immutable news observations (application revision 3), pinned optional
+financial DistilRoBERTa ONNX inference/evaluation, strict historical aggregation,
+News Agent tools/evidence and responsive sentiment workspace with aligned stored
+price context. Implemented private decimal/FIFO portfolio journals (revision 4),
+preview/idempotency/authorization, actual-ledger cash-flow-aware performance,
+bounded XIRR, risk/allocation, typed private APIs, dedicated dashboard and scoped
+read-only Quantitative Agent research. Four specialist agents remain unchanged.
+
+Supported serializer remediation updates LangSmith to 0.16.12, LangGraph SDK to
+0.4.16 and PostgreSQL saver to 3.3.0, replacing vulnerable orjson with upstream
+meteorjson 3.13.0. Final all-profile audit: zero known vulnerabilities. Separate
+checkpoint revision 2 explicitly upgrades the reviewed known old ledger; all ten
+upstream saver DDL strings were unchanged. Frozen prior revisions remain intact.
+
+All eight local Chromium workspaces passed. Public sentiment, screening and
+portfolio checks passed; private checkpoint/SSE interruption/resume/replay passed.
+Native PostgreSQL 17.10/pgvector 0.8.2 fresh/upgrade/dump-restore, real BGE and real
+sentiment inference, filing retrieval integrity, unchanged backtest reproduction,
+news-policy evaluation, deterministic portfolio artifact, pip/syntax/Compose checks
+passed. Final sentiment local/public browsers were rerun after price alignment.
+Filing evaluation --check correctly refuses release: human review remains pending.
+Docker runtime is unavailable (one current pipe probe); hosted CI did not run.
+The owned disposable PostgreSQL cluster was stopped after verification, and the
+temporary WSL keepalive ended. No database files were deleted; /tmp persistence
+is not guaranteed. Restart that owned cluster if present, otherwise restore once.
+
+Read [the completion record, file inventory and exact verification commands](sentiment-portfolio-verification.md),
+[financial sentiment](financial-sentiment.md), [portfolio analytics/API](portfolio-analytics.md)
+and [dependency security investigation](dependency-security.md) before continuing.
+The record includes per-checkpoint focused results and suggested commit messages.
+
+Remaining release gates: independent review of 287 filing judgments, approved
+real-company/live-provider evaluation, Docker builds/runtime smoke tests and
+hosted CI. Sentiment challenge labels are independently unreviewed. Classifier
+scores are uncalibrated general text tone, not target-company attribution or
+returns. Portfolio corporate actions/FX/tax metadata are incomplete; unsupported
+flow timing/missing prices withhold analytics. Single-owner private keys are not
+multi-tenant isolation. Private portfolio SSE is ephemeral; ordinary research
+durable recovery remains. External portfolio LLM export defaults off.
+
+No commits, pushes, deployments, live database migrations, private .env edits,
+real email, live provider requests or existing-volume deletions occurred. Review
+the uncommitted diff, then complete only the open authorized acceptance gates.
+Recreate disposable /tmp resources only if absent; use the current completion
+record paths rather than older technical-cycle paths below. Do not restart RAG,
+technical, valuation or screening implementation. No additional specialist needed.
+
+## Historical records from preceding implementation cycles
 ## Latest continuation — December 10 technical analysis and stock screening
 
 **Resume here. Checkpoints 1–7 implemented; final pytest: 476 passed, zero failed

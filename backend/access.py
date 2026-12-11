@@ -68,6 +68,7 @@ async def access_control(request, call_next):
             return JSONResponse(status_code=429, headers={'Retry-After': '60'},
                                 content={'detail': 'Demo request limit reached; retry shortly'})
     response = await call_next(request)
+    if request.url.path.startswith('/portfolios'):response.headers['Cache-Control']='no-store'
     record('http_completed', duration_ms=(time.monotonic() - started) * 1000)
     if response.status_code >= 500:
         record('http_server_error')

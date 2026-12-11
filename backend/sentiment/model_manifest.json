@@ -1,0 +1,39 @@
+{
+  "abstention_threshold": 0.55,
+  "artifacts": {
+    "config.json": {
+      "bytes": 952,
+      "sha256": "001d0eb404b3b6bd4b51a625b425b4b80b1ba70ce1ce49a50b37278ac3a1127b"
+    },
+    "onnx/model_quantized.onnx": {
+      "bytes": 82763251,
+      "sha256": "8fcf4873bf5e1679c77205ce621acecdd2cd8dd5baf18e930f10428008ed48ec"
+    },
+    "tokenizer.json": {
+      "bytes": 2108717,
+      "sha256": "1f325de61b2d8f48f2580c234ef57f927ffb952ea8617a9820559ec6b7b687e5"
+    },
+    "tokenizer_config.json": {
+      "bytes": 459,
+      "sha256": "a0a69df8474e18e7c54f2a9571085c5102376a339210942fdd7d0151e60108c1"
+    }
+  },
+  "batch_size": 16,
+  "declared_origin_license": "apache-2.0",
+  "labels": {
+    "0": "negative",
+    "1": "neutral",
+    "2": "positive"
+  },
+  "limitation": "General English financial text tone, not target-company sentiment or calibrated return probabilities.",
+  "max_tokens": 256,
+  "model_id": "Xenova/distilroberta-finetuned-financial-news-sentiment-analysis",
+  "origin_model": "mrm8488/distilroberta-finetuned-financial-news-sentiment-analysis",
+  "origin_revision": "ae0eab9ad336d7d548e0efe394b07c04bcaf6e91",
+  "provider": "CPUExecutionProvider",
+  "revision": "e6953e30167c7fc3d1ad62f3df31617dd712fbc1",
+  "runtime": "onnxruntime==1.32.0",
+  "threads": 2,
+  "tokenizer_revision": "e6953e30167c7fc3d1ad62f3df31617dd712fbc1",
+  "tokenizers": "0.23.3"
+}

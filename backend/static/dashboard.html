@@ -157,6 +157,7 @@
 <button type="button" id="research-example" hidden>Load offline research example</button>
 <p id="research-mode-note" class="note">Financial values come from stored calculations. Model-selected interpretations are validated and rendered by the application.</p>
 <form id="research-form" class="news-controls">
+<label><input type="checkbox" id="research-sentiment-demo"> Include fictional DEMO sentiment fixtures (DEMO alone)</label>
 <label><input type="checkbox" id="research-technical-demo"> Include explicit fictional DEMO technical history (DEMO alone)</label>
 <label style="flex:1">Question <input id="research-question" maxlength="1000" required placeholder="Analyze Apple momentum, profitability and historical risk"></label>
 <label>Companies (up to four) <select id="research-companies" multiple size="3" aria-label="Research companies"></select></label>
@@ -519,6 +520,7 @@ function renderResearch(data){
  showResearchProgress();
 }
 el('research-example').onclick=()=>{
+ el('research-sentiment-demo').checked=false;el('research-technical-demo').checked=false;valuationResearch=null;
  el('research-question').value='Compare AAPL and DEMO across technical momentum, profitability and historical risk';
  for(const option of el('research-companies').options)option.selected=['AAPL','DEMO'].includes(option.value);
  for(const option of el('research-domains').options)option.selected=true;
@@ -548,11 +550,11 @@ function researchEvent(event){
   el('research-resume').hidden=!event.resumable;
  }
 }
-async function streamResearch(url,body){
+async function streamResearch(url,body,extraHeaders={}){
  researchController=new AbortController();el('research-submit').disabled=true;el('research-stop').disabled=false;el('research-resume').hidden=true;el('research-recover').disabled=true;
  el('research-status').textContent='Research request in progress…';
  try{
-  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value},...(body?{body:JSON.stringify(body)}:{}),signal:researchController.signal});
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','X-Research-Key':el('research-key').value,...extraHeaders},...(body?{body:JSON.stringify(body)}:{}),signal:researchController.signal});
   if(!response.ok){const data=await response.json();throw new Error(typeof data.detail==='string'?data.detail:'Invalid research request');}
   const reader=response.body.getReader(),decoder=new TextDecoder();let buffer='',finished=false;
   while(true){
@@ -599,6 +601,7 @@ el('research-form').onsubmit=event=>{
  for(const d of Object.keys(researchProgress))researchProgress[d]='Not selected';showResearchProgress();
  const body={question:el('research-question').value,companies:[...el('research-companies').selectedOptions].map(o=>o.value),domains:[...el('research-domains').selectedOptions].map(o=>o.value),mode:el('research-style').value,benchmark:el('research-benchmark').value,period:el('research-period').value};
  if(el('research-technical-demo').checked)body.technical_demo=true;
+ if(el('research-sentiment-demo').checked)body.sentiment_demo=true;
  if(el('research-cutoff').value)body.cutoff=el('research-cutoff').value+':00Z';
  if(valuationResearch){body.valuation=valuationResearch;body.cutoff=valuationResearch.valuation_date;valuationResearch=null;}
  streamResearch('/research/stream',body);
@@ -635,7 +638,7 @@ el('val-inputs').onclick=()=>valAction(async()=>{const q=new URLSearchParams({pe
 el('val-demo').onclick=()=>{const values={currency:'USD',date:'2026-01-03T00:00',end:'2025-12-31',cashflow:'100',horizon:'5',growth:'0',discount:'0.1',terminal:'0',shares:'10',cash:'20',debt:'70',assets:'0',claims:'0',price:'100','price-date':'2026-01-02T21:00'};for(const [k,v]of Object.entries(values))el('val-'+k).value=v;el('val-method').value='fcff';el('val-status').textContent='Hypothetical learning example loaded; not actual company financials.';};
 el('val-template').onclick=()=>valAction(async()=>{const base=valuationBody(),context={currency:base.currency,valuation_date:base.valuation_date,period_end:base.period_end,basis:'hypothetical',market_reference:base.market_reference};const templates={scenarios:{bear:base,base,bull:base},sensitivity:{base,axis:'terminal_growth',growth_values:[0,.02,.04],discount_rates:[.08,.1,.12]},'reverse-dcf':{base,lower_growth:-.5,upper_growth:1},multiples:{...context,method:'pe',metric_value:null,multiple:null},'dividend-discount':{...context,annual_dividend_per_share:null,dividend_growth:null,cost_of_equity:null},'margin-of-safety':{currency:base.currency,intrinsic_value:null,desired_discount:null,market_price:null}};el('val-json').value=JSON.stringify(templates[el('val-operation').value],null,2);el('val-status').textContent='Review every assumption; replace null values before running.';});
 el('val-run').onclick=()=>valAction(async()=>valRender(await valPost('/valuation/'+el('val-operation').value,JSON.parse(el('val-json').value))));
-el('val-research').onclick=()=>valAction(async()=>{valuationResearch=valuationBody();for(const option of el('research-companies').options)option.selected=option.value===el('val-company').value;el('research-cutoff').value=el('val-date').value;el('research-question').value='Analyze DCF valuation under these explicit hypothetical assumptions'+(filingValuationContext?.ticker===el('val-company').value?'. Also investigate filing disclosures: '+filingValuationContext.question:'');el('val-status').textContent='DCF assumptions attached to the next research submission.';});
+el('val-research').onclick=()=>valAction(async()=>{el('research-sentiment-demo').checked=false;el('research-technical-demo').checked=false;valuationResearch=valuationBody();for(const option of el('research-companies').options)option.selected=option.value===el('val-company').value;el('research-cutoff').value=el('val-date').value;el('research-question').value='Analyze DCF valuation under these explicit hypothetical assumptions'+(filingValuationContext?.ticker===el('val-company').value?'. Also investigate filing disclosures: '+filingValuationContext.question:'');el('val-status').textContent='DCF assumptions attached to the next research submission.';});
 el('compare-run').onclick=async()=>{try{const companies=[...el('compare-companies').selectedOptions].map(o=>o.value);if(companies.length<2||companies.length>4)throw Error('Select two to four companies');const body={companies,period:el('val-period').value,currency:el('val-currency').value||'USD'};if(el('val-cutoff').value)body.cutoff=el('val-cutoff').value+'Z';const data=await valPost('/compare',body);el('compare-status').textContent=data.warnings.join(' ');const out=el('compare-result');out.replaceChildren();renderComparisonCharts(out,data);for(const domain of ['fundamental','technical','quantitative']){const h=document.createElement('h4');h.textContent=domain;out.append(h);const keys=new Set(data.companies.flatMap(c=>Object.keys(c[domain]?.metrics||c[domain]?.latest||c[domain]||{})));valTable(out,['Metric',...companies],[...keys].map(k=>[k,...data.companies.map(c=>(c[domain]?.metrics||c[domain]?.latest||c[domain]||{})[k])]));}const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';pre.textContent=JSON.stringify(data,null,2);out.append(pre);}catch(e){el('compare-status').textContent=e.message;}};
 Promise.all([get('/tickers'),get('/health')]).then(([data,health])=>{for(const ticker of [...(health.mode==='demo'?['DEMO']:[]),...data.tickers])for(const id of ['val-company','compare-companies']){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el(id).append(option);}}).catch(e=>{el('val-status').textContent=e.message;});
 
@@ -680,4 +683,4 @@ function renderComparisonCharts(out,data){
  for(const row of rows){const label=document.createElement('p');label.textContent=`${row.ticker}: ${row.value??'Unavailable'} ${row.unit} · ${row.period}`;label.title='Source observations: '+row.ids.join(', ');section.append(label);if(Number.isFinite(row.value)){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 24');svg.setAttribute('width','100%');svg.setAttribute('height','24');svg.setAttribute('role','img');svg.setAttribute('aria-label',label.textContent);const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',row.value<0?300-Math.abs(row.value)/max*290:300);rect.setAttribute('width',Math.abs(row.value)/max*290);rect.setAttribute('height','20');rect.setAttribute('fill',row.value<0?'#ffa5a5':'#78d9c0');svg.append(rect);section.append(svg);}}
  const note=document.createElement('p');note.className='note';note.textContent='Zero is centered. Each metric has its own scale. '+(data.periods_aligned?'Review accounting and business differences.':'Reporting periods differ or are missing; values may not be comparable.');section.append(note);wrapper.append(section);}
 }
-</script><script src="/assets/filings.js" defer></script><script src="/assets/screening.js" defer></script></body></html>
+</script><script src="/assets/filings.js" defer></script><script src="/assets/screening.js" defer></script><script src="/assets/sentiment.js" defer></script><script src="/assets/portfolio.js" defer></script></body></html>

@@ -13,7 +13,9 @@ ledger = Table('schema_revisions', MetaData(), Column('version', Integer, primar
 
 def revisions():
     from backend.migrations.v002_financials import Base as Financials
-    return [(1, Baseline.metadata), (2, Financials.metadata)]
+    from backend.migrations.v003_news import Base as News
+    from backend.migrations.v004_portfolios import Base as Portfolios
+    return [(1, Baseline.metadata), (2, Financials.metadata), (3,News.metadata),(4,Portfolios.metadata)]
 
 
 def verify(connection, metadata):
@@ -71,7 +73,7 @@ def upgrade(engine):
         else:
             verify(connection, ledger.metadata)
         applied = list(connection.execute(select(ledger.c.version).order_by(ledger.c.version)).scalars())
-        if applied not in ([1], [1, 2]):
+        if applied not in [list(range(1,n+1)) for n in range(1,len(revisions())+1)]:
             raise RuntimeError('Unknown migration revision sequence')
         expected_tables = {'schema_revisions'}
         for version, metadata in revisions():
@@ -85,12 +87,12 @@ def upgrade(engine):
                 metadata.create_all(connection)
                 verify(connection, metadata)
                 connection.execute(ledger.insert().values(version=version, applied_at=datetime.now(timezone.utc)))
-    return 2
+    return revisions()[-1][0]
 
 
 def require_current(engine):
     with engine.connect() as connection:
-        if 'schema_revisions' not in inspect(connection).get_table_names() or list(connection.execute(select(ledger.c.version).order_by(ledger.c.version)).scalars()) != [1, 2]:
+        if 'schema_revisions' not in inspect(connection).get_table_names() or list(connection.execute(select(ledger.c.version).order_by(ledger.c.version)).scalars()) != [version for version,_ in revisions()]:
             raise RuntimeError('Run python -m backend.migrations before ingestion/API startup')
 
         verify(connection, ledger.metadata)
