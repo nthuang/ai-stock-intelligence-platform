@@ -9,6 +9,96 @@ from sqlalchemy.engine import make_url
 
 SYMBOLS={'AAPL':'Apple','MSFT':'Microsoft','NVDA':'Nvidia'}
 KEY='operator-approved-isolated-pilot-v1'
+PILOT_CIKS={'AAPL':'0000320193','MSFT':'0000789019','NVDA':'0001045810'}
+DOCUMENTS = {
+    'AAPL': [('0000320193-26-000026','10-K','aapl-20260926.htm'),
+             ('0000320193-26-000020','10-Q','aapl-20260627.htm')],
+    'MSFT': [('0001193125-26-436133','10-Q','msft-20260930.htm'),
+             ('0001193125-26-323660','10-K','msft-20260630.htm')],
+    'NVDA': [('0001045810-26-000101','10-Q','nvda-20261025.htm'),
+             ('0001045810-26-000075','10-Q','nvda-20260726.htm')],
+}
+
+
+def run_documents(engine, tokenizer, output):
+    import httpx
+    from backend.filings.ingestion import primary_url, refresh_filings, sec_transport
+    from backend.models import FinancialCompany
+    from sqlalchemy import select
+    results, dispatches = [], []
+    with engine.connect() as conn:
+        if dict(conn.execute(select(FinancialCompany.ticker,FinancialCompany.cik)).all()) != PILOT_CIKS:
+            raise RuntimeError('Unexpected company identity')
+    try:
+        for ticker, cik in PILOT_CIKS.items():
+            approved = {acc:(form,primary_url(cik,acc,name)) for acc,form,name in DOCUMENTS[ticker]}
+            urls = {url for form,url in approved.values()}
+            urls.add(f'https://data.sec.gov/submissions/CIK{cik}.json')
+
+            def audited(url, headers):
+                if url not in urls or url in dispatches:
+                    raise RuntimeError('Unapproved or repeated resource')
+                dispatches.append(url)
+                try:
+                    return sec_transport(url, headers)
+                except httpx.HTTPStatusError as exc:
+                    if exc.response.status_code in (403,429):
+                        raise  # persist provider cooldown in cached_sec
+                    raise RuntimeError('SEC document request failed') from None
+                except httpx.HTTPError:
+                    raise RuntimeError('SEC document transport failed') from None
+
+            result = refresh_filings(engine,ticker,tokenizer,approved=True,forms=('10-K','10-Q'),
+                                     limit=2,fetch=audited,approved_documents=approved)
+            results.append(result)
+            if (result['status'] != 'ok' or len(result['filings']) != 2 or
+                any(row['status'] not in ('indexed','unchanged') for row in result['filings'])):
+                raise RuntimeError('Filing pilot stopped. Inspect artifact and budget before proceeding.')
+    finally:
+        output.write_text(json.dumps(dict(stage='filings',results=results,dispatches=dispatches,
+            logical_reads=len(set(dispatches)),physical_attempts=len(dispatches)),indent=2)+'\n')
+
+
+def run_facts(engine, output, *, fetch=None, sleep=None):
+    """Constrain cold reads to one mapping and two JSON resources per issuer."""
+    from backend.financial_ingestion import refresh_company, transport
+    from backend.financial_data import cik_for
+    mapping = 'https://www.sec.gov/files/company_tickers.json'
+    allowed = {mapping: None}
+    for cik in PILOT_CIKS.values():
+        for path in ('api/xbrl/companyfacts', 'submissions'):
+            allowed[f'https://data.sec.gov/{path}/CIK{cik}.json'] = cik
+    attempts = []
+    completed = set()
+    results = []
+
+    def audited(url, headers):
+        if url not in allowed or url in completed or attempts.count(url) >= 3:
+            raise RuntimeError('Unexpected SEC pilot dispatch')
+        attempts.append(url)
+        payload = (fetch or transport)(url, headers)
+        if not isinstance(payload, dict):
+            raise ValueError('Unexpected SEC payload')
+        if url == mapping:
+            for ticker, expected in PILOT_CIKS.items():
+                matches = [row for row in payload.values() if isinstance(row, dict)
+                           and str(row.get('ticker', '')).upper() == ticker]
+                if len(matches) != 1 or cik_for(ticker, payload) != expected:
+                    raise ValueError('Unexpected SEC mapping')
+        elif str(payload.get('cik', '')).zfill(10) != allowed[url]:
+            raise ValueError('Unexpected SEC issuer')
+        completed.add(url)
+        return payload
+
+    try:
+        for ticker in SYMBOLS:
+            result = refresh_company(engine, ticker, fetch=audited, **({'sleep':sleep} if sleep else {}))
+            results.append({'ticker':ticker, **result})
+            if result['status'] != 'ok':
+                raise RuntimeError('SEC pilot stopped. Review the private artifact and budget before doing anything further.')
+    finally:
+        output.write_text(json.dumps(dict(stage='facts', results=results, logical_reads=len(set(attempts)),
+            physical_attempts=len(attempts), dispatches=attempts, review_status='operator review pending'), indent=2)+'\n')
 
 
 def main():
@@ -42,23 +132,24 @@ def main():
             require_current(engine)
             with engine.connect() as connection:
                 if connection.scalar(select(FinancialCache.payload).where(FinancialCache.key==KEY))!={'isolated_pilot':True}:raise RuntimeError('Pilot marker missing')
-                if set(connection.execute(select(WatchlistEntry.ticker)).scalars())!=set(SYMBOLS):raise RuntimeError('Unexpected monitored universe')
+                members = dict(connection.execute(select(WatchlistEntry.ticker, WatchlistEntry.active)).all())
+                if set(members) != set(SYMBOLS) or not all(members.values()):
+                    raise RuntimeError('Unexpected monitored universe')
                 if connection.scalar(select(func.count()).select_from(Portfolio)):raise RuntimeError('Personal portfolio records forbidden in pilot')
             result=[]
             if args.stage=='market':
-                from scripts.fetch_data import fetch_ticker_data,add_indicators,upsert_to_postgres
-                for ticker in [*SYMBOLS,'SPY','QQQ']:
-                    frame=fetch_ticker_data(ticker);upsert_to_postgres(add_indicators(frame),target_engine=engine)
-                    result.append({'ticker':ticker,'rows':len(frame),'status':'stored'})
+                from scripts.market_pilot import run_market
+                run_market(engine, [*SYMBOLS,'SPY','QQQ'], output)
+                return
             elif args.stage=='facts':
-                from backend.financial_ingestion import refresh_company
-                result=[{'ticker':t,**refresh_company(engine,t)} for t in SYMBOLS]
+                run_facts(engine, output)
+                return
             elif args.stage=='filings':
                 if not args.model_directory:parser.error('Provisioned pinned BGE directory required')
                 from backend.filings.parsing import PinnedTokenizer
-                from backend.filings.ingestion import refresh_filings
                 tokenizer=PinnedTokenizer(args.model_directory)
-                result=[{'ticker':t,**refresh_filings(engine,t,tokenizer,approved=True,forms=('10-K','10-Q'),limit=2)} for t in SYMBOLS]
+                run_documents(engine, tokenizer, output)
+                return
             elif args.stage=='groq':
                 from backend.agents.graph import run
                 from backend.agents.state import ResearchRequest,Limits

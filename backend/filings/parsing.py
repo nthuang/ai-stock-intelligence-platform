@@ -12,7 +12,7 @@ import json
 import re
 import unicodedata
 
-PARSER_VERSION = 'sec-visible-html-v1'
+PARSER_VERSION = 'sec-visible-html-v3'
 CHUNKER_VERSION = 'section-paragraph-token-offset-v1'
 ITEM = re.compile(r'^item\s+(\d{1,2}[a-c]?)\s*[.\-:—–]?\s*(.*)$', re.I)
 PART = re.compile(r'^part\s+(i{1,3}|iv)\b[.\s:—–-]*(.*)$', re.I)
@@ -80,10 +80,15 @@ def parse_html(raw: bytes) -> ParsedDocument:
     if not isinstance(raw, bytes) or not raw or len(raw) > 30_000_000:
         raise ValueError('Supply a nonempty HTML document within 30 MB')
     from bs4 import BeautifulSoup, NavigableString, Tag
-    soup = BeautifulSoup(raw, 'lxml')
+    # Inline XBRL can have an XML declaration but the visible body is HTML.
+    from bs4 import XMLParsedAsHTMLWarning
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore', XMLParsedAsHTMLWarning)
+        soup = BeautifulSoup(raw, 'lxml')
     # Decompose parents before children without revisiting destroyed tags.
     for tag in list(soup.find_all(True)):
-        if tag.name is None:
+        if tag.decomposed or tag.attrs is None or tag.name is None:
             continue
         name = tag.name.lower()
         style = re.sub(r'\s+', '', tag.get('style', '')).lower()
@@ -95,11 +100,35 @@ def parse_html(raw: bytes) -> ParsedDocument:
                 or re.search(r'(?:^|;)display:none(?:;|!important|$)', style)
                 or re.search(r'(?:^|;)visibility:hidden(?:;|!important|$)', style)):
             tag.decompose()
+    # DFIN small-type running headers can repeat on every page. Preserve
+    # the first Part label if there is no separate body heading.
+    body_parts = set()
+    small = re.compile(r'font-size:\s*7\.5pt', re.I)
+    for paragraph in soup.find_all('p'):
+        match = PART.match(normalized(paragraph.get_text()))
+        if match and not paragraph.find_parent('table') and not paragraph.find('span',style=small):
+            body_parts.add('part '+match.group(1))
+    last_part = None
+    for label in list(soup.find_all('p')):
+        if label.decomposed:
+            continue
+        part = normalized(label.get_text())
+        if not re.fullmatch(r'part (?:i{1,3}|iv)(?:, (?:i{1,3}|iv))*', part):
+            continue
+        item = label.find_next_sibling('p')
+        if (item and re.fullmatch(r'items? \d+[a-c]?(?:, \d+[a-c]?)*', normalized(item.get_text()))
+                and all(p.find('span', style=small) for p in (label,item))):
+            item.decompose()
+            if part in body_parts or part == last_part or ',' in part:
+                label.decompose()
+        last_part = part
     for anchor in list(soup.find_all('a', href=True)):
         if str(anchor['href']).startswith('#') and normalized(anchor.get_text(' ',strip=True)) in {
             'table of contents','back to top','next page','previous page'}:
             anchor.decompose()
     for table in list(soup.find_all('table')):
+        if table.decomposed:
+            continue
         text = table.get_text(' ', strip=True)
         link_text = ' '.join(a.get_text(' ', strip=True) for a in table.find_all('a', href=True))
         item_links = [a for a in table.find_all('a', href=True)
@@ -114,6 +143,11 @@ def parse_html(raw: bytes) -> ParsedDocument:
         if value:
             pieces.append((value, kind, level))
     containers = {'html','body','main','article','section','div','center','blockquote','ul','ol','li','dl','dd','dt'}
+    def inline(node):
+        # Formatting spans can split a word. Only markup with an actual
+        # line break or text whitespace should introduce a space.
+        return ''.join(' ' if child.name == 'br' else str(child) if type(child) is NavigableString else ''
+                       for child in node.descendants)
     def walk(node):
         if not isinstance(node, Tag):
             return
@@ -128,30 +162,31 @@ def parse_html(raw: bytes) -> ParsedDocument:
                     rows.append('\t'.join(cells))
             emit('\n'.join(rows) if rows else node.get_text(' ', strip=True), 'table')
         elif re.fullmatch(r'h[1-6]', node.name or ''):
-            emit(node.get_text(' ', strip=True), 'heading', int(node.name[1]))
+            emit(inline(node), 'heading', int(node.name[1]))
         elif node.name in containers or node.find(['p','div','table','h1','h2','h3','h4','h5','h6']):
             pending = []
             def flush():
                 if pending:
                     emit(''.join(pending)); pending.clear()
             for child in node.children:
-                if isinstance(child, NavigableString):
+                if type(child) is NavigableString:
                     pending.append(str(child))
                 elif isinstance(child, Tag):
-                    if child.name in containers or child.name in {'p','table','h1','h2','h3','h4','h5','h6'}:
+                    if (child.name in containers or child.name in {'p','table','h1','h2','h3','h4','h5','h6'}
+                            or child.find(['p','div','table','h1','h2','h3','h4','h5','h6'])):
                         flush(); walk(child)
                     elif child.name == 'br':
                         flush()
                     else:
-                        pending.append(child.get_text('', strip=False))
+                        pending.append(inline(child))
             flush()
         else:
-            emit(node.get_text(' ', strip=True))
+            emit(inline(node))
     walk(soup.body or soup)
     if not pieces:
         raise ValueError('No visible filing text')
     # SEC Item/Part headings are commonly bold paragraphs rather than h-tags.
-    pieces = [(value, 'heading' if len(value) <= 180 and (ITEM.match(value) or PART.match(value)) else kind,
+    pieces = [(value, 'heading' if kind != 'table' and len(value) <= 180 and (ITEM.match(value) or PART.match(value)) else kind,
                level or (1 if PART.match(value) else 2 if ITEM.match(value) else None))
               for value, kind, level in pieces]
     source = '\n\n'.join(value for value, _, _ in pieces)

@@ -646,3 +646,40 @@ def test_valuation_checkpoint_preserves_assumptions(postgres_news_engine, graph_
     assert before and before==after
     assert resumed.usage.llm_calls==resumed.usage.news_calls==0
     assert execute(postgres_news_engine,thread_id=thread,resume=True,schema=graph_schema).model_dump()==resumed.model_dump()
+
+
+def test_market_pilot_incremental_and_scalar_checks(postgres_news_engine, monkeypatch, tmp_path):
+    import json
+    import math
+    from backend.models import WatchlistEntry
+    from backend.market_calendar import year_schedule, market_state
+    from scripts.market_pilot import run_market
+    from scripts.approved_pilot import SYMBOLS
+
+    engine = postgres_news_engine
+    monkeypatch.setattr(fetch_data, 'engine', engine)
+    with engine.begin() as conn:
+        conn.execute(WatchlistEntry.__table__.insert(),
+                     [dict(ticker=t, name=n, active=True) for t,n in SYMBOLS.items()])
+    closed = market_state()['latest_completed_session']
+    year = int(closed[:4])
+    dates = pd.concat([year_schedule(year-1),year_schedule(year)]).loc[:closed].index[-100:]
+    dates.name = 'Date'
+    symbols = [*SYMBOLS,'SPY','QQQ']
+
+    def download(ticker, **kwargs):
+        close = pd.Series([100+math.sin(i/4)+i*.01+symbols.index(ticker) for i in range(len(dates))],index=dates)
+        frame = pd.DataFrame({'Open':close, 'High':close+1, 'Low':close-1, 'Close':close,
+            'Adj Close':close-.5, 'Dividends':0., 'Stock Splits':0., 'Volume':1000})
+        return frame.loc[kwargs.get('start'):]
+
+    monkeypatch.setattr(fetch_data.yf, 'download', download)
+    for phase in ('initial','repeat'):
+        path = tmp_path/(phase+'.json')
+        run_market(engine,symbols,path)
+        audit = json.loads(path.read_text())
+        assert audit['logical_requests'] == 5 and audit['physical_attempts'] == 0
+        for item in audit['results']:
+            assert item['stored_rows'] == 100
+            assert item['written_rows'] == 100 if phase == 'initial' else 0 < item['written_rows'] < 10
+        assert set(audit['verification']) == set(SYMBOLS)

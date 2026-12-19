@@ -158,6 +158,19 @@ def test_ingestion_approval_identity_incremental_budget_and_amendment(corpus_eng
         assert connection.scalar(select(FinancialBudget.requests).where(FinancialBudget.key == NOW.strftime('sec:%Y-%m-%d'))) == 4
 
 
+def test_pinned_selection_rejects_changed_primary_url_before_html(corpus_engine,monkeypatch):
+    engine, schema = corpus_engine
+    monkeypatch.setenv('DATA_MODE','live')
+    monkeypatch.setenv('SEC_USER_AGENT','Filing fixture fixture@example.invalid')
+    calls = []
+    acc = '0000000001-26-000001'
+    approved = {acc:('10-K',ingestion.primary_url('0000000001',acc,'other.htm'))}
+    result = ingestion.refresh_filings(engine,'AAPL',FixtureTokenizer(),approved=True,schema=schema,
+        now=NOW,forms=('10-K',),approved_documents=approved,fetch=fake_fetch(calls),sleep=lambda _:None)
+    assert result['status']=='provider_error'
+    assert len(calls)==2 and not any('/Archives/' in u for u in calls)
+
+
 def test_failed_hash_bounded_recovery_preserves_corpus(corpus_engine,monkeypatch):
     engine, schema = corpus_engine
     calls = []

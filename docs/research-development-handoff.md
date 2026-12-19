@@ -1,6 +1,6 @@
 # Market Observatory development handoff
 
-Start with the [December 18 terminal verification](#december-18--terminal-verification) at the end of this file.
+Start with the [completed SEC pilot and restart instructions](#completed-sec-structured-facts-pilot) at the end of this file.
 
 ## Earlier continuation: hosted CI durable-news failure — December 11, 2026
 
@@ -1722,3 +1722,340 @@ the same warning, the Docker public browser and HTTP smoke, all eight private
 harnesses and recovery/replay. Stopped the temporary preview, disposable PG17
 cluster and ui-verify-20261218 Compose services. Volumes retained. The user's
 named demo has not been rebuilt. No hosted success is claimed.
+
+## Yahoo pilot preflight (historical, superseded)
+
+December 18, 2026. Approval covers one initial two-year daily Yahoo refresh
+and one incremental repeat for AAPL, MSFT, NVDA, SPY and QQQ. **Blocked before
+network access.** Zero live logical downloads and zero physical attempts.
+No coverage, freshness, corporate action or real-dashboard claims. No SEC,
+Groq, Tavily, RSS or Gmail contact. No live API, migration or reinitialization.
+
+The documented WSL /tmp/market-sentiment-pg17-data cluster is absent, port
+55447 has no listener, and no original pilot backup was found. The initialization
+receipt in data/processed/fictional_pilot_preparation.json contains no rows.
+The separate /tmp/ui-verify-data test cluster has no market_pilot_* database.
+It was stopped after verification. Do not silently recreate the named database.
+
+Confirmed audit gaps in scripts.approved_pilot included counting context rows
+as downloads, losing adjusted and action metadata during OHLCV selection, no
+transport ledger and no failure artifact. scripts.market_pilot now separates
+logical downloads, bounded HTTP dispatches, writes and stored dates. It checks
+the Yahoo chart identity, sessions, adjustment metadata and database results.
+The extra 15-dispatch safety ceiling per stage is a local pilot choice. No
+production provider budget changed. The market stage rejects unapproved extra
+full-history downloads. See [approval matrix](live-provider-validation.md).
+
+Offline regression on Linux Python 3.13.18, PostgreSQL 17.10, isolated random
+schema in ui_verification. 80 passed in 31.01 s, one Starlette warning. Two
+simulated passes per symbol, 100 synthetic sessions each, no duplicate dates,
+overlap-only writes on repeat. Independent scalar checks covered SMA, returns,
+volatility, beta, zero-rate Sharpe, drawdown and relative returns against both
+benchmarks. Also checked RSI screen consistency and pre-close pivot/pattern
+boundaries. These fixtures provide no issuer validation.
+
+## Completed Yahoo pilot
+
+December 18, 2026 Pacific. Both approved Yahoo passes are spent. **Do not run
+init, market or a live API.** The following figures describe the Yahoo stage only. The later SEC stage is recorded below.
+No SEC, Groq, Tavily, Yahoo RSS or Gmail requests were made.
+
+The operator explicitly approved a replacement. The missing
+`market_pilot_20261211_ready` was left untouched. In persistent WSL home storage
+we created a dedicated PostgreSQL 17.10 cluster with pgvector 0.8.2, local
+peer authentication, no TCP listener and a private socket on port 55491.
+Only `market_pilot_20261218_recovery` was initialized through scripts.approved_pilot
+(revisions 1 through 4, zero provider calls). Before fetching we checked the
+data directory, database identity, isolated marker, exactly AAPL/MSFT/NVDA
+active, empty portfolios and empty price history. SPY and QQQ are benchmarks.
+
+### Transport and storage
+
+Both invocations used scripts.approved_pilot, stage market. Times below are
+UTC on December 19. Each invocation had a ceiling of 15 physical dispatches.
+
+| Pass | UTC | Logical downloads | HTTP attempts | Details |
+| --- | --- | ---: | ---: | --- |
+| Initial | 04:56:41–43 | 5 | 12 | 1 expected cookie bootstrap 404, 1 crumb and 10 chart responses HTTP 200 |
+| Incremental | 04:57:06–07 | 5 | 6 | 1 crumb and 5 chart responses HTTP 200 |
+
+Total 10 logical and 18 physical. No redirects or cooldown. The repeat
+refreshed observation timestamps for six sessions per symbol (Dec 11–18).
+No changed OHLCV, overlapping adjusted prices or action discrepancies.
+No added sessions or duplicate keys. Same-day overlap verifies idempotence,
+not next-session append or a real vendor revision.
+
+Each symbol covered all 501 expected sessions from 2024-12-19 through
+2026-12-18 inclusive, the most recent completed session at ingestion.
+2,505 unique bars, zero missing or extra sessions. All OHLC values positive
+and within the high/low bounds, volumes positive and integral. Health counts
+only the 1,503 equity bars and reported stale=false at verification.
+
+| Symbol | Last close USD | Dividend events |
+| --- | ---: | ---: |
+| AAPL | 337.76 | 8 |
+| MSFT | 452.15 | 8 |
+| NVDA | 141.22 | 8 |
+| SPY | 727.39 | 9 |
+| QQQ | 677.90 | 8 |
+
+No splits or capital gain events reported, so split handling remains untested
+on live events. Applying each dividend factor (1 minus dividend divided by
+prior close) to earlier observations reproduced adjusted close / close within
+3.01e-7 absolute error. Adjusted prices and actions remain in private JSON.
+Database analytics use stored price returns. These checks establish internal
+consistency with Yahoo, without independent vendor or historical vintage data.
+
+### Analytics and dashboard verification
+
+Independent scalar calculations on stored closes matched SMA50, 21-session
+price returns, maximum drawdowns and excess returns, plus 60-session sample
+volatility, covariance beta and zero-rate Sharpe (252 trading days) against
+both SPY and QQQ. Rounded results below use SPY for beta and excess.
+
+| Equity | Return % | Excess pp | Annual vol % | Beta | Sharpe | Drawdown % | RSI14 | Structure | Pivots / patterns |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| AAPL | -4.17 | -3.78 | 22.66 | 0.51 | 0.21 | -8.92 | 45.36 | Mixed | 32 / 21 |
+| MSFT | -11.04 | -10.66 | 33.82 | 0.94 | -1.03 | -16.92 | 43.16 | Lower highs and lows | 33 / 12 |
+| NVDA | -6.45 | -6.07 | 89.20 | 3.11 | -1.77 | -27.77 | 46.08 | Lower highs and lows | 30 / 7 |
+
+NVDA volatility includes a 31.48% close-to-close move on Nov 23 ($125.53 to
+$165.05). The observation was retained as received. Its cause and accuracy
+remain unverified against another source.
+
+Verified the prior bar one second before Dec 18 close. On Nov 27 at 17:59
+UTC the last session was Nov 25. At 18:00 UTC it was Nov 27. At both early
+close boundaries and Dec 18 close, independent Wilder RSI matched technical
+reports and screens for all three companies. Strict five-bar extrema matched
+pivot dates and two-session confirmation delays over the 120-session window.
+Pattern candidates and confirmations respected cutoffs. These checks concern
+date eligibility, not predictive validity or original publication vintages.
+
+Chromium restricted to loopback verified overview prices, technical candles,
+SMA50 and RSI, the risk table and screening. Default RSI below 30 returned
+none. RSI at least 45 returned AAPL and NVDA. Missing revenue stayed unavailable.
+The checks passed again after a clean cluster and dashboard restart with the
+persistent Python environment. No further provider calls, browser exceptions
+or new confirmed defects. Prior 80 preflight regressions stand, with no code
+changes requiring another run. Original backtests and UI were unchanged.
+
+### Reuse the stored observations
+
+From the repository root in the same WSL account, use a fresh shell. If
+http://127.0.0.1:18093/dashboard already works, reuse it. Otherwise run
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/stored.sh"
+psql -XAtc 'show transaction_read_only; select count(*) from stock_prices'
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 18093
+```
+
+Expect on and 2505 before any new market approval. The local helper starts
+the existing cluster if stopped, checks the target, selects Python 3.13.18,
+disables dotenv, news and LLMs, and sets read-only transactions and
+DATA_MODE=demo to prevent live startup. Choose the real company symbols,
+not the separate fictional DEMO fixture. Stop uvicorn with Ctrl+C and, when
+no clients need it, use `pg_ctl -D "$ROOT/data" stop -m smart`.
+
+Private WSL evidence under `$ROOT` includes init.json, initial.json,
+baseline.json, repeat.json, browser.txt and restarted-browser.txt. The
+custom-format market-verified.dump has a readable restore catalog and passed
+`(cd "$ROOT" && sha256sum -c SHA256SUMS)`. A full restore was not tested.
+Keep the directory private and intact. It is local to this WSL distribution.
+If missing, stop and locate a verified backup before any recovery action.
+
+For reference, the contents of stored.sh are
+
+```bash
+set -eu
+umask 077
+export ROOT="$HOME/.local/share/market-observatory/pilot-20261218"
+export PATH="$ROOT/pg17/bin:$ROOT/venv/bin:$PATH"
+unset DATABASE_URL PGSERVICE PGPASSWORD PGUSER
+export PGHOST="$ROOT/socket" PGPORT=55491 PGDATABASE=market_pilot_20261218_recovery
+export PILOT_DATABASE_URL="postgresql+psycopg2:///$PGDATABASE?host=$PGHOST&port=$PGPORT"
+export XDG_CACHE_HOME="$ROOT/cache" PYTHON_DOTENV_DISABLED=1
+pg_ctl -D "$ROOT/data" status >/dev/null || pg_ctl -D "$ROOT/data" -l "$ROOT/server.log" start
+test "$(psql -XAtc "show data_directory")" = "$ROOT/data"
+test "$(psql -XAtc 'select current_database()')" = "$PGDATABASE"
+export DATABASE_URL="$PILOT_DATABASE_URL" PGOPTIONS='-c default_transaction_read_only=on'
+export DATA_MODE=demo DEPLOYMENT_MODE=local NEWS_ENABLED=false PORTFOLIO_LLM_ENABLED=false
+export RESEARCH_LLM_ENABLED=false RESEARCH_CHECKPOINTS_ENABLED=false
+export GROQ_API_KEY='' TAVILY_API_KEY='' SEC_USER_AGENT=''
+```
+
+## Completed SEC structured facts pilot
+
+December 18, 2026 Pacific, December 19 UTC. Both Yahoo passes and the one
+SEC structured facts run are complete. **Do not run init, market, facts,
+live API startup or another external request.** The next separate decision
+is [six proposed SEC filings and pilot-only indexing](live-provider-validation.md#proposed-sec-filing-pilot).
+No HTML, Yahoo, Groq, Tavily, RSS or Gmail traffic during the SEC stage.
+
+### Restart and evidence
+
+Reuse http://127.0.0.1:18093/dashboard if already running. Otherwise from
+the repository root in Ubuntu WSL, run
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/stored.sh"
+psql -XAtc 'select current_database(), current_setting($$transaction_read_only$$), (select count(*) from stock_prices), (select count(*) from financial_observations)'
+python "$ROOT/local-dashboard.py"
+```
+
+Expect `market_pilot_20261218_recovery|on|2505|10102`. Stop on mismatch.
+The persistent local launcher runs backend.main:app on loopback using the
+stored.sh environment above and rejects non-Unix socket connections through
+a Python audit hook. Demo mode disables refresh. Select AAPL, MSFT or NVDA
+for the stored observations. No private identity is needed for browsing.
+Ctrl+C stops the foreground dashboard. The optional cluster stop command
+is in the Yahoo section. Never reinitialize the original database.
+
+The original database backup remains intact. The new owner-only
+`$ROOT/market-sec-verified.dump` passed catalog inspection, a full data stream
+read and SHA-256 validation. No full database restore was performed.
+Verify both with
+
+```bash
+(cd "$ROOT" && sha256sum -c SHA256SUMS && sha256sum -c SHA256SUMS-SEC)
+```
+
+Private files include facts-first.json, sec-checks.json, sec-audit.log,
+verify-facts.py, check-sec.cjs, sec-ui.log and embedding-check.json. The
+contact stays in the private pilot directory outside the repository. Do
+not print it, export this directory or use the identity for another request
+without approval. Offline accounting checks can be repeated with
+`PYTHONPATH=.:tests python "$ROOT/verify-facts.py"` from the repository
+after sourcing stored.sh. The checker verifies this specific snapshot.
+
+### Transport, data quality and historical availability
+
+Verified the private contact format, schema compatibility, Unix-socket
+cluster, pilot marker, database identity, three active members, empty
+portfolios, original backup checksum and every original market bar before
+the run. One scripts.approved_pilot facts call at 05:29 UTC used seven
+logical cold reads and seven physical attempts. The common SEC mapping
+was fetched once and reused twice. Each company had one companyfacts and
+one submissions request. Identity matched both payloads and the mapping.
+No retries or cooldown. The persistent sec:2026-12-19 count went from 0 to
+7 of 30 and stayed there through dashboard checks. The application retains
+the last pace stamp. The 0.55 s spacing policy was checked with a controlled
+clock, not measured per wire request. The dashboard did not trigger any
+provider calls. All 2,505 OHLCV rows still match baseline.json. Keep the
+NVDA November 23 price jump independently unverified.
+
+| Issuer / CIK | Facts | Accessions | Annual / quarter / YTD / instant facts | Filing date range | Annual / TTM end | Standalone quarter end |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| AAPL 0000320193 | 3,342 | 71 | 436 / 1,020 / 529 / 1,357 | 2009-07-22 to 2026-11-03 | 2026-09-26 | 2026-06-27 |
+| MSFT 0000789019 | 3,691 | 69 | 439 / 1,292 / 572 / 1,388 | 2009-10-23 to 2026-10-28 | 2026-06-30 | 2026-09-30 |
+| NVDA 0001045810 | 3,069 | 70 | 372 / 978 / 538 / 1,181 | 2009-08-20 to 2026-12-09 | 2026-01-25 | 2026-10-25 |
+
+These are standardized observations across versions. Coverage varies by
+tag and date. All 10,102 normalized rows matched cached SEC facts by
+taxonomy, tag, unit, period, value, accession, form and filing date. Verified
+source URLs, filing linkage, availability and retrieval order. Retrieval
+records the refresh start. Units were USD, USD/shares and shares. No duplicate
+keys or conflicting same-version values. Replaying all three stored batches
+twice in a separate in-memory SQLite database preserved 210 accessions
+and 10,102 observations.
+
+AAPL had 37 observations from a 10-K/A and MSFT 54 from a 10-Q/A. NVDA had
+none from amendments. Validated version selection at each availability
+boundary for 69, 72 and 90 changed tag/unit/period groups respectively.
+These include comparative revisions and per-share changes. Differences
+alone do not establish accounting errors or formal restatements.
+Examples include MSFT June 2017 assets of $241.086B subsequently reported
+as $250.312B and NVDA April 2024 diluted EPS of $5.98 later reported as
+$0.60. Checked all three latest reports one second before and at acceptance.
+
+Exact acceptance used for 2,219 AAPL, 1,118 MSFT and 927 NVDA facts.
+Other facts used the next New York midnight after filing. This includes
+99 NVDA facts where the recorded acceptance preceded the Monday filing by
+more than one calendar day (0001045810-21-000163 and 0001045810-23-000175).
+The filing rows retain the exact times. This conservative delay prevents
+earlier use. No archived submissions or HTML were fetched. Availability is
+a reconstruction from filings and does not establish historical first-seen
+times, SEC dissemination time or full rendered statement reconciliation.
+
+### Accounting and valuation checks
+
+Independently selected values from stored rows for the nine issuer/period
+combinations. Checked income, expenses where supported, diluted EPS,
+assets = liabilities + equity, cash, debt components, shares, CFO, capex,
+FCF, comparable revenue and net income growth, gross/operating/net margins,
+ROE and ROA using opening and ending balances, liquidity and leverage.
+Verified missing interest coverage and market multiples. Annual amounts
+below are USD billions except per-share EPS and percentages.
+
+| Issuer | Revenue | Gross profit | Operating income | Net income | EPS | CFO | Capex | CFO less capex | Revenue YoY | Net margin |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAPL | 478.834 | 233.602 | 158.063 | 132.175 | 8.98 | 145.097 | 9.041 | 136.056 | 15.06% | 27.60% |
+| MSFT | 331.839 | 225.465 | 155.237 | 133.749 | 17.95 | 182.935 | 115.948 | 66.987 | 17.79% | 40.31% |
+| NVDA | 215.938 | 153.463 | 130.387 | 120.067 | 4.90 | 102.718 | unavailable | unavailable | 65.47% | 55.60% |
+
+| Issuer | Assets | Liabilities | Equity | Cash | Total debt | Period-end shares, billions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAPL | 404.548 | 292.455 | 112.093 | 36.305 | unavailable | 14.532259 |
+| MSFT | 758.376 | 315.989 | 442.387 | 20.935 | unavailable | 7.427 |
+| NVDA | 206.803 | 49.510 | 157.293 | 10.605 | 8.468 | 24.304 |
+
+- All three TTM selections use the latest supported full fiscal year.
+  MSFT and NVDA have newer quarters without complete compatible four-quarter
+  chains. AAPL has no separate latest Q4 flow set. TTM EPS remains unavailable.
+  Periods differ across companies. Never describe these as aligned December TTM.
+- Standalone quarter revenue was $109.417B, $92.279B and $115.844B respectively.
+  MSFT Q1 CFO of $58B less $39.367B capex gave $18.633B. The other latest
+  quarters lack compatible standalone cash flows. Do not subtract cumulative
+  amounts across filings. NVDA PaymentsToAcquireProductiveAssets is broader
+  than the PP&E concept. No proxy substituted. AAPL and MSFT lack DebtCurrent.
+  Current maturities alone do not establish total current debt. None has the
+  mapped InterestExpense for these periods.
+- For every period, valuation candidates matched statement amounts, IDs,
+  dates and sources. CFO less capex remains distinct from FCFF and FCFE.
+  The existing hypothetical test fixture with NVDA's annual share count
+  reproduced fixture equity divided by those shares. The browser also
+  reproduced the built-in example. Neither is an issuer valuation. No forecast,
+  WACC or other issuer-specific assumption was supplied or inferred.
+- December 18 stored closes are reference observations only. No synchronized
+  current price/share snapshot exists. Market capitalization, EV, P/E, P/S,
+  P/B, price/FCF, EV/revenue, EV/EBITDA, earnings and FCF yields remain
+  unavailable. No dated estimates for forward P/E or PEG, no verified dividend
+  rate for yield, and no operating tax allocation for ROIC.
+
+### Defects, verification and next stage
+
+The pilot previously continued on failures and had no resource-level facts
+audit. It now checks the bounded URLs and issuer identities, records dispatches
+and stops on failure. Added the missing direct Liabilities mapping and balance
+sheet line. Corrected missing valuation input classifications and stale
+candidate displays after filter changes. The valuation table shows amounts,
+dates and accessions with complete evidence retained. Sparse chart values
+previously disappeared as isolated SVG moves. Markers now preserve gaps.
+Verified two isolated AAPL quarterly FCF points.
+
+Chromium restricted to loopback verified all three overview summaries,
+nine statement selections including all three statement groups, charts,
+sources, valuation candidates, example DCF and company comparison with
+different reporting dates. TTM revenue growth >=16% matched MSFT and NVDA.
+Adding RSI14 >=45 left NVDA. No browser exceptions, external browser
+requests or rejected outbound Python connections.
+
+Focused offline pytest on tests/test_fundamentals.py, tests/test_pilot_guards.py,
+tests/test_valuation.py and tests/test_screening.py passed 96 tests in 28.57 s
+with one upstream Starlette warning. Both updated browser regression scripts
+passed on a separate SQLite demo. An initial fixture without prices lacked
+the AAPL selector. Loading the bundled read-only CSV into the temporary
+test database resolved that setup problem. No original fixtures changed.
+
+A persistent separate filing-venv and bge directory were prepared offline
+from cached dependencies and verified local assets. The pinned BAAI/bge-small-en-v1.5
+CPU test passed with 16 synthetic documents, 384 dimensions and eight
+tokenizer chunk checks. pgvector 0.8.2 is available but disabled. Neither
+sec_corpus nor financial_rag is installed. No index or HTML corpus was
+created. After separate approval follow the matrix, verify accessions before
+download and keep the dashboard read-only. For an offline model check only
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/stored.sh"
+"$ROOT/filing-venv/bin/python" -m scripts.check_filing_embeddings --directory "$ROOT/bge"
+```

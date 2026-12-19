@@ -94,7 +94,7 @@
 <details id="valuation-workspace"><summary>Discounted cash flow</summary>
 <p>Intrinsic value estimates what future cash flows are worth today. Your growth and discount assumptions can produce an estimate above or below the market price. All entered values are hypothetical. Rates are decimal fractions (0.10 = 10%); money uses unscaled currency units. CFO minus capital expenditure is not automatically FCFF or FCFE.</p>
 <div class="legend"><label>Company <select id="val-company"></select></label><label>Reporting period <select id="val-period"><option>annual</option><option>quarterly</option><option>ttm</option></select></label><label>Historical cutoff (UTC) <input id="val-cutoff" type="datetime-local"></label><button id="val-inputs" type="button">Read stored candidates</button></div>
-<details><summary>Reported candidates and source provenance</summary><pre id="val-candidates" style="white-space:pre-wrap;overflow-wrap:anywhere">No observations loaded.</pre></details>
+<details><summary>Reported candidates and source provenance</summary><div id="val-evidence" class="table-wrap"></div><details><summary>Complete candidate and source data</summary><pre id="val-candidates" style="white-space:pre-wrap;overflow-wrap:anywhere">No observations loaded.</pre></details></details>
 <form id="val-form"><h3>Cash flow assumptions</h3>
 <p>Start with one year of cash flow to the firm or to equity. Growth changes that amount each forecast year. Discount future amounts using WACC for the firm or cost of equity for shareholders. Terminal growth applies after the forecast and must be below the discount rate.</p><div class="legend"><label>Method <select id="val-method"><option value="fcff">Cash flow to the firm (FCFF)</option><option value="fcfe">Cash flow to equity (FCFE)</option></select></label><label>Currency <input id="val-currency" type="text"></label><label>Valuation date UTC <input id="val-date" type="datetime-local"></label><label>Financial period end <input id="val-end" type="date"></label><label>Starting annual cash flow <input id="val-cashflow" type="number" step="any"></label><label>Forecast years <input id="val-horizon" type="number" step="any"></label><label>Growth rates, comma separated <input id="val-growth" type="text"></label><label>Discount rate <input id="val-discount" type="number" step="any"></label><label>Terminal growth <input id="val-terminal" type="number" step="any"></label><label>Shares outstanding <input id="val-shares" type="number" step="any"></label><label>Cash to add <input id="val-cash" type="number" step="any"></label><label>Debt to subtract <input id="val-debt" type="number" step="any"></label><label>Nonoperating assets <input id="val-assets" type="number" step="any"></label><label>Other claims <input id="val-claims" type="number" step="any"></label><label>Optional reference price <input id="val-price" type="number" step="any"></label><label>Reference time UTC <input id="val-price-date" type="datetime-local"></label></div><p>FCFF requires all four bridge amounts explicitly, including zeros. FCFE does not use a bridge. Use one growth rate or one per forecast year.</p><button>Calculate DCF</button><button id="val-demo" type="button">Load hypothetical learning example</button><button id="val-research" type="button">Use assumptions in Research Terminal</button></form>
 <p id="val-status" role="status" aria-live="polite"></p><div id="val-result" class="table-wrap"></div><div id="val-chart"></div>
@@ -236,7 +236,21 @@ function chart(target,series,dates){
  svg.setAttribute('viewBox',`0 0 ${width} ${height}`);svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label',series.map(s=>s.name).join(', ')+' over time');
  function node(tag,attributes,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attributes))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.appendChild(n);return n;}
  for(let i=0;i<5;i++){const v=lo+(hi-lo)*i/4;node('line',{x1:pad,x2:width-pad,y1:y(v),y2:y(v),stroke:'#2b3b4c'});node('text',{x:0,y:y(v)+4},new Intl.NumberFormat('en-US',{notation:Math.abs(v)>=1e5?'compact':'standard',maximumFractionDigits:1}).format(v));}
- series.forEach(s=>{let path='',started=false;s.values.forEach((v,i)=>{if(v==null||!Number.isFinite(v)){started=false;return;}path+=`${started?'L':'M'}${x(i)},${y(v)} `;started=true;});node('path',{d:path,fill:'none',stroke:s.color,'stroke-width':2.5});});
+ series.forEach(s=>{
+  let path='',started=false;
+  s.values.forEach((v,i)=>{
+   if(!Number.isFinite(v)){started=false;return;}
+   if(!started&&!Number.isFinite(s.values[i+1])){
+    const point=node('circle',{cx:x(i),cy:y(v),r:3.5,fill:s.color});
+    const title=document.createElementNS(ns,'title');
+    title.textContent=s.name+' · '+dates[i]+' · '+number(v);
+    point.append(title);
+   }
+   path+=`${started?'L':'M'}${x(i)},${y(v)} `;
+   started=true;
+  });
+  node('path',{d:path,fill:'none',stroke:s.color,'stroke-width':2.5});
+ });
  node('text',{x:pad,y:height-10},dates[0].slice(0,10));node('text',{x:width-pad,y:height-10,'text-anchor':'end'},dates.at(-1).slice(0,10));el(target).replaceChildren(svg);
 }
 async function load(){
@@ -414,7 +428,7 @@ function invalidateAnalysis(){
   technicalData=null;fundamentalData=null;
   for(const route of ['technical','fundamental'])needsLoad.add(route);
   el('fundamental-submit').disabled=false;
-  for(const id of ['bar-reading','technical-meta','fundamental-meta','fundamental-limitations','technical-status','technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note','technical-formula-list','technical-observations','fundamental-status','fundamental-identity','fundamental-cards','fundamental-income','fundamental-fcf','fundamental-margin','fundamental-health','fundamental-metrics','fundamental-sources','fundamental-statements','val-candidates'])el(id).replaceChildren();
+  for(const id of ['bar-reading','technical-meta','fundamental-meta','fundamental-limitations','technical-status','technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note','technical-formula-list','technical-observations','fundamental-status','fundamental-identity','fundamental-cards','fundamental-income','fundamental-fcf','fundamental-margin','fundamental-health','fundamental-metrics','fundamental-sources','fundamental-statements','val-evidence','val-candidates'])el(id).replaceChildren();
 }
 const technicalLessons={
  'SMA / EMA':'Moving averages describe trend. SMA is the mean of n closes; EMA weights recent closes using alpha 2/(n+1), seeded with n closes. Distance is 100 × (close/average − 1). Above an average describes position, not future gains. Crossovers lag and can whipsaw.',
@@ -522,7 +536,7 @@ let fundamentalData=null,fundamentalRequest=0;
 const financialLabel=humanLabel;
 function renderStatements(){
  el('fundamental-statements').replaceChildren();if(!fundamentalData)return;
- const groups={income:['revenue','gross_profit','operating_income','net_income','eps_diluted','interest_expense'],balance:['cash','assets','equity','current_assets','current_liabilities','current_debt','long_term_debt','shares_outstanding'],cash:['operating_cash_flow','capex','depreciation_amortization','dividends_paid']};
+ const groups={income:['revenue','gross_profit','operating_income','net_income','eps_diluted','interest_expense'],balance:['cash','assets','liabilities','equity','current_assets','current_liabilities','current_debt','long_term_debt','shares_outstanding'],cash:['operating_cash_flow','capex','depreciation_amortization','dividends_paid']};
  const rows=(fundamentalData.statements||[]).filter(r=>groups[el('fundamental-statement').value].includes(r.concept));
  if(!rows.length){el('fundamental-statements').textContent='No compatible statement observations for this selection.';return;}
  const table=document.createElement('table'),head=document.createElement('tr');
@@ -704,8 +718,32 @@ async function calculate(current,path,body){
  if(current())valRender(data);
 }
 el('val-form').onsubmit=e=>{e.preventDefault();valAction(current=>calculate(current,'/valuation/dcf',valuationBody()));};
-el('val-inputs').onclick=()=>valAction(async current=>{const q=new URLSearchParams({period:el('val-period').value,currency:el('val-currency').value||'USD'});if(el('val-cutoff').value)q.set('cutoff',el('val-cutoff').value+'Z');const data=await get('/valuation/'+encodeURIComponent(el('val-company').value)+'/inputs?'+q);if(!current())return;el('val-candidates').textContent=JSON.stringify(data,null,2);el('val-status').textContent=data.status+' — observations are not automatically copied into assumptions.';});
-el('val-demo').onclick=()=>{++valuationRequest;const values={currency:'USD',date:'2026-01-03T00:00',end:'2025-12-31',cashflow:'100',horizon:'5',growth:'0',discount:'0.1',terminal:'0',shares:'10',cash:'20',debt:'70',assets:'0',claims:'0',price:'100','price-date':'2026-01-02T21:00'};for(const [k,v]of Object.entries(values))el('val-'+k).value=v;el('val-method').value='fcff';el('val-status').textContent='Hypothetical learning example loaded; not actual company financials.';};
+function clearCandidates(){
+ ++valuationRequest;
+ el('val-evidence').replaceChildren();
+ el('val-candidates').textContent='No observations loaded.';
+ el('val-status').textContent='';
+}
+for(const id of ['val-period','val-cutoff','val-currency','val-company'])el(id).addEventListener('input',clearCandidates);
+el('val-inputs').onclick=()=>{
+ clearCandidates();
+ return valAction(async current=>{
+  const q=new URLSearchParams({period:el('val-period').value,currency:el('val-currency').value||'USD'});
+  if(el('val-cutoff').value)q.set('cutoff',el('val-cutoff').value+'Z');
+  const data=await get('/valuation/'+encodeURIComponent(el('val-company').value)+'/inputs?'+q);
+  if(!current())return;
+  const out=el('val-evidence');
+  out.append(uiNode('p',[data.ticker,humanLabel(data.period),data.period_start,data.period_end,data.synthetic?'Synthetic example':humanLabel(data.data_status)].filter(Boolean).join(' · ')));
+  valTable(out,['Input','Value','Basis or limitation','Source and filing date'],Object.entries(data.candidates).map(([key,c])=>[
+   key==='cfo_minus_capex'?'Operating cash flow minus capex':humanLabel(key),displayValue(c.value,c.unit),
+   c.reason||humanLabel(c.classification),[...new Set((c.sources||[]).map(s=>s.accession+' · '+s.filed))].join(', ')||'Unavailable'
+  ]));
+  out.append(uiNode('p',data.warnings.join(' ')));
+  el('val-candidates').textContent=JSON.stringify(data,null,2);
+  el('val-status').textContent=data.status+' — observations are not automatically copied into assumptions.';
+ });
+};
+el('val-demo').onclick=()=>{clearCandidates();const values={currency:'USD',date:'2026-01-03T00:00',end:'2025-12-31',cashflow:'100',horizon:'5',growth:'0',discount:'0.1',terminal:'0',shares:'10',cash:'20',debt:'70',assets:'0',claims:'0',price:'100','price-date':'2026-01-02T21:00'};for(const [k,v]of Object.entries(values))el('val-'+k).value=v;el('val-method').value='fcff';el('val-status').textContent='Hypothetical learning example loaded; not actual company financials.';};
 el('val-template').onclick=()=>valAction(async()=>{const base=valuationBody(),context={currency:base.currency,valuation_date:base.valuation_date,period_end:base.period_end,basis:'hypothetical',market_reference:base.market_reference};const templates={scenarios:{bear:base,base,bull:base},sensitivity:{base,axis:'terminal_growth',growth_values:[0,.02,.04],discount_rates:[.08,.1,.12]},'reverse-dcf':{base,lower_growth:-.5,upper_growth:1},multiples:{...context,method:'pe',metric_value:null,multiple:null},'dividend-discount':{...context,annual_dividend_per_share:null,dividend_growth:null,cost_of_equity:null},'margin-of-safety':{currency:base.currency,intrinsic_value:null,desired_discount:null,market_price:null}};el('val-json').value=JSON.stringify(templates[el('val-operation').value],null,2);el('val-status').textContent='Review every assumption; replace null values before running.';});
 el('val-run').onclick=()=>valAction(current=>calculate(current,'/valuation/'+el('val-operation').value,JSON.parse(el('val-json').value)));
 el('val-research').onclick=()=>valAction(async()=>{el('research-sentiment-demo').checked=false;el('research-technical-demo').checked=false;valuationResearch=valuationBody();for(const option of el('research-companies').options)option.selected=option.value===el('val-company').value;el('research-cutoff').value=el('val-date').value;el('research-question').value='Analyze DCF valuation under these explicit hypothetical assumptions'+(filingValuationContext?.ticker===el('val-company').value?'. Also investigate filing disclosures: '+filingValuationContext.question:'');el('val-status').textContent='DCF assumptions attached to the next research submission.';openWorkspace('research');});
@@ -750,7 +788,7 @@ function renderComparisonCharts(out,data){
  const groups={fundamental:['revenue_growth_yoy','net_income_growth_yoy','gross_margin','operating_margin','net_margin','free_cash_flow','trailing_pe','ev_ebitda'],quantitative:['cumulative_return_pct','relative_return_pp','annualized_volatility_pct','beta','max_drawdown_pct']};
  const wrapper=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Comparison charts — separate scales for each metric';wrapper.append(summary);out.append(wrapper);
  for(const [domain,keys]of Object.entries(groups))for(const key of keys){const section=document.createElement('section'),title=document.createElement('h4');title.textContent=financialLabel(key);section.append(title);const rows=data.companies.map(c=>{const m=domain==='fundamental'?c.fundamental?.metrics?.[key]:null;return {ticker:c.ticker,value:domain==='fundamental'?m?.value:c.quantitative?.[key],unit:m?.unit||(key==='beta'?'ratio':key==='relative_return_pp'?'percentage points':'%'),period:domain==='fundamental'?`${c.fundamental?.period_start||'unknown'} to ${c.fundamental?.period_end||'unknown'}`:String(data.analysis_cutoff),ids:m?.observation_ids||[]};});const max=Math.max(1,...rows.map(r=>Number.isFinite(r.value)?Math.abs(r.value):0));
- for(const row of rows){const label=document.createElement('p');label.textContent=`${row.ticker}: ${row.value??'Unavailable'} ${row.unit} · ${row.period}`;label.title='Source observations: '+row.ids.join(', ');section.append(label);if(Number.isFinite(row.value)){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 24');svg.setAttribute('width','100%');svg.setAttribute('height','24');svg.setAttribute('role','img');svg.setAttribute('aria-label',label.textContent);const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',row.value<0?300-Math.abs(row.value)/max*290:300);rect.setAttribute('width',Math.abs(row.value)/max*290);rect.setAttribute('height','20');rect.setAttribute('fill',row.value<0?'#ffa5a5':'#78d9c0');svg.append(rect);section.append(svg);}}
+ for(const row of rows){const label=document.createElement('p');label.textContent=`${row.ticker}: ${displayValue(row.value,row.unit)} · ${row.period}`;label.title='Source observations: '+row.ids.join(', ');section.append(label);if(Number.isFinite(row.value)){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 24');svg.setAttribute('width','100%');svg.setAttribute('height','24');svg.setAttribute('role','img');svg.setAttribute('aria-label',label.textContent);const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',row.value<0?300-Math.abs(row.value)/max*290:300);rect.setAttribute('width',Math.abs(row.value)/max*290);rect.setAttribute('height','20');rect.setAttribute('fill',row.value<0?'#ffa5a5':'#78d9c0');svg.append(rect);section.append(svg);}}
  const note=document.createElement('p');note.className='note';note.textContent='Zero is centered. Each metric has its own scale. '+(data.periods_aligned?'Review accounting and business differences.':'Reporting periods differ or are missing; values may not be comparable.');section.append(note);wrapper.append(section);}
 }
 </script><script src="/assets/filings.js" defer></script><script src="/assets/screening.js" defer></script><script src="/assets/sentiment.js" defer></script><script src="/assets/portfolio.js" defer></script><script src="/modules/terminal.js" defer></script></body></html>

@@ -17,6 +17,10 @@ runBrowser(async page=>{
  await page.locator('#val-operation').selectOption('scenarios');await page.locator('#val-financial-run').click();await page.waitForFunction(()=>document.querySelector('#val-result').textContent.includes('Scenario (not probability)'));
  await page.locator('#val-operation').selectOption('reverse-dcf');await page.locator('#calc-lower').fill('-0.5');await page.locator('#calc-upper').fill('1');await page.locator('#val-financial-run').click();await page.waitForFunction(()=>document.querySelector('#val-result').textContent.includes('implied_growth'));
  await page.locator('#val-inputs').click();await page.waitForFunction(()=>document.querySelector('#val-candidates').textContent.includes('observation_ids'));
+ assert.match(await page.locator('#val-evidence').textContent(),/Operating cash flow minus capex/);
+ await page.locator('#val-period').evaluate(field=>{field.value='quarterly';field.dispatchEvent(new Event('input'));});
+ assert.equal(await page.locator('#val-evidence').textContent(),'');
+ assert.equal(await page.locator('#val-candidates').textContent(),'No observations loaded.');
  await page.locator('#val-research').click();assert.equal(await page.locator('#research-question').inputValue(),'Analyze DCF valuation under these explicit hypothetical assumptions');
  const submitted=page.waitForRequest(r=>r.url().endsWith('/research/stream')&&r.method()==='POST');
  await page.locator('#research-submit').click();const request=(await submitted).postDataJSON();assert.equal(request.valuation.method,'fcff');assert.equal(request.valuation.starting_cash_flow,100);assert.equal(request.cutoff,request.valuation.valuation_date);

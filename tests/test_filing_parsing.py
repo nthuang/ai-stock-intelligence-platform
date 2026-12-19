@@ -17,6 +17,27 @@ def chunks(raw, **kwargs):
     return document, chunk_document(document, 'filing-a', 'DEMO', FixtureTokenizer(), **kwargs)
 
 
+def test_inline_xbrl_nested_hidden_nodes_and_wrapped_paragraphs():
+    doc, rows = chunks(b"""<?xml version="1.0"?>
+        <html><body><ix:header><ix:hidden><div><span>secret</span></div></ix:hidden></ix:header>
+        <div><ix:nonNumeric><p><span>ITEM 1C. CY</span><span>BERSECURITY</span></p>
+        <p>Visible<br/>report</p><table><tr><td>Item 1. Excluded table</td></tr></table>
+        <p>Next paragraph</p></ix:nonNumeric></div></body></html>""")
+    assert doc.sections[0].heading == 'ITEM 1C. CYBERSECURITY'
+    assert 'secret' not in doc.source_text
+    assert 'Visible report' in rows[0].original_text
+    assert all('Excluded table' not in r.original_text for r in rows)
+    assert rows[-1].original_text == 'Next paragraph'
+
+
+def test_repeated_running_headers_preserve_real_item_and_part():
+    page = b'<div><p><span style="font-size:7.5pt">PART II</span></p><p><span style="font-size:7.5pt">Item 1A</span></p></div>'
+    doc, _ = chunks(page + b'<p>PART II. Other information</p><p>Item 1A. Risk Factors</p>' +
+                    page + b'<p>Reported risks.</p>')
+    assert [s.item for s in doc.sections] == [None, '1a']
+    assert not doc.sections[-1].ambiguous
+
+
 def test_visible_html_xbrl_and_hidden_content():
     document = parse_html(b'''<html><body><script>bad()</script><nav>Go away</nav>
       <div style="display: none">hidden</div><div aria-hidden="true">secret</div>

@@ -25,6 +25,7 @@ CONCEPTS = {
     'dividends_paid': ('flow', ('PaymentsOfDividendsCommonStock',)),
     'cash': ('instant', ('CashAndCashEquivalentsAtCarryingValue',)),
     'assets': ('instant', ('Assets',)),
+    'liabilities': ('instant', ('Liabilities',)),
     'equity': ('instant', ('StockholdersEquity',)),
     'current_assets': ('instant', ('AssetsCurrent',)),
     'current_liabilities': ('instant', ('LiabilitiesCurrent',)),

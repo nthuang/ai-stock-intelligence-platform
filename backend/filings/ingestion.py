@@ -73,7 +73,8 @@ def candidates(ticker, cik, submissions, forms, limit, now):
 
 
 def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K','10-Q','10-K/A','10-Q/A'),
-                    limit=4, schema='sec_corpus', now=None, fetch=sec_transport, sleep=time.sleep):
+                    limit=4, schema='sec_corpus', now=None, fetch=sec_transport, sleep=time.sleep,
+                    approved_documents=None):
     if not approved:
         return {'status':'approval_required','message':'Explicit operator approval required for live SEC requests'}
     if os.getenv('DATA_MODE','live') != 'live' or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
@@ -110,6 +111,10 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
                 return {'status':'unsupported'}
             submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', identity, now, fetch, sleep)
             selected = candidates(ticker, cik, submissions, forms, limit, now)
+            if approved_documents is not None:
+                actual = {f['accession']:(f['form'],url) for f,url in selected}
+                if len(selected) != len(approved_documents) or actual != approved_documents:
+                    raise ValueError('Approved filing selection changed')
         except (ValueError, RuntimeError, httpx.HTTPError):
             return {'status':'provider_error','message':'SEC metadata unavailable; previous corpus retained'}
         if not company:
@@ -120,6 +125,8 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
         results = []
         # Oldest first lets amendments link to a base included in the same batch.
         for filing, source_url in reversed(selected):
+            if approved_documents is not None and results and results[-1]['status'] not in ('indexed','unchanged'):
+                break
             existing = connection.execute(select(FinancialFiling.__table__).where(FinancialFiling.id == filing['id'])).mappings().first()
             if existing and any(existing[key] != filing[key] for key in ('ticker','accession','form','filed','report_date','accepted_at')):
                 results.append({'accession':filing['accession'],'status':'metadata_conflict'})

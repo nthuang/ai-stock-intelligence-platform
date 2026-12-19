@@ -36,6 +36,7 @@ DEFINITIONS = {
     'free_cash_flow': 'Operating cash flow − positive cash payments to acquire property, plant and equipment for the same period. Excludes acquisitions.',
     'cash': 'CashAndCashEquivalentsAtCarryingValue at the exact financial period end; excludes restricted cash.',
     'assets': 'Reported assets at the financial period end.',
+    'liabilities': 'Reported total liabilities at the financial period end. This is distinct from debt.',
     'equity': 'StockholdersEquity excluding noncontrolling interests at the financial period end.',
     'total_debt': 'DebtCurrent + LongTermDebtNoncurrent at the same period end. No missing component is assumed zero; lease-only tags are not substituted.',
     'net_debt': 'Total debt − cash at the same financial period end; can be negative.',
@@ -90,7 +91,7 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
         put(key, numerator / denominator * (100 if percent else 1) if valid else None, inputs,
             '%' if percent else 'ratio', None if valid else 'Missing compatible inputs or nonpositive denominator')
 
-    for key in ('revenue', 'gross_profit', 'operating_income', 'net_income', 'eps_diluted', 'cash', 'assets', 'equity', 'shares_outstanding'):
+    for key in ('revenue', 'gross_profit', 'operating_income', 'net_income', 'eps_diluted', 'cash', 'assets', 'liabilities', 'equity', 'shares_outstanding'):
         put(key, value(key), [chosen.get(key)], 'shares' if key == 'shares_outstanding' else currency+'/share' if key == 'eps_diluted' else currency,
             'No compatible reported observation for the selected period')
     fcf = value('operating_cash_flow')-value('capex') if value('operating_cash_flow') is not None and value('capex') is not None and value('capex') >= 0 else None

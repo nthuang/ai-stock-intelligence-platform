@@ -10,6 +10,11 @@ runBrowser(async page=>{
   assert.match(await page.locator('#fundamental-identity').innerText(),/SYNTHETIC/);
   assert.equal(await page.locator('#fundamental-cards .metric').count(),6);
   for(const key of ['income','fcf','margin','health'])assert.equal(await page.locator('#fundamental-'+key+' svg').count(),1);
+  // Standalone quarterly cash flows surrounded by missing observations remain visible.
+  await page.evaluate(()=>chart('fundamental-fcf',[{name:'FCF',values:[null,2,null,4],color:'blue'}],
+    ['2024-03-31','2024-06-30','2024-09-30','2024-12-31']));
+  assert.equal(await page.locator('#fundamental-fcf circle').count(),2);
+  assert.doesNotMatch(await page.locator('#fundamental-fcf path').getAttribute('d'),/L/);
   await page.locator('#fundamental-period').selectOption('quarterly');
   await page.locator('#fundamental-form button').click();
   await page.waitForFunction(()=>document.querySelector('#fundamental-status').textContent.includes('Period 2025-10-01'));

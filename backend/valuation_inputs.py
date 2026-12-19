@@ -36,6 +36,9 @@ def prepare(engine,ticker,*,period='annual',cutoff=None,currency='USD'):
     candidates['cfo_minus_capex']={**metrics.get('free_cash_flow',{'value':None,'reason':'Compatible CFO and capex unavailable'}),
                                   'classification':'derived_financial','period_start':start,'period_end':end,
                                   'sources':[s for s in report.get('sources',[]) if s['id'] in metrics.get('free_cash_flow',{}).get('observation_ids',[])]}
+    for candidate in candidates.values():
+        if candidate['value'] is None:
+            candidate['classification']='unavailable'
     snapshot=report.get('market_snapshot');reference=None
     if snapshot and metrics.get('market_cap',{}).get('value') is not None:
         reference={'price':snapshot.get('regularMarketPrice') or snapshot.get('currentPrice'),

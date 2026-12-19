@@ -147,6 +147,7 @@ def test_stored_inputs_provenance_and_no_false_fcff(database):
     from datetime import datetime,timezone
     before=prepare(database,'DEMO',cutoff=datetime(1999,1,1,tzinfo=timezone.utc))
     assert before['status']=='unavailable' and before['market_reference'] is None
+    assert all(c['classification']=='unavailable' for c in before['candidates'].values())
 
 
 def test_fundamental_dcf_scope_evidence_and_cache(database):

@@ -17,7 +17,10 @@ runBrowser(async page=>{
  await page.locator('#filing-results summary').first().click();assert.match(await page.locator('#filing-results').innerText(),/filing:[0-9a-f]{64}/);
  await page.getByText('Advanced search options',{exact:true}).click();for(const strategy of ['keyword','semantic','hybrid']){await page.locator('#filing-strategy').selectOption(strategy);await page.locator('#filing-query').fill('supplier risk');await page.locator('#filing-search').click();await page.waitForFunction(()=>!document.querySelector('#filing-search').disabled);assert.ok(await page.locator('#filing-results blockquote').count()>0);}
  await page.locator('#filing-results button').first().click();await page.getByText('Verified canonical excerpt and provenance',{exact:true}).waitFor();
- assert.match(await page.locator('#filing-results details[open]').last().innerText(),/source_hash/);
+ const source=page.locator('#filing-results details[open]').last();
+ assert.doesNotMatch(await source.innerText(),/source_hash/);
+ await source.locator('details summary').click();
+ assert.match(await source.innerText(),/source_hash/);
  await page.getByText('Compare filing periods and amendments',{exact:true}).click();await page.locator('#filing-compare').click();await page.waitForFunction(()=>document.querySelector('#filing-comparison').textContent.includes('text_differs'));
  assert.match(await page.locator('#filing-comparison').innerText(),/text_identical/);
  await page.locator('#filing-cutoff').fill('2025-06-01T00:00');await page.locator('#filing-load').click();await page.waitForFunction(()=>document.querySelectorAll('#filing-catalog article').length===1);

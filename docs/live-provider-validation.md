@@ -1,15 +1,16 @@
 # Live validation approval matrix
 
-All live-provider steps remain **pending separate explicit approval**. No live
-financial data, news, AI or email request was made in this release cycle. Do not
+December 18 Pacific update. Both Yahoo passes and the SEC structured facts pilot are complete.
+See the [verified results and restart instructions](research-development-handoff.md#completed-sec-structured-facts-pilot).
+No additional requests are approved. Do not
 start DATA_MODE=live API as a supposedly read-only pilot: startup refresh and
 some endpoints can request market data.
 
 | Provider / activity | Bounded proposed scope | Approval / result |
 | --- | --- | --- |
-| Yahoo Finance | AAPL/MSFT/NVDA plus SPY/QQQ, one initial refresh and one incremental repeat; inspect transport attempts | Pending / not run |
-| SEC structured facts | Three CIK identities and bounded companyfacts refresh, shared daily cap 30 including retries | Pending / not run |
-| SEC filing HTML | At most two documents/company, six total initial, recent submissions only | Pending / not run |
+| Yahoo Finance | AAPL/MSFT/NVDA plus SPY/QQQ, one initial refresh and one incremental repeat; inspect transport attempts | Complete, 10 logical downloads and 18 HTTP attempts (12 + 6), approval spent |
+| SEC structured facts | Three CIK identities and bounded companyfacts refresh, shared daily cap 30 including retries | Complete, 7 logical reads and 7 physical attempts, approval spent |
+| SEC filing HTML | At most two documents/company, six total initial, recent submissions only, up to three metadata reads if expired | Pending / not run |
 | Groq | Seven existing representative questions, sequential, existing model, at most two model attempts/question and daily cap 20 | Pending / not run |
 | Tavily | Three company queries, one repeat cache check, daily cap 6 physical attempts | Pending / not run |
 | Yahoo RSS | One bounded query/company, record actual attempts separately | Pending / not run |
@@ -19,46 +20,95 @@ Provider-specific quotas bound attempts; an application request can fan out into
 several network attempts. Stop on an unexpected budget increase, 403/429 cooldown,
 schema drift or ambiguous source identity. Do not reset budgets to finish a pilot.
 
-## Pilot preparation
+## December 18 market preflight
 
-December 11: `scripts.approved_pilot` is now prepared and its scope/DSN guards
-are regression tested. Only its offline `init` stage was run, on the new owned
-`market_pilot_20261211_ready` database. No provider stage was run. Initialization
-creates application schema, three-company membership and an isolated-pilot marker;
-it refuses existing tables. Subsequent stages reject unexpected membership or any
-portfolio rows. CLI acknowledgment does not replace approval in this conversation.
+The December 11 temporary cluster was unavailable. The operator approved a
+new persistent replacement, `market_pilot_20261218_recovery`. Preserve the
+original name `market_pilot_20261211_ready`. Do not initialize either again.
 
-Exact WSL/Linux commands, from the repository, using the prepared owned cluster
-(restart it only if present; restore ephemeral resources only if absent):
+The market runner now writes one JSON artifact per invocation, including
+incomplete runs. It counts yfinance downloads separately from curl session
+dispatches, including cookie, crumb and chart requests. The sequential audit
+session limits each dispatch to ten seconds, disables redirects and curl
+retries, and stops on a denied request or unexpected status. A conservative
+pilot ceiling of 15 dispatches per invocation is separate from the Yahoo
+profile quota. A second full-history download for a revision requires review.
+Treat any interrupted run as potentially partially written. Inspect its JSON
+and database before proceeding. Do not retry automatically.
 
-```bash
-export PYTHON_DOTENV_DISABLED=1 PORTFOLIO_LLM_ENABLED=false
-export PATH="/tmp/market-sentiment-venv/bin:/tmp/market-sentiment-pg17/bin:$PATH"
-export PILOT_DATABASE_URL="postgresql+psycopg2://$(id -un)@127.0.0.1:55447/market_pilot_20261211_ready"
-# Already initialized in this cycle: do NOT run init against existing tables.
-# For a NEW differently named market_pilot_* DB only:
-# python -m scripts.approved_pilot --stage init --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-init-new.json
+Adjusted closing prices and distributions/splits are captured in the local
+artifact for review. The database retains the existing OHLCV basis. Returns
+are price returns. Compare the overlapping adjustment factors and dated actions
+before accepting an incremental pass. The runner checks completed-session
+coverage, the 50-session mean, RSI consistency with the screen, cutoff dates
+and 21-session returns/drawdown plus 60-session risk against both benchmarks.
+These checks do not prove point-in-time availability of revised history.
 
-# Execute EACH following command only AFTER that specific provider approval.
-python -m scripts.approved_pilot --stage market --approved-stage market --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-market-first.json
-python -m scripts.approved_pilot --stage facts --approved-stage facts --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-facts-first.json
-```
+## SEC structured facts completed
 
-Market stage requests only AAPL/MSFT/NVDA/SPY/QQQ via existing bounded transport;
-it does not overwrite regression CSVs. Internal Yahoo transport can issue multiple
-HTTP attempts per logical symbol; do not call five logical downloads five HTTP
-requests. A second incremental pass requires the approved repeat scope and a new
-output filename. Facts stage uses the shared SEC daily cap 30. Set a real SEC
-contact privately after approval; credentials remain in the shell/secret store.
+One authorized invocation of scripts.approved_pilot with stage and
+approved-stage both set to facts wrote private `$ROOT/facts-first.json`.
+Do not rerun it. The seven cold resources were the common company_tickers
+mapping and companyfacts and submissions JSON for each of AAPL, MSFT and
+NVDA. All passed the issuer checks. The UTC December 19 budget went from
+zero to seven physical attempts, with zero retries or throttles. No filing
+HTML, market snapshots or other external services were accessed. See the
+[accounting checks and limitations](research-development-handoff.md#completed-sec-structured-facts-pilot).
+
+## Proposed SEC filing pilot
+
+**Separate approval required.** Limit the run to the six recent primary HTML
+documents in the following table. Confirm the selected accessions again
+before any document request. The existing selector takes the latest two
+eligible filings per issuer across forms, so two NVDA 10-Qs qualify.
+
+| Ticker | Form | Accession | Report end | Filed | Accepted UTC |
+| --- | --- | --- | --- | --- | --- |
+| AAPL | 10-K | 0000320193-26-000026 | 2026-09-26 | 2026-11-03 | 13:05:15 |
+| AAPL | 10-Q | 0000320193-26-000020 | 2026-06-27 | 2026-07-31 | 10:01:02 |
+| MSFT | 10-Q | 0001193125-26-436133 | 2026-09-30 | 2026-10-28 | 20:07:39 |
+| MSFT | 10-K | 0001193125-26-323660 | 2026-06-30 | 2026-07-29 | 20:08:01 |
+| NVDA | 10-Q | 0001045810-26-000101 | 2026-10-25 | 2026-12-09 | 21:41:29 |
+| NVDA | 10-Q | 0001045810-26-000075 | 2026-07-26 | 2026-08-26 | 20:36:00 |
+
+Plan for six HTML reads plus zero to three submissions JSON reads if the
+24-hour cache expires. Stored CIKs eliminate a new mapping read. No archive
+pagination, attachments, amendments or companyfacts repeat. Before execution
+pin the approved accessions in the runner and stop on selection drift or
+provider failure. Check the shared budget first. Use at most 30 physical
+attempts per UTC day including retries across both stages, at least 0.55 s
+between attempts and at most three attempts per resource. A 403 or 429
+stops the run and sets the shared ten-minute cooldown. Never reset counters.
+
+The local hash-verified BGE profile passed synthetic inference and chunk
+checks. pgvector 0.8.2 is available but not enabled. Include explicit
+pilot-only extension, corpus and index setup in the next approval. Do not
+run any setup on stock-review. Test retrieval under one frozen snapshot
+with keyword, semantic and hybrid queries. Evaluate exact quotations,
+section, document, acceptance cutoff and abstention. Suggested questions
+
+- AAPL — Which products and services does the annual Business section describe?
+- MSFT — What does management say about capital spending in each period?
+- NVDA — Which supply or customer concentration risks appear in each quarter?
+
+Do not infer a risk disappeared when a quarterly report omits the section.
+Keep this evaluation separate from the fictional benchmark. No LLM approval
+is included.
+
+## Later stages requiring their own approval
 
 SEC HTML additionally requires explicit optional schema setup on the pilot DB and
 already provisioned BGE assets (no downloads at API startup):
 
 ```bash
+# Only after filing approval, with stored.sh sourced in a separate shell.
+# Check the database, budget and private identity first. Keep the UI read-only.
+unset PGOPTIONS
+export PATH="$ROOT/filing-venv/bin:$PATH"
 python -m scripts.setup_filing_schemas --database-url-env PILOT_DATABASE_URL
 # After separate SEC HTML approval:
-python -m scripts.approved_pilot --stage filings --approved-stage filings --database-url-env PILOT_DATABASE_URL --model-directory /tmp/market-sentiment-bge --output /tmp/pilot-filings-first.json
-python -m backend.filings.indexing --database-url-env PILOT_DATABASE_URL --model-directory /tmp/market-sentiment-bge --max-chunks 2000
+python -m scripts.approved_pilot --stage filings --approved-stage filings --database-url-env PILOT_DATABASE_URL --model-directory "$ROOT/bge" --output "$ROOT/filings-first.json"
+python -m backend.filings.indexing --database-url-env PILOT_DATABASE_URL --model-directory "$ROOT/bge" --max-chunks 2000
 # After separate Groq approval, with its existing key/model configured privately:
 python -m scripts.approved_pilot --stage groq --approved-stage groq --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-groq-first.json
 # After separate Tavily approval (RSS fallback is disabled in this stage):
@@ -83,10 +133,9 @@ Execute Workflow once only after Gmail approval. See operations.md for leases,
 acknowledgment ambiguity and duplicate checks. There is deliberately no unattended
 email-sending pilot command.
 
-Use a new empty disposable database with no personal holdings/credentials. Follow
-[native setup](sentiment-portfolio-verification.md) and explicitly migrate/setup
-filing schemas. Use current `/tmp/market-sentiment-*` paths if present; older
-technical-cycle paths in the historical RAG checklist may no longer exist.
+Keep the isolated pilot free of personal holdings and credentials. Follow
+[native setup](sentiment-portfolio-verification.md) for background. Use the persistent pilot paths above. The temporary paths
+in the historical RAG checklist may no longer exist.
 Record actual source accession/form/acceptance timestamps; latest two filings
 can both be quarterly. Configure a real SEC contact identity privately after
 approval. Exact filing commands and six-document cap remain in
@@ -101,7 +150,7 @@ PYTHON_DOTENV_DISABLED=1 python -m scripts.refresh_filings --help
 
 Do not execute defaults blindly: market refresh follows the monitored universe
 and can include benchmarks. Configure only the approved pilot symbols in the
-disposable environment before fetching. No live pilot runner is approved yet.
+disposable environment before fetching. The Yahoo approval has been consumed.
 
 Validate Yahoo OHLCV inequalities/positivity, missing sessions, exchange calendar,
 adjusted price/action metadata, provisional endpoints, revisions, incremental

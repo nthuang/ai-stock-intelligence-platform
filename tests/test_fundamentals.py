@@ -27,6 +27,63 @@ def sec_fixture():
             'acceptanceDateTime':['2025-11-01T14:00:00Z'],'reportDate':['2025-09-30'],'form':['10-K']}}}
 
 
+def test_reported_liabilities_are_not_debt_or_equity():
+    facts, sub = sec_fixture()
+    entry = dict(end='2025-09-30', val=456, accn='0000000001-25-000001', filed='2025-11-01', form='10-K')
+    facts['facts']['us-gaap']['Liabilities'] = {'units':{'USD':[entry]}}
+    _, _, rows = normalize('TEST', '0000000001', facts, sub, NOW)
+    metrics = calculate(rows, period='annual', cutoff=NOW)['metrics']
+    assert metrics['liabilities']['value'] == 456
+    assert metrics['liabilities']['observation_ids']
+    assert metrics['total_debt']['value'] is None
+    assert metrics['equity']['value'] is None
+
+
+@pytest.mark.parametrize('mode', ['retry', 'ambiguous', 'throttle', 'wrong_issuer', 'budget'])
+def test_facts_pilot_bounds_and_stops(mode, tmp_path, monkeypatch):
+    import httpx
+    import json
+    from backend.models import FinancialBudget
+    from scripts.approved_pilot import run_facts, PILOT_CIKS
+    engine = create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    monkeypatch.setenv('DATA_MODE','live')
+    monkeypatch.setenv('SEC_DAILY_REQUEST_LIMIT', '30')
+    monkeypatch.setenv('SEC_USER_AGENT','Synthetic test contact@example.test')
+    day = datetime.now(UTC).strftime('sec:%Y-%m-%d')
+    if mode == 'budget':
+        with engine.begin() as c:
+            c.execute(FinancialBudget.__table__.insert().values(key=day,requests=30,last_request=0))
+    output = tmp_path / 'facts.json'
+    calls = []
+    def fetch(url, headers):
+        calls.append(url)
+        if mode == 'throttle':
+            raise httpx.HTTPStatusError('stop', request=httpx.Request('GET',url), response=httpx.Response(403))
+        if mode == 'retry' and len(calls) == 1:
+            raise httpx.ReadTimeout('timeout')
+        if 'company_tickers' in url:
+            mapping = {t:dict(ticker=t,cik_str=int(c)) for t,c in PILOT_CIKS.items()}
+            if mode == 'ambiguous':
+                mapping['duplicate'] = mapping['MSFT']
+            return mapping
+        payload = sec_fixture()[0 if 'companyfacts' in url else 1]
+        payload['cik'] = 1 if mode == 'wrong_issuer' else int(url.split('CIK')[1][:10])
+        return payload
+    if mode == 'retry':
+        run_facts(engine, output, fetch=fetch, sleep=lambda _:None)
+        assert len(set(calls)) == 7
+    else:
+        with pytest.raises(RuntimeError, match='SEC pilot stopped'):
+            run_facts(engine, output, fetch=fetch, sleep=lambda _:None)
+    data = json.loads(output.read_text())
+    assert 'contact@example.test' not in output.read_text()
+    assert data['logical_reads'] == len(set(calls))
+    assert data['physical_attempts'] == len(calls) == dict(retry=8, ambiguous=1, throttle=1, wrong_issuer=2, budget=0)[mode]
+    with engine.connect() as c:
+        assert c.scalar(select(FinancialBudget.requests).where(FinancialBudget.key==day)) == (30 if mode=='budget' else len(calls))
+
+
 def test_mapping_normalization_fiscal_quarters_and_ttm():
     facts,sub=sec_fixture()
     company,filings,rows=normalize('TEST','0000000001',facts,sub,NOW)
@@ -147,6 +204,26 @@ def test_versioned_migrations_fresh_baseline_and_drift():
     with pytest.raises(RuntimeError,match='Incompatible columns'):upgrade(bad)
     from sqlalchemy import inspect
     assert 'schema_revisions' not in inspect(bad).get_table_names()
+
+
+def test_sec_pacing_persists_across_connections(monkeypatch):
+    from types import SimpleNamespace
+    from backend import financial_ingestion as api
+    engine = create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    clock = [NOW.timestamp()]
+    sent = []
+    def advance(seconds):
+        clock[0] += seconds
+    def send(url, headers):
+        sent.append(clock[0])
+        return {'ok': True}
+    monkeypatch.setattr(api, 'time', SimpleNamespace(time=lambda: clock[0]))
+    for key in ['mapping', 'facts', 'facts', 'submissions']:
+        with engine.connect() as c:
+            api.cached_sec(c, key, 'fixture', NOW, fetch=send, sleep=advance)
+    assert len(sent) == 3
+    assert [b-a for a,b in zip(sent,sent[1:])] == pytest.approx([.55,.55])
 
 
 def test_sec_budget_rate_limit_and_bounded_retries(monkeypatch):

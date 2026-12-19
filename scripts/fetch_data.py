@@ -32,7 +32,7 @@ def ensure_directories() -> None:
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def fetch_ticker_data(ticker: str, period: str = PERIOD, interval: str = INTERVAL) -> pd.DataFrame:
+def fetch_ticker_data(ticker: str, period: str = PERIOD, interval: str = INTERVAL, *, downloader=None) -> pd.DataFrame:
     fetch_started = datetime.now(timezone.utc)
     stored, state = pd.DataFrame(), None
     if engine is not None and period == PERIOD and interval == INTERVAL:
@@ -51,7 +51,7 @@ def fetch_ticker_data(ticker: str, period: str = PERIOD, interval: str = INTERVA
     full = not state or stored.empty or fetch_started - backfilled >= timedelta(days=30)
     def download(full_history):
         window = {'period': period} if full_history else {'start': (pd.Timestamp(stored.date.max()) - timedelta(days=7)).date().isoformat()}
-        result = yf.download(ticker, **window, interval=interval, auto_adjust=False,
+        result = (downloader or yf.download)(ticker, **window, interval=interval, auto_adjust=False,
                              actions=True, progress=False, threads=False, timeout=10)
         if isinstance(result.columns, pd.MultiIndex):
             result.columns = result.columns.get_level_values(0)
