@@ -1,7 +1,7 @@
 # Live validation approval matrix
 
-December 19, 2026. Both Yahoo passes and both SEC stages are complete.
-See the [verified results and restart instructions](research-development-handoff.md#completed-sec-filing-pilot).
+December 19, 2026. Yahoo history, both SEC stages and Yahoo snapshots are complete.
+See the [verified results and restart instructions](research-development-handoff.md#completed-yahoo-snapshot-pilot).
 No further requests are approved. Keep the live API stopped because its
 startup refresh and some endpoints can request market data.
 
@@ -10,8 +10,8 @@ startup refresh and some endpoints can request market data.
 | Yahoo Finance | AAPL/MSFT/NVDA plus SPY/QQQ, one initial refresh and one incremental repeat; inspect transport attempts | Complete, 10 logical downloads and 18 HTTP attempts (12 + 6), approval spent |
 | SEC structured facts | Three CIK identities and bounded companyfacts refresh, shared daily cap 30 including retries | Complete, 7 logical reads and 7 physical attempts, approval spent |
 | SEC filing HTML | Six pinned primary documents across three issuers | Complete, 6 logical and 6 physical reads, 0 metadata reads, shared SEC count 7 → 13 of 30, approval spent |
-| Yahoo current snapshots | AAPL/MSFT/NVDA only, up to 3 logical profiles and 15 total physical dispatches | Proposed, separate approval and transport guard required |
-| Independent NVDA check | One independent source, November 20 and 23 only | Proposed separately, no source contacted |
+| Yahoo current snapshots | AAPL/MSFT/NVDA only, up to 3 logical profiles and 15 total physical dispatches | Complete, 3 logical, 5 physical, 0 retries, approval spent |
+| Independent NVDA check | Tiingo end-of-day, NVDA November 20 and 23 only | Proposed separately, no source contacted |
 | Groq | Seven existing representative questions, sequential, existing model, at most two model attempts/question and daily cap 20 | Pending / not run |
 | Tavily | Three company queries, one repeat cache check, daily cap 6 physical attempts | Pending / not run |
 | Yahoo RSS | One bounded query/company, record actual attempts separately | Pending / not run |
@@ -81,52 +81,85 @@ The pilot-only schemas, pgvector and corrected index are installed and
 backed up. Leave the older extraction intact. Review the [real questions
 and passages](review-packets/sec-real-v1.html) separately from the fixtures.
 
-## Proposed Yahoo current snapshots
+## Completed Yahoo current snapshots
 
-Await explicit approval. Allow one sequential current equity profile each
-for AAPL, MSFT and NVDA in the isolated pilot. No price history, benchmarks,
-SEC activity, live API startup or automatic repeat. First add and test
-a bounded runner offline. The existing refresh_market_snapshot uses
-get_info(), which can combine multiple responses. The daily 20 UTC
-profile reservations do not bound HTTP attempts. Preserve the 24-hour
-cache and ledger. Cap the proposed run at three logical profiles and 15
-physical dispatches total including cookie and crumb, ten seconds each.
-Disable retries and redirects, count before dispatch, restrict hosts and
-resources and stop on errors, unexpected fan-out, identity mismatch,
-throttling or incomplete provenance. Retain a private audit even on failure.
+The snapshots stage of scripts.approved_pilot was authorized once and is
+spent. Do not repeat it when quotes expire. The ordinary get_info() path
+can combine responses and does not enforce this pilot's physical cap.
+Use the [snapshot handoff](research-development-handoff.md#completed-yahoo-snapshot-pilot)
+for prices, private artifacts and restart instructions.
 
-Require the same verified issuer and snapshot for finite positive price
-and outstanding shares. Confirm the fields come from a synchronized source
-before accepting a merged profile. Require EQUITY, matching USD, dated
-quote no more than seven days old and never in the future, and statement
-end within 550 days. Record retrieval and market times, share provenance,
-snapshot ID and source accessions. Current snapshots never apply to
-historical cutoffs. Independently reproduce each available result and
-check the unavailable cases, dashboard and screening from storage.
+On December 19 UTC the persistent snapshot-v1:profiles and yahoo:2026-12-19
+counters reached 3. The snapshot-v1:http counter reached 5 of 15. SEC
+remained at 13. The cookie bootstrap returned its expected 404, followed
+by a 200 crumb and three 200 v7 quotes. No redirects, retries, enrichment,
+history, benchmarks or other providers. Each dispatch was charged before
+sending under the existing Yahoo lock. A consumed or interrupted run cannot
+automatically start again. Never reset those keys.
 
-The December 18 closes and SEC period-end shares cannot establish current
-capitalization. The stored TTM selections use different full fiscal years.
-The following coverage is conditional on a valid new snapshot.
+All three NasdaqGS equities returned positive USD prices and outstanding
+shares in the same response. The market was closed. No distinct effective
+date for shares was provided. The adapter checks issuer, exchange, time
+zone, trading session, maximum quote age seven days and consistency with
+provider capitalization (0.5% pilot rejection threshold). The application
+retains the 24-hour cache, matching statement currency, 550-day statement
+limit and exclusion at explicit historical cutoffs.
 
-| Existing statement inputs | Potential coverage | Remaining gaps |
-| --- | --- | --- |
-| Net income, sales, book equity | All three for market cap, trailing P/E, P/S, P/B and earnings yield | No synchronized price/share observation yet |
-| Operating cash flow less capex | AAPL and MSFT for price/FCF and FCF yield | NVDA productive assets are broader than mapped capex |
-| Complete debt, cash and EBITDA proxy | NVDA for simplified EV, EV/revenue and EV/EBITDA | AAPL and MSFT lack DebtCurrent. Current maturities are insufficient. MSFT also lacks mapped D&A. |
+## Separate NVDA observation check
 
-NVDA annual net debt is −$2.137B. The existing EBITDA proxy is operating
-income $130.387B plus D&A $2.843B, or $133.230B. Keep the existing
-definitions and denominator checks. Do not fill gaps with estimates.
+Propose one authenticated Tiingo end-of-day GET for NVDA only, path
+`/tiingo/daily/NVDA/prices`, startDate=2026-11-20 and endDate=2026-11-23.
+Require account access and separate approval first. Availability for this
+account has not been checked. One logical request and one HTTP attempt,
+no redirect, retry, alternate source or provider correction lookup.
+Use a private credential header and keep the response private.
 
-### Separate NVDA observation check
+Compare raw close, adjusted close, volume, adjusted volume if present,
+splitFactor and divCash against the original Yahoo audit, matching USD,
+listing and exchange session dates. Check the November 20 and 23 movement
+from $125.53 to $165.05 (+31.48%). Distinguish adjustment conventions from
+price corrections. Preserve both timestamps and any revision metadata.
+A discrepancy alone cannot identify a correction. Leave it unresolved
+pending separate review and preserve the original observations.
 
-Seek separate permission for one two-session lookup from an independent
-exchange or licensed source, with a named endpoint and attempt limit agreed
-before use. Compare November 20 and 23, 2026 regular-session NVDA closes
-($125.53 → $165.05, +31.48%) and volume. Verify listing, dates, exchange
-timezone, USD, raw versus adjusted basis, splits, other corporate actions
-and any corrections. Preserve the original observations and record both
-sources and retrieval dates. Leave the move flagged if unresolved.
+## Proposed bounded financial news and sentiment stage
+
+No provider or model download has been authorized. Before dispatch, test
+physical request accounting offline, including SDK retries, redirects and
+failure handling. The existing quota reservation alone cannot prove each
+HTTP dispatch. Stop on errors, quota mismatch, unknown fan-out or throttling.
+Keep audit artifacts outside Git and exclude secrets and personal holdings.
+
+1. Request independent Tavily approval for three sequential basic news
+   searches on the latest completed Nasdaq session. Use “Apple AAPL stock
+   news”, “Microsoft MSFT stock news” and “Nvidia NVDA stock news”.
+   Ten candidates and five displayed articles per query. No raw articles,
+   generated answers, RSS fallback, retries or redirects. Cap this run at
+   three HTTP attempts inside the six-attempt daily ceiling. Check the
+   first successful cache key once with transport blocked. The current
+   runner still needs that explicit repeat check. Default positive TTL
+   six hours, empty or developing session up to 15 minutes, failures up to
+   60 seconds. Never refill a missing entry during the cache check.
+2. Request separate Yahoo RSS approval for three US English headline
+   feeds, one per ticker and at most three HTTP attempts total. No article
+   fetching, retries or Tavily. Keep RSS feed timing distinct from the
+   same-session Tavily filter. Verify provider attribution before storing.
+3. Inspect canonical URLs, publisher, headline, excerpt, source category,
+   ticker relevance, publication, retrieval and first-observed times.
+   Duplicate ticker/URL/content records must remain idempotent. Preserve
+   edits as new versions. Inspect normalized headline and near-duplicate
+   clusters within 48 hours. Never count syndication as independent evidence.
+4. The WSL filing environment has ONNX Runtime 1.32.0 and tokenizers 0.23.3.
+   The pinned Xenova DistilRoBERTa sentiment assets were absent from the
+   persistent pilot and prior temporary model path. Provision only from
+   verified local assets or after separate download approval. Verify the
+   manifest hashes and offline acceptance before classifying at most 100
+   stored excerpts. No automatic startup download. Retain abstentions.
+5. Review the [17 frozen sentiment cases](review-packets/sentiment.html)
+   separately from a new real-news packet. Leave human tone, relevance and
+   abstention judgments blank for independent review. Evaluate text tone
+   only. No return, target-specific or production accuracy claims. A
+   retrospective collection cannot supply historical first-observed times.
 
 ## Later stages requiring their own approval
 
@@ -147,7 +180,7 @@ python -m scripts.approved_pilot --stage tavily --approved-stage tavily --databa
 # After separate Yahoo RSS approval (three feeds only, no Tavily request):
 python -m scripts.approved_pilot --stage rss --approved-stage rss --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-rss-first.json
 # Local stored-excerpt inference after news approval/retrieval; no provider request:
-python -m scripts.classify_news_sentiment --directory /tmp/market-sentiment-model --database-url-env PILOT_DATABASE_URL --limit 100
+python -m scripts.classify_news_sentiment --directory "$ROOT/sentiment" --database-url-env PILOT_DATABASE_URL --limit 100
 ```
 
 Groq stage uses seven bounded public-company questions, at most two model calls per

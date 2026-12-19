@@ -232,7 +232,7 @@ def _answer(engine, request, route, cache):
             data=cache[lookup]
             metric = data.get('metrics',{}).get(key,{})
             ids = set(metric.get('observation_ids',[]))
-            context = {k:data.get(k) for k in ('status','period','period_start','period_end','currency','retrieved_at','refresh','synthetic','market_snapshot','market_snapshot_id')}
+            context = {k:data.get(k) for k in ('status','period','period_start','period_end','currency','retrieved_at','refresh','synthetic','market_snapshot','market_snapshot_id','earnings_basis')}
             context.update(metric=key, calculation=metric, sources=[s for s in data.get('sources',[]) if s['id'] in ids])
             result['financial_context'][ticker] = context
             if data.get('period_end'):
@@ -241,9 +241,18 @@ def _answer(engine, request, route, cache):
             label = key.replace('_',' ')
             detail = (f"{value:,.3f} {metric['unit']}" if value is not None else
                       'unavailable: '+(metric.get('reason') or data.get('reason') or 'missing compatible financial inputs'))
+            basis = data.get('earnings_basis') if period == 'ttm' and key in ('trailing_pe', 'earnings_yield') else None
+            period_label = basis or period
+            note = ''
+            if metric.get('market_snapshot_id'):
+                quote = data.get('market_snapshot') or {}
+                if quote.get('quote_utc'):
+                    note = f" Regular-session price observed at {quote['quote_utc']}."
+                if key in ('trailing_pe', 'earnings_yield') and data.get('earnings_basis') and not basis:
+                    note += f" {data['earnings_basis']}."
             parts.append(f"{ticker}{' (SYNTHETIC)' if data.get('synthetic') else ''} {label}: {detail}. "
-                         f"Reporting period: {data.get('period_start') or 'unknown'} to {data.get('period_end') or 'unknown'} ({period}); "
-                         f"data status: {data['status']}; retrieved: {data.get('retrieved_at') or 'unknown'}.")
+                         f"Reporting period from {data.get('period_start') or 'unknown'} to {data.get('period_end') or 'unknown'} ({period_label}). "
+                         f"Data status {data['status']}. Retrieved {data.get('retrieved_at') or 'unknown'}.{note}")
             result['stale'] |= data['status'] != 'ok'
         elif kind=='technical' and key not in ('sma_7','sma_30'):
             lookup=('technical',ticker,cutoff)

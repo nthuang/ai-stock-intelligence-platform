@@ -106,7 +106,15 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
         ratio(key, value(numerator), value('revenue'), [chosen.get(numerator), chosen.get('revenue')], True)
     ratio('debt_to_equity', debt, value('equity'), debt_inputs+[chosen.get('equity')])
     ratio('current_ratio', value('current_assets') if value('current_assets') is not None and value('current_assets') >= 0 else None, value('current_liabilities'), [chosen.get('current_assets'), chosen.get('current_liabilities')])
-    ratio('interest_coverage', value('operating_income'), value('interest_expense'), [chosen.get('operating_income'), chosen.get('interest_expense')])
+    # Keep the narrower nonoperating line distinct. Do not substitute paid
+    # interest, a lease component or tax penalties for reported expense.
+    interest = chosen.get('interest_expense')
+    if interest is None and not financial_industry:
+        interest = chosen.get('nonoperating_interest_expense')
+    ratio('interest_coverage', value('operating_income'), interest['value'] if interest else None,
+          [chosen.get('operating_income'), interest])
+    if interest and interest['concept'] == 'nonoperating_interest_expense':
+        metrics['interest_coverage']['definition'] = 'Operating income / positive reported nonoperating interest expense for the same period.'
     for key, balance in [('roe','equity'), ('roa','assets')]:
         prior = next((r for r in rows if r['concept'] == balance and start and r['end'] == start-timedelta(days=1)), None)
         average = (prior['value']+value(balance))/2 if prior and value(balance) is not None and prior['value'] > 0 and value(balance) > 0 else None
@@ -201,8 +209,20 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
     ends=sorted({r['end'] for r in selected if r['start']},reverse=True)[:limit]
     industry = bool(company['sic'] and company['sic'].isdigit() and 6000<=int(company['sic'])<=6999)
     market = snapshot['payload'] if snapshot and snapshot['expires_at']>now.timestamp() and cutoff is None else None
+    if market and market.get('retrieved_at') and utc(market['retrieved_at']) > boundary:
+        market = None
     kwargs=dict(period=period,cutoff=boundary,currency=currency,financial_industry=industry)
     latest=calculate(observations,market=market,**kwargs)
+    # Identify the exact income span behind P/E even when a newer quarter exists.
+    income_ids = latest['metrics']['trailing_pe']['observation_ids']
+    income_rows = [r for r in observations if r['id'] in income_ids]
+    basis = None
+    if income_rows:
+        kind = 'Reported fiscal year' if len(income_rows) == 1 and income_rows[0]['period_kind'] == 'annual' else 'Four quarters'
+        basis = f"{kind} ending {latest['period_end']}"
+        if any(r['concept']=='net_income' and r['end'] > latest['period_end'] for r in observations if r['unit']==currency):
+            basis += ' (newer interim earnings excluded)'
+    latest['earnings_basis'] = basis
     history=[calculate(observations,period_end=end,**kwargs) for end in reversed(ends)]
     # Supply full audit rows used by displayed metrics; no provider text as executable content.
     ids={i for item in [latest,*history] for metric in item['metrics'].values() for i in metric['observation_ids']}
@@ -216,7 +236,7 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
             'refresh':dict(state) if state else None,'market_snapshot':market,'market_snapshot_id':digest(market) if market else None,'historical_valuation':'unavailable; current Yahoo snapshots are never treated as historical',
             **latest,'history':history,'statements':statements,
             'sources':[{**r,'value':float(r['value'])} for r in observations if r['id'] in ids],
-            'limitations':['SEC Company Facts contains standardized concepts, not complete rendered statements or footnotes.',
+            'limitations':([f'Earnings basis for valuation is {basis}.'] if market and basis else []) + ['SEC Company Facts contains standardized concepts, not complete rendered statements or footnotes.',
                 'Missing or incompatible accounting inputs remain unavailable. Quarter derivation requires compatible same-filing cumulative facts.',
                 'Current price history is reconstructed, not vintage point-in-time data. Historical valuation is deliberately unavailable.',
                 'No single metric establishes investment quality. Financial institutions and industries require tailored accounting analysis.']}

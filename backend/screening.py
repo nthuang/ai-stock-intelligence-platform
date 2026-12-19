@@ -291,6 +291,7 @@ def search(engine,request,*,now=None,deadline=None):
                         ('id','provider','tag','value','unit','start','end','filed','available_at','source_url','accession')}
                         for source in data.get('sources',[]) if source.get('id') in metric.get('observation_ids',[])],
                     retrieved_at=data.get('retrieved_at'),market_snapshot_id=data.get('market_snapshot_id'),
+                    quote_utc=(data.get('market_snapshot') or {}).get('quote_utc'),earnings_basis=data.get('earnings_basis'),
                     synthetic=data.get('synthetic',False),refresh=data.get('refresh'),
                     data_status=data.get('status'),stale=data.get('status')=='stale')
             warnings.extend(data.get('limitations',[]))

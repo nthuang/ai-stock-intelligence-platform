@@ -279,6 +279,8 @@ def test_historical_valuation_cannot_use_current_yahoo_snapshot():
         c.execute(FinancialCache.__table__.insert().values(key=digest(['yahoo-current','DEMO']),expires_at=NOW.timestamp()+1000,
             payload={'currency':'USD','regularMarketPrice':100,'sharesOutstanding':10000000,'regularMarketTime':NOW.timestamp(),'provider':'yahoo','retrieved_at':NOW.isoformat()}))
     assert report(database,'DEMO',now=NOW)['metrics']['market_cap']['value']==1000000000
+    assert report(database,'DEMO',now=NOW-timedelta(seconds=1))['market_snapshot'] is None
+    assert report(database,'DEMO',now=NOW+timedelta(seconds=1000))['market_snapshot'] is None
     historical=report(database,'DEMO',cutoff=NOW,now=NOW)
     assert historical['metrics']['market_cap']['value'] is None and historical['market_snapshot'] is None
 
@@ -327,3 +329,22 @@ def test_refresh_cli_reports_failures_for_scheduler(monkeypatch,capsys):
     assert 'provider_error' in capsys.readouterr().out
     monkeypatch.setattr(cli,'refresh_company',lambda *a:{'status':'ok','cache_hit':True})
     assert cli.main()==0
+
+
+def test_nonoperating_interest_line_is_distinct_and_never_added_twice():
+    facts, sub = sec_fixture()
+    tags = facts['facts']['us-gaap']
+    annual = tags['NetCashProvidedByUsedInOperatingActivities']['units']['USD'][-1]
+    def amount(value):
+        return {'units': {'USD': [dict(annual, val=value)]}}
+    def coverage(financial=False):
+        _, _, rows = normalize('TEST', '0000000001', facts, sub, NOW)
+        return calculate(rows, period='annual', cutoff=NOW, financial_industry=financial)['metrics']['interest_coverage']
+    tags.update(OperatingIncomeLoss=amount(300), InterestPaid=amount(2), FinanceLeaseInterestExpense=amount(4))
+    assert coverage()['value'] is None
+    tags['InterestExpenseNonoperating'] = amount(10)
+    assert coverage()['value'] == 30
+    assert coverage()['input_periods'][1]['tag'] == 'InterestExpenseNonoperating'
+    assert coverage(True)['value'] is None
+    tags['InterestExpense'] = amount(15)
+    assert coverage()['value'] == 20

@@ -50,17 +50,25 @@ function presentComparison(out,data) {
   const groups = [
     ['Financial performance','fundamental',['revenue','net_income','free_cash_flow','revenue_growth_yoy']],
     ['Profitability','fundamental',['gross_margin','operating_margin','net_margin','roe']],
-    ['Valuation','fundamental',['trailing_pe','market_cap','ev_ebitda']],
+    ['Valuation','fundamental',['market_cap','trailing_pe','price_to_sales','price_to_book','earnings_yield','price_to_free_cash_flow','free_cash_flow_yield','enterprise_value','ev_ebitda','ev_revenue']],
     ['Technical conditions','technical',['close','rsi_14','macd','sma_50']],
     ['Historical performance','quantitative',['cumulative_return_pct','relative_return_pp']],
     ['Risk','quantitative',['annualized_volatility_pct','beta','max_drawdown_pct']]
   ];
   for (const [title,section,keys] of groups) {
     out.append(uiNode('h3',title));
+    if(title==='Valuation'){
+      for(const {ticker,fundamental:f} of data.companies){
+        if(f?.market_snapshot?.quote_utc) out.append(uiNode('p',[ticker,'Price dated '+f.market_snapshot.quote_utc.slice(0,10),f.earnings_basis].filter(Boolean).join(' · '),'note'));
+      }
+    }
     valTable(out,['Metric',...data.companies.map(c=>c.ticker)],keys.map(key=>[humanLabel(key),...data.companies.map(c=>{
       const record=c[section];
       const metric=record?.metrics?.[key];
-      if(metric) return displayValue(metric.value,metric.unit)+' · '+(record.period_end||'Date unavailable');
+      if(metric){
+        const date=key==='market_cap' ? record.market_snapshot?.quote_utc?.slice(0,10) : record.period_end;
+        return displayValue(metric.value,metric.unit)+(date?' · '+date:'');
+      }
       const value=(record?.latest||record)?.[key];
       const unit=key.endsWith('_pct')?'%':key.endsWith('_pp')?'pp':'';
       return displayValue(value,unit)+(value!=null?' · '+(record?.latest?.date||record?.as_of||data.analysis_cutoff).slice(0,10):'');

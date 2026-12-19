@@ -1,6 +1,6 @@
 # Market Observatory development handoff
 
-Start with the [completed SEC filing pilot and restart instructions](#completed-sec-filing-pilot) at the end of this file.
+Start with the [completed Yahoo snapshot pilot and restart instructions](#completed-yahoo-snapshot-pilot) at the end of this file.
 
 ## Earlier continuation: hosted CI durable-news failure — December 11, 2026
 
@@ -2184,7 +2184,132 @@ sourcing the helper, run
 ```
 
 Next, review the packet and the [bounded Yahoo snapshot proposal and
-separate NVDA verification plan](live-provider-validation.md#proposed-yahoo-current-snapshots).
+separate NVDA verification plan](live-provider-validation.md#completed-yahoo-current-snapshots).
 No further provider traffic is authorized. Test physical transport limits
 offline before any approved snapshot run. Groq, Tavily, Yahoo RSS and
 Gmail remain pending separately.
+
+## Completed Yahoo snapshot pilot
+
+December 19, 2026. This entry supersedes earlier pending snapshot proposals.
+**Authorization spent. Do not rerun the snapshots stage or any earlier
+ingestion.** Quotes expire individually on December 20 around 16:06:33 UTC.
+After expiry the current multiples intentionally become unavailable. The
+private checks and audit preserve the observed results. Do not change the
+clock, extend TTLs or use a live startup to repopulate them.
+
+### Restart and continue
+
+Reuse [the dashboard](http://127.0.0.1:18093/dashboard) if running.
+From the repository root in Ubuntu WSL as nthuang, when stopped run
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/filing-stored.sh"
+python "$ROOT/local-dashboard.py"
+```
+
+The existing helper starts the dedicated cluster, checks read-only mode,
+database and corpus, and loads local BGE and the private session key. For
+protected research, use a second Ubuntu shell and run
+
+```bash
+clip.exe < "$HOME/.local/share/market-observatory/pilot-20261218/research-key.private"
+```
+
+Paste in Settings → Private access → Private research key and clear the
+clipboard. No key is needed for the financial overview. Select the annual
+period to see directly reported diluted EPS. Expand the financial ratios
+and supporting sources to inspect dates, tags and provenance. The DCF
+workspace keeps inputs hypothetical. No restart helper changes required.
+
+### Scope, storage and observed results
+
+Confirmed peer-only dedicated PostgreSQL on 55491, database
+market_pilot_20261218_recovery, isolated pilot marker, watchlist, no
+personal portfolios and the original active corpus. Before dispatch,
+verified the four prior backups, created pre-snapshots.dump and passed
+19 offline guard tests. The single-use scripts.approved_pilot snapshots
+stage recorded 3 logical requests and 5 of 15 physical attempts, including
+cookie bootstrap, crumb and three v7/finance/quote calls. No redirects,
+retries, historical refresh, SEC or other providers. Persistent Yahoo
+profile reservations reached 3 of 20. Shared SEC count stayed at 13.
+See [transport accounting](live-provider-validation.md#completed-yahoo-current-snapshots).
+Keep snapshots-v1.json and all generated checks private under $ROOT.
+
+All three were NasdaqGS USD equities, market CLOSED, Yahoo delay field 15.
+The December 18 regular-session prices match stored closes to cents. Quote
+times below are UTC. Profiles were received December 19 at 16:06:32–33 UTC.
+Each single response supplied sharesOutstanding, without an independent
+share effective date. No weighted-average or period-end substitution.
+
+| Ticker | Quote UTC | Price | Shares | Calculated cap USD | Yahoo cap USD | Fiscal year end | SEC accession |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| AAPL | 21:00:00 | 337.76 | 14,532,182,000 | 4,908,389,792,320 | 4,908,390,023,168 | 2026-09-26 | 0000320193-26-000026 |
+| MSFT | 21:00:01 | 452.15 | 7,426,194,552 | 3,357,753,866,686.80 | 3,357,753,737,216 | 2026-06-30 | 0001193125-26-323660 |
+| NVDA | 21:00:01 | 141.22 | 24,000,000,000 | 3,389,280,000,000 | 3,389,279,961,088 | 2026-01-25 | 0001045810-26-000021 |
+
+| Fiscal-year valuation | P/E | P/S | P/B | Earnings yield | P/FCF | FCF yield | EV USD B | EV/EBITDA | EV/revenue |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAPL | 37.14 | 10.25 | 43.79 | 2.69% | 36.08 | 2.77% | — | — | — |
+| MSFT | 25.10 | 10.12 | 7.59 | 3.98% | 50.13 | 1.99% | — | — | — |
+| NVDA | 28.23 | 15.70 | 21.55 | 3.54% | — | — | 3,387.143 | 25.42 | 15.69 |
+
+Independent Decimal checks in snapshot-verify.py matched all 22 available
+cells including capitalizations and confirmed the eight unavailable ones
+against both the report and comparison. Tested historical exclusion at
+December 18 23:00 UTC, even though the quote time preceded that cutoff.
+Calculated cap differences from Yahoo were below 0.000005% in all cases.
+In table order, Yahoo P/E was 36.59, 23.60 and 14.80 using Yahoo trailing
+EPS 9.23, 19.16 and 9.54. Yahoo P/B was 43.79, 7.14 and 12.74 using
+book values per share 7.713, 63.351 and 11.082. Both provider ratios
+reproduced from price and provider per-share data. Their reporting spans
+were unspecified. Other requested multiples were absent from the response.
+
+The application uses same-period income, sales and equity from the SEC.
+MSFT and NVDA have newer interim earnings but lack contiguous four-quarter
+chains. The figures above use the latest supported full years. The UI and
+direct answers show earnings basis and quote dates. See the
+[accounting replay](fundamental-analysis.md#december-19-2026-stored-accounting-review)
+and [valuation reconciliation](valuation.md#december-19-2026-snapshot-validation).
+The nonoperating interest mapping was corrected and tested in memory.
+The original 10,102 SEC records were preserved without a backfill.
+No broader productive-asset, debt, cash flow or EPS substitutions.
+
+### Verification and recovery
+
+- snapshot-ui.cjs passed all three overviews, nine statement selections,
+  observed valuation references, blank assumptions, the unchanged DCF
+  example and comparison across differing period ends. P/E below 30
+  matched MSFT and NVDA. Adding RSI14 at least 45 left NVDA. No browser
+  errors, external browser traffic or blocked server connections.
+- snapshot-agent.py verified current and historical Fundamental Agent tools
+  for all three issuers. Scoped deterministic partial runs reported zero
+  model and news calls. Simple metric questions also took the direct route
+  and matched P/E, price times and fiscal-year labels. Neither path used
+  live interpretation.
+- Isolated market_filing_tests with pgvector 0.8.2. Focused suite 114
+  passed, 0 failed, 0 skipped in 23.55 s. Final full pytest 564 passed,
+  0 failed, 0 skipped in 90.27 s after the direct answer update. One
+  upstream Starlette warning. See snapshot-focused.log and
+  snapshot-final-full.log. Synthetic fundamental, valuation/comparison,
+  screening and research Chromium harnesses passed. The original backtest
+  matched the committed results and prior reproduction exactly, 123 sessions,
+  85 trades, −0.6962% return and −0.2165 Sharpe. Hosted CI unverified.
+- All six private dump checksums verified. pre-snapshots.dump SHA-256
+  `6ae72884181455077ca48294bc86f7747fe56190749ff467fe3c2c9ee10a2132`.
+  market-snapshots-verified.dump SHA-256
+  `0d7fd435a09036b9a97a3ef8058f8e676bca5cd6a70a11e3851ef0e884d7ae82`.
+  Separate market_snapshot_post_restore matched cache payloads, budgets,
+  2,505 market observations, 10,102 SEC observations, 210 accessions,
+  6 documents, 106 sections, 930 chunks and 930 vectors including a
+  vector content digest. Active corpus remained
+  `a78184f610a9659fb370805a3590089e5e494ef41170009f0e107341a18aaed9`.
+  Independent valuation checks also passed on the restored copy.
+  Verify checksums from the sourced shell with
+  `(cd "$ROOT" && sha256sum -c SHA256SUMS-PRE-SNAPSHOTS && sha256sum -c SHA256SUMS-SNAPSHOTS)`.
+
+Next, prepare offline physical dispatch guards and the cache-only repeat for
+[news and sentiment](live-provider-validation.md#proposed-bounded-financial-news-and-sentiment-stage).
+The pinned sentiment model assets need separate provisioning. The
+[independent NVDA check](live-provider-validation.md#separate-nvda-observation-check)
+is also pending separate approval. No provider traffic is authorized.

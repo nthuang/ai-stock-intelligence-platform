@@ -522,7 +522,7 @@ def test_ask_fundamental_values_match_engine_and_keep_provenance(client,monkeypa
             persist(c,company,filings,rows)
             c.execute(FinancialCache.__table__.insert().values(key=digest(['yahoo-current',ticker]),
                 expires_at=now.timestamp()+3600,payload={'currency':'USD','regularMarketPrice':100,
-                'sharesOutstanding':10000000,'regularMarketTime':now.timestamp(),'provider':'yahoo-test'}))
+                'sharesOutstanding':10000000,'regularMarketTime':now.timestamp(),'quote_utc':now.isoformat(),'provider':'yahoo-test'}))
     monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Provider refresh'))
     monkeypatch.setattr(main,'research',lambda *a,**k:pytest.fail('Research should not run'))
     for question,ticker,key in [("What is Microsoft's free cash flow?",'MSFT','free_cash_flow'),
@@ -531,6 +531,8 @@ def test_ask_fundamental_values_match_engine_and_keep_provenance(client,monkeypa
         expected=report(main.engine,ticker,limit=1)
         assert body['financial_context'][ticker]['calculation']['value']==expected['metrics'][key]['value']
         assert body['financial_context'][ticker]['sources']
+        if key=='trailing_pe' and expected['metrics'][key]['value'] is not None:
+            assert expected['earnings_basis'] in body['answer'] and now.isoformat() in body['answer']
         assert '2025-12-31' in body['answer'] and 'SYNTHETIC' in body['answer']
     comparison=client.post('/ask',json={'question':"Compare Apple and Microsoft's revenue growth."}).json()
     assert set(comparison['financial_context'])=={'AAPL','MSFT'}

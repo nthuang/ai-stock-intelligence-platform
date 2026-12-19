@@ -100,3 +100,28 @@ remain direct API calculations, not additional agent tools. All UI inputs are hy
 Dedicated advanced financial controls now replace the required JSON workflow; JSON remains optional for developers. The focused valuation suite passed 32 tests outside the sandbox (64.18 seconds, one upstream warning). Browser verification remains pending.
 
 Final valuation verification: comparison charts and sensitivity heatmap are implemented; valuation Chromium checks passed, including explicit DCF transfer and hypothetical report output. Focused valuation plus PostgreSQL recovery: 33 passed. See the development handoff for final regression and diagnostic results.
+
+## December 19, 2026 snapshot validation
+
+The [stored quote pilot](research-development-handoff.md#completed-yahoo-snapshot-pilot)
+reconciled market capitalization and supported ratios independently to
+same-response Yahoo regular-session price and sharesOutstanding plus
+same-period SEC inputs. Shares have a retrieval context but no separately
+dated share observation. Weighted-average diluted shares are ineligible.
+Explicit historical cutoffs, expired profiles and profiles retrieved after
+the analysis time cannot supply a current reference.
+
+Price/earnings uses capitalization divided by parent net income for the
+displayed supported twelve-month span. The quoted Yahoo P/E reproduces
+price divided by its own trailing EPS. Those EPS values need not correspond
+to the displayed fiscal years or to year-end outstanding shares. Price/book
+uses SEC equity at the displayed end. Yahoo uses its own per-share book
+figure. Check the fiscal period and price timestamp before comparing.
+
+All monetary inputs below are USD billions. AAPL CFO less capex is
+145.097 − 9.041 = 136.056. MSFT is 182.935 − 115.948 = 66.987.
+NVDA annual net debt is −2.137. Simplified EV is 3,389.280 − 2.137 =
+3,387.143. Operating EBITDA proxy is 130.387 + 2.843 = 133.230.
+[Accounting limitations](fundamental-analysis.md#december-19-2026-stored-accounting-review)
+still apply. The observed price is displayed separately. No FCFF, FCFE,
+growth, discount rate or terminal assumptions are inferred.

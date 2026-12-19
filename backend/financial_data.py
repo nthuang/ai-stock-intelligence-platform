@@ -22,6 +22,7 @@ CONCEPTS = {
     'capex': ('flow', ('PaymentsToAcquirePropertyPlantAndEquipment',)),
     'depreciation_amortization': ('flow', ('DepreciationDepletionAndAmortization',)),
     'interest_expense': ('flow', ('InterestExpense',)),
+    'nonoperating_interest_expense': ('flow', ('InterestExpenseNonoperating',)),
     'dividends_paid': ('flow', ('PaymentsOfDividendsCommonStock',)),
     'cash': ('instant', ('CashAndCashEquivalentsAtCarryingValue',)),
     'assets': ('instant', ('Assets',)),

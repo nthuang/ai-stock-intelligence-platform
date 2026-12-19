@@ -551,6 +551,17 @@ function renderFundamentals(data){
  el('fundamental-meta').textContent=`Company identifier ${data.company?.cik||'unavailable'}. Retrieved ${data.retrieved_at||'unavailable'}. Refresh ${data.refresh?.status||'not attempted'}; last successful retrieval ${data.refresh?.last_success||'unavailable'}. ${data.market_snapshot?'Yahoo current quote time: '+new Date(data.market_snapshot.regularMarketTime*1000).toISOString():'No current valuation quote available.'}`;
  el('fundamental-limitations').textContent=(data.limitations||[]).join(' ');
  if(!data.company)return;
+ const quote=data.market_snapshot;
+ if(quote?.quote_utc && data.metrics.market_cap?.value!=null){
+  el('fundamental-status').textContent+=[
+   'Regular session '+displayValue(quote.regularMarketPrice,quote.currency)+' on '+quote.quote_utc.slice(0,10),
+   'Market cap '+displayValue(data.metrics.market_cap.value,quote.currency),
+   'P/E '+displayValue(data.metrics.trailing_pe.value,'ratio'), data.earnings_basis
+  ].filter(Boolean).join(' · ');
+  el('fundamental-meta').textContent+=' '+[quote.source,quote.fullExchangeName,quote.marketState,
+    quote.sharesOutstanding.toLocaleString('en-US')+' shares',quote.shares_context,'Retrieved '+quote.retrieved_at,
+    'Snapshot '+data.market_snapshot_id].join(' · ');
+ }
  for(const key of ['revenue','net_income','free_cash_flow','net_margin','revenue_growth_yoy','net_debt']){const metric=data.metrics[key],card=document.createElement('div');card.className='metric';const label=document.createElement('small'),value=document.createElement('strong');label.textContent=financialLabel(key);value.textContent=displayValue(metric.value,metric.unit);card.append(label,value);el('fundamental-cards').append(card);}
  const series=data.history||[],dates=series.map(r=>r.period_end);
  for(const [target,keys] of [['fundamental-income',['revenue','net_income']],['fundamental-fcf',['free_cash_flow']],['fundamental-margin',['net_margin']],['fundamental-health',['cash','total_debt']]]){
@@ -740,7 +751,9 @@ el('val-inputs').onclick=()=>{
   ]));
   out.append(uiNode('p',data.warnings.join(' ')));
   el('val-candidates').textContent=JSON.stringify(data,null,2);
-  el('val-status').textContent=data.status+' — observations are not automatically copied into assumptions.';
+  const reference=data.market_reference;
+  el('val-status').textContent=data.status+' — observations are not automatically copied into assumptions.'+
+    (reference?' Stored reference '+displayValue(reference.price,reference.currency)+' on '+reference.as_of.slice(0,10)+'.':'');
  });
 };
 el('val-demo').onclick=()=>{clearCandidates();const values={currency:'USD',date:'2026-01-03T00:00',end:'2025-12-31',cashflow:'100',horizon:'5',growth:'0',discount:'0.1',terminal:'0',shares:'10',cash:'20',debt:'70',assets:'0',claims:'0',price:'100','price-date':'2026-01-02T21:00'};for(const [k,v]of Object.entries(values))el('val-'+k).value=v;el('val-method').value='fcff';el('val-status').textContent='Hypothetical learning example loaded; not actual company financials.';};

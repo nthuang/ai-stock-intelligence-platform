@@ -51,12 +51,12 @@ const ObservatoryOverview = (() => {
       if(range.length)chart('overview-chart',[{name:ticker+' closing price in USD',color:'#73dbbb',values:range.map(r=>r.Close)}],range.map(r=>r.Date));
       inspect(range);
     }
-    el('overview-period').textContent=financial?.period_end?'Reporting period ended '+financial.period_end:'Reporting period unavailable';
+    el('overview-period').textContent=financial?.period_end?'Fiscal year ended '+financial.period_end+(financial.market_snapshot?.quote_utc?' · Valuation price dated '+financial.market_snapshot.quote_utc.slice(0,10):''):'Reporting period unavailable';
     const list=el('overview-metrics');list.replaceChildren();
     for(const key of ['revenue','revenue_growth_yoy','net_margin','eps_diluted','free_cash_flow','roe','market_cap','trailing_pe']){
       if(['market_cap','trailing_pe'].includes(key)&&metric(key)?.value==null)continue;
       const term=uiNode('dt',humanLabel(key)), def=uiNode('dd',read(key));
-      const detail=metric(key)?.reason||metric(key)?.definition;
+      const detail=metric(key)?.reason||[metric(key)?.definition,key==='trailing_pe'?financial?.earnings_basis:null].filter(Boolean).join(' ');
       if(detail){const source=disclosure(humanLabel(key),uiNode('p',detail));term.append(source);term.firstChild.remove();}
       list.append(term,def);
     }

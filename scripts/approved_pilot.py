@@ -103,7 +103,7 @@ def run_facts(engine, output, *, fetch=None, sleep=None):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--stage',required=True,choices=['init','market','facts','filings','groq','tavily','rss'])
+    parser.add_argument('--stage',required=True,choices=['init','market','snapshots','facts','filings','groq','tavily','rss'])
     parser.add_argument('--database-url-env',required=True);parser.add_argument('--approved-stage')
     parser.add_argument('--model-directory');parser.add_argument('--output',required=True);args=parser.parse_args()
     if args.stage!='init' and args.approved_stage!=args.stage:parser.error('Separate operator approval required; acknowledge the exact stage')
@@ -140,6 +140,10 @@ def main():
             if args.stage=='market':
                 from scripts.market_pilot import run_market
                 run_market(engine, [*SYMBOLS,'SPY','QQQ'], output)
+                return
+            elif args.stage=='snapshots':
+                from scripts.snapshot_pilot import run_snapshots
+                run_snapshots(engine, output)
                 return
             elif args.stage=='facts':
                 run_facts(engine, output)

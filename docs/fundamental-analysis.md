@@ -241,3 +241,42 @@ remain direct API calculations, not additional agent tools. All UI inputs are hy
 Dedicated advanced financial controls now replace the required JSON workflow; JSON remains optional for developers. The focused valuation suite passed 32 tests outside the sandbox (64.18 seconds, one upstream warning). Browser verification remains pending.
 
 Final valuation verification: comparison charts and sensitivity heatmap are implemented; valuation Chromium checks passed, including explicit DCF transfer and hypothetical report output. Focused valuation plus PostgreSQL recovery: 33 passed. See the development handoff for final regression and diagnostic results.
+
+## December 19, 2026 stored accounting review
+
+Replayed all three cached SEC companyfacts and submissions pairs in memory.
+The normalized observations retained all 10,102 original IDs. No SEC refresh,
+stored fact mutation or accounting backfill was performed. See the
+[snapshot results](research-development-handoff.md#completed-yahoo-snapshot-pilot).
+
+- MSFT annual and quarterly filings and both NVDA quarters explicitly tag
+  the line “Interest expense” as InterestExpenseNonoperating. The normalizer
+  previously missed this concept. Retain it as a distinct flow and allow
+  the same-period positive expense for nonfinancial operating-income
+  coverage when InterestExpense is absent. Prefer the original line if
+  both exist. Never sum them or use InterestPaid, tax penalties or isolated
+  finance-lease interest. The calculated definition and tag identify the basis.
+- Cached replay yielded MSFT FY 155.237 / 3.051 = 50.88× and September
+  quarter 45.915 / 0.870 = 52.78×. NVDA FY 130.387 / 0.259 = 503.42×
+  and October quarter 77.520 / 0.399 = 194.29×. Amounts in USD billions.
+  AAPL lacks compatible expense. The existing pilot still shows missing
+  coverage until a separate normalization backfill or future refresh.
+- AAPL year-end CommercialPaper $1.997B and LongTermDebtCurrent $9.906B
+  are separately reported components. MSFT reports $9.227B of current
+  maturities at June year-end and $4.391B in September. No mapped total
+  DebtCurrent is present for either. Keep the total-debt requirement.
+  Microsoft depreciation alone cannot substitute for complete D&A.
+- NVIDIA's PaymentsToAcquireProductiveAssets explicitly includes
+  intangibles in both stored 10-Q cash-flow tables. The July and October
+  cumulative totals of $4.434B and $8.856B cannot establish PP&E alone.
+  Do not use them for CFO minus PP&E purchases.
+- AAPL and NVDA provide cumulative cash flows without the compatible
+  same-accession prior span required for their latest standalone quarters.
+  MSFT's September standalone quarter gives $58.000B minus $39.367B =
+  $18.633B. Do not mix different filings to fill missing quarters.
+- Direct income chains lack standalone AAPL September, MSFT June and
+  NVDA January fiscal fourth quarters. No compatible same-filing derivation
+  filled them. The supported twelve-month periods are the complete fiscal
+  years listed in the handoff. The MSFT September and NVDA October
+  quarterly earnings are newer. Do not present the three as aligned current
+  TTM data. Diluted EPS is a directly reported annual or quarterly amount.
