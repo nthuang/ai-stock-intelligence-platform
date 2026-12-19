@@ -1,6 +1,6 @@
 # Market Observatory development handoff
 
-Start with the [completed Yahoo snapshot pilot and restart instructions](#completed-yahoo-snapshot-pilot) at the end of this file.
+Start with the [completed news pilot and restart instructions](#completed-news-and-sentiment-pilot) at the end of this file.
 
 ## Earlier continuation: hosted CI durable-news failure — December 11, 2026
 
@@ -2309,7 +2309,151 @@ No broader productive-asset, debt, cash flow or EPS substitutions.
   `(cd "$ROOT" && sha256sum -c SHA256SUMS-PRE-SNAPSHOTS && sha256sum -c SHA256SUMS-SNAPSHOTS)`.
 
 Next, prepare offline physical dispatch guards and the cache-only repeat for
-[news and sentiment](live-provider-validation.md#proposed-bounded-financial-news-and-sentiment-stage).
+[news and sentiment](live-provider-validation.md#completed-news-and-sentiment-pilot).
 The pinned sentiment model assets need separate provisioning. The
 [independent NVDA check](live-provider-validation.md#separate-nvda-observation-check)
 is also pending separate approval. No provider traffic is authorized.
+
+## Completed news and sentiment pilot
+
+December 19, 2026. This supersedes earlier news preflight and missing-model
+notes. **Both news authorizations have been consumed. Do not repeat
+Tavily, RSS, history, quotes or SEC work.** No model download was needed.
+No Groq, SEC, article, Yahoo quote, Gmail or Tiingo requests occurred.
+Preserve the shared persistent WSL directory and database.
+
+### Read-only access
+
+Reuse [Market Observatory](http://127.0.0.1:18093/dashboard) if running.
+Otherwise, from the repository root in Ubuntu WSL as nthuang, run
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/filing-stored.sh"
+python "$ROOT/local-dashboard.py"
+```
+
+The helper starts the existing peer-only PostgreSQL cluster on 55491,
+checks market_pilot_20261218_recovery, read-only mode and the pinned
+filing corpus, and now sets SENTIMENT_MODEL_DIRECTORY to $ROOT/sentiment.
+The local launcher blocks outbound connections. Do not start the live API.
+In a second Ubuntu shell copy the local research key without displaying it
+
+```bash
+clip.exe < "$HOME/.local/share/market-observatory/pilot-20261218/research-key.private"
+```
+
+Paste in Settings → Private access → Private research key, then clear the
+clipboard. Choose a company, open News & Sentiment and expand the dates,
+distribution or individual source when needed. To revisit this exact period
+after the default window rolls forward, set start to December 1, 2026
+00:00 UTC and cutoff to December 19, 2026 16:24 UTC with strict mode on.
+
+### Ingestion and evidence
+
+Original market, SEC, filing and snapshot identities matched. Required
+news tables existed and were empty. No migration or initialization was
+needed. The credential check exposed no key. The approved runner now uses
+fixed, metered HTTPS dispatches with no retries or redirects, distinct
+durable logical and physical reservations and a fail-closed cache repeat.
+The RSS parser now records yahoo_rss on standalone feed items, correcting
+the previous unknown provider fallback. See the [approval ledger](live-provider-validation.md#completed-news-and-sentiment-pilot).
+
+| Provider | Logical | HTTP | Received | Rejected | Eligible | Beyond display cap | Stored | Duplicates skipped |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Tavily | 3 | 3 | 16 | 6 | 10 | 4 | 6 | 0 |
+| Yahoo RSS | 3 | 3 | 48 | 27 | 21 | 0 | 21 | 0 |
+
+All requests returned 200. Tavily exclusions were two non-articles,
+one unrelated item, one outside the session and two after close. The
+five-result display limit omitted four otherwise eligible Microsoft hits.
+RSS filtered 27 unrelated items. Stored AAPL/MSFT/NVDA rows were 1/5/0
+from Tavily plus 8/6/7 from RSS. The AAPL repeat reused one article
+with unchanged retrieval time and no added dispatches or budget changes.
+Yahoo snapshots stayed at 3 logical and 5 HTTP. SEC stayed at 13.
+Keep news-tavily-v1.json and news-rss-v1.json private.
+
+All four pinned model files were recovered from the stopped optional-model
+container. [Model identity, dates, classifications and limitations](financial-sentiment.md#real-news-pilot-december-19-2026)
+are recorded separately. The 27 company observations across 25 canonical
+URLs and 10 publisher hosts produced 10 positive, 12 neutral, 5 negative
+and zero abstained labels. The second pass inserted zero rows. No production
+accuracy or company-specific implications are established.
+
+Open the local Git-ignored `docs/review-packets/news-real-v1.private.html`
+or its private copy at `$ROOT/news-real-v1.private.html`. All 27 items
+have blank human labels, optional relevance and notes, and collapsed
+predictions. Export before closing. The offline generator is
+`$ROOT/news-packet.py`. Preserve the independent fictional packet.
+Never commit the private review or raw excerpts.
+
+### Integration and verification
+
+The dashboard previously used the last price date as its cutoff, hiding
+weekend observations. Stored mode now defaults to the current UTC minute
+and shows the most recent published headline on Overview. News cards show
+excerpt previews, source hosts, dates and optional exact inputs. The default
+stored news tool had returned unavailable when providers were disabled.
+In stored mode, financial_news now retrieves up to five recent deduplicated
+items per approved issuer over 30 days with strict observation cutoffs.
+The sentiment tool still enforces separate classification cutoffs.
+
+- news-audit.py verified content, identities, source URL normalization,
+  company matching, publication times, classification linkage, scores,
+  repeatability, rolling math, null coverage and both provider journals.
+- news-agent.py verified scoped LangChain sources, evidence IDs, URLs,
+  sentiment evidence, stable same-cutoff cache keys, cutoff changes,
+  historical exclusion, invalid issuer and forecast rejection and combined
+  fundamental/news workflow. Deterministic partial results with no model
+  or news calls. No live research-report cache hit was claimed.
+- news-ui.cjs passed the private packet mobile/blank export checks,
+  all 27 real cards and link targets without opening them, latest headlines,
+  distributions, history, strict missing coverage and research transfer.
+  news-stale.cjs checked the stale warning using an isolated browser response
+  limited to older stored items. No outbound browser or server requests.
+- 12 offline guard checks before dispatch. A subsequent agent test exposed
+  an isolated SQLite fixture using different in-memory databases across
+  threads. Sharing that fixture via StaticPool corrected the test. Final
+  focused suite 167 passed, 0 failed, 0 skipped in 20.93 s. Full suite
+  576 passed, 0 failed, 0 skipped in 103.34 s on market_filing_tests
+  including durable provider-crash recovery. One upstream Starlette warning.
+  Counts overlap. Synthetic sentiment, research, technical and public
+  Chromium harnesses passed. Original backtest output unchanged, 123 sessions,
+  85 trades, −0.6962% return and −0.2165 Sharpe. No hosted CI claim.
+- All eight private dump checksums passed. pre-news.dump SHA-256
+  `13b96258715079933a556e85b80000429c4ef72d2ef89971627bc312f77f4919`.
+  market-news-verified.dump SHA-256
+  `46553f4fe49f47b9c9ae7af7ebf77f0709da4a37fd962f23f087d611dd7e3b36`.
+  Restored separately into market_news_post_restore. Verified matching
+  counts, observation and classification digests, journal/cache payloads,
+  budgets and independent audit. Preserved 2,505 prices, 10,102 SEC facts,
+  210 accessions, six documents, 106 sections, 930 chunks and vectors,
+  the existing active corpus ID and all three valuation snapshots.
+  Run `(cd "$ROOT" && sha256sum -c SHA256SUMS-PRE-NEWS && sha256sum -c SHA256SUMS-NEWS)`
+  after sourcing the helper to verify the new files.
+
+### Pending work requiring separate scope
+
+1. Review the private packet independently. For the proposed
+   [seven-question Groq pilot](live-provider-validation.md#proposed-groq-research-pilot)
+   first verify fixed physical bounds, stored-only evidence, no retries,
+   cache-only replay and durable interruption offline. Approval is pending.
+2. Consider a separate dated last-known snapshot display after expiry.
+   Show quote time, share context, retrieval time and expiry prominently.
+   Keep expired fields out of current ratios, screening and historical
+   valuation. Use Nasdaq sessions, weekends, holidays and early closes to
+   explain age separately from cache TTL. Test each transition.
+3. Reconcile missing fiscal fourth quarters against same-accession evidence
+   and require contiguous, compatible spans, units, versions and cutoffs
+   before rolling four quarters. Keep fiscal-year labels until supported.
+   Seek complete debt components and PP&E-only cash payments without
+   substituting partial debt, intangibles or accumulated depreciation.
+4. For a separately approved cached interest backfill, dry-run on a new
+   restore first. Require all original observation IDs to remain, diff
+   only the verified interest tags, check accession, units, sign, period,
+   cutoff and SIC exclusions, then validate idempotent inserts and replay
+   coverage ratios. Back up before any persistent write. No SEC network
+   access is required for that proposed replay.
+5. The November 23 NVDA observation remains unchanged and independently
+   unverified. No Tiingo credential was found in the checked Windows/WSL
+   settings or project environment file. The [separate Tiingo proposal](live-provider-validation.md#separate-nvda-observation-check)
+   remains pending. No further external requests are authorized.

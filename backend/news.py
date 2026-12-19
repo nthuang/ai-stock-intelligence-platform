@@ -152,26 +152,32 @@ def rss_candidates(ticker):
                     body.extend(chunk)
                     if len(body) > 512_000:
                         raise ValueError('Feed exceeds size limit')
-        if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
-            raise ValueError('Unsupported XML declaration')
-        root = ElementTree.fromstring(body)
-        results = []
-        for item in root.findall('./channel/item')[:50]:
-            title = item.findtext('title') or ''
-            content = html.unescape(re.sub(r'<[^>]+>', ' ', item.findtext('description') or ''))[:1500]
-            # Company feeds can contain unrelated market headlines.
-            if not re.search(company_pattern(ticker), title + ' ' + content, re.I):
-                continue
-            results.append({'title': title, 'content': content, 'url': item.findtext('link'),
-                            'published_date': item.findtext('pubDate'), 'score': 0.5})
-        return {'status': 'ok', 'results': results}
+        return parse_feed(ticker, body)
     except Exception as exc:
         logger.warning('Company news feed unavailable for %s: %s', ticker, type(exc).__name__)
         return {'status': 'error', 'results': []}
 
 
+def parse_feed(ticker, body):
+    if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
+        raise ValueError('Unsupported XML declaration')
+    root = ElementTree.fromstring(body)
+    results = []
+    items = root.findall('./channel/item')
+    for item in items[:50]:
+        title = item.findtext('title') or ''
+        content = html.unescape(re.sub(r'<[^>]+>', ' ', item.findtext('description') or ''))[:1500]
+        # Company feeds can contain unrelated market headlines.
+        if not re.search(company_pattern(ticker), title + ' ' + content, re.I):
+            continue
+        results.append({'title': title, 'content': content, 'url': item.findtext('link'),
+                        'published_date': item.findtext('pubDate'), 'score': 0.5, 'retrieval_provider': 'yahoo_rss'})
+    return {'status': 'ok', 'results': results, 'received': len(items),
+            'unrelated': min(len(items), 50) - len(results), 'over_limit': max(0, len(items)-50)}
+
+
 def search_stock_news(ticker: str, market_date: str, question: str | None = None,
-                      *, cutoff: datetime | None = None) -> dict:
+                      *, cutoff: datetime | None = None, search=None, allow_rss=True) -> dict:
     ticker = ticker.upper().strip()
     if ticker not in company_context.get():
         raise ValueError(f"Unsupported ticker: {ticker}")
@@ -188,7 +194,8 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
         query += ' ' + intent
     timeout = reserve_provider('tavily', setting('NEWS_TIMEOUT_SECONDS', 15, 1, 30))
     try:
-        response = TavilyClient(api_key=os.environ["TAVILY_API_KEY"]).search(
+        execute = search or TavilyClient(api_key=os.environ["TAVILY_API_KEY"]).search
+        response = execute(
             query=query,
             topic="news", search_depth="basic", start_date=start_date.isoformat(),
             end_date=(start_date + timedelta(days=1)).isoformat(), max_results=candidate_limit(max_results),
@@ -206,7 +213,7 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
     excluded = dict.fromkeys(("invalid_record", "unsafe_url", "unknown_timestamp", "non_article", "unrelated",
                               "outside_session", "after_cutoff", "duplicate"), 0)
     candidates = [(result, 'tavily') for result in response['results']]
-    fallback_status = 'not_needed'
+    fallback_status = 'not_needed' if allow_rss else 'not_approved'
     index = 0
     while index < len(candidates) or (not articles and fallback_status == 'not_needed'):
         if index == len(candidates):

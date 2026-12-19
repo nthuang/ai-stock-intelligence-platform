@@ -72,7 +72,7 @@ def write_cache(connection, table, key, payload, expires):
     connection.commit()
 
 
-def get_news(engine, ticker, market_date, question=None, *, cutoff=None):
+def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_only=False, search=None):
     if status := news.availability():
         return {"status": status, "articles": [], "cache_hit": False}
     display_limit = news.setting("NEWS_MAX_RESULTS", 5, 1, 20)
@@ -88,6 +88,8 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None):
         if cached:
             record('news_cache_hit')
             return {**cached, "cache_hit": True}
+        if cache_only:
+            return {"status": "cache_miss", "articles": [], "cache_hit": False}
         record('news_cache_miss')
         with exclusive(engine, "news-budget") as connection:
             if connection is None:
@@ -111,7 +113,10 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None):
                 else:
                     connection.execute(usage.insert().values(period=period, searches=1))
             connection.commit()
-            result = news.search_stock_news(ticker, market_date, question, **({'cutoff':cutoff} if cutoff else {}))
+            options = {'cutoff': cutoff} if cutoff else {}
+            if search is not None:
+                options.update(search=search, allow_rss=False)
+            result = news.search_stock_news(ticker, market_date, question, **options)
             retrieved_at = datetime.now(timezone.utc)
             result["retrieved_at"] = retrieved_at.isoformat()
             # Journal only this newly retrieved, validated excerpt batch. Cache hits

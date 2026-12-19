@@ -1,4 +1,5 @@
 """Closed read-only registry. Dates and scope come from the validated research request."""
+import os
 from datetime import timedelta
 from typing import Annotated,Literal
 
@@ -122,6 +123,25 @@ class ToolRegistry:
             return {ticker:valuation.dcf(request.valuation).model_dump(mode='json') for ticker in call.companies}
         if call.name == 'financial_news':
             from backend import news, news_cache, universe
+            if os.getenv('DATA_MODE') == 'stored':
+                # Local research never falls back to providers, even on an empty window.
+                from backend.sentiment.service import report
+                output = {}
+                for ticker in call.companies:
+                    stored = report(self.engine, [ticker], start=cutoff-timedelta(days=30),
+                                    cutoff=cutoff, strict=True)
+                    items = sorted(stored.get('articles', []),
+                                   key=lambda a: (a['published_at'], a['id']), reverse=True)
+                    articles = [dict(ticker=ticker, title=a['title'], content=a['excerpt'],
+                                     url=a['canonical_url'], publisher=a['publisher'],
+                                     published_date=a['published_at'].isoformat(),
+                                     first_observed_at=a['first_observed_at'].isoformat(),
+                                     observation_id=a['id'], content_hash=a['content_hash'],
+                                     retrieval_provider=a['provenance']['retrieval_provider'])
+                                for a in items if not a['duplicate_coverage'] and news.safe_url(a['canonical_url'])][:5]
+                    output[ticker] = dict(status='ok' if articles else stored['status'],
+                                          articles=articles, source='stored', window_days=30)
+                return output
             if news.availability():
                 return {ticker:{'status':'unavailable','articles':[]} for ticker in call.companies}
             from backend.screening import closed_session

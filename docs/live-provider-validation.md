@@ -1,7 +1,7 @@
 # Live validation approval matrix
 
-December 19, 2026. Yahoo history, both SEC stages and Yahoo snapshots are complete.
-See the [verified results and restart instructions](research-development-handoff.md#completed-yahoo-snapshot-pilot).
+December 19, 2026. Yahoo history, SEC facts and filings, equity snapshots and the news pilot are complete.
+See the [verified results and restart instructions](research-development-handoff.md#completed-news-and-sentiment-pilot).
 No further requests are approved. Keep the live API stopped because its
 startup refresh and some endpoints can request market data.
 
@@ -12,9 +12,10 @@ startup refresh and some endpoints can request market data.
 | SEC filing HTML | Six pinned primary documents across three issuers | Complete, 6 logical and 6 physical reads, 0 metadata reads, shared SEC count 7 → 13 of 30, approval spent |
 | Yahoo current snapshots | AAPL/MSFT/NVDA only, up to 3 logical profiles and 15 total physical dispatches | Complete, 3 logical, 5 physical, 0 retries, approval spent |
 | Independent NVDA check | Tiingo end-of-day, NVDA November 20 and 23 only | Proposed separately, no source contacted |
-| Groq | Seven existing representative questions, sequential, existing model, at most two model attempts/question and daily cap 20 | Pending / not run |
-| Tavily | Three company queries, one repeat cache check, daily cap 6 physical attempts | Pending / not run |
-| Yahoo RSS | One bounded query/company, record actual attempts separately | Pending / not run |
+| Groq | Seven questions, up to 14 logical completions and 14 total HTTP attempts, within existing daily cap 20 | Proposed separately, no calls made |
+| Tavily | Three exact searches, one cache-only repeat | Complete, 3 logical and 3 HTTP attempts, 0 additional for cache, approval spent |
+| Yahoo RSS | Three US English feeds | Complete, 3 logical and 3 HTTP attempts, approval spent |
+| Local sentiment | At most 100 eligible observations, pinned CPU model | Complete, 27 classified, second pass added 0, no downloads |
 | Gmail | One approved recipient/manual delivery and controlled duplicate check | Pending / not run |
 
 Provider-specific quotas bound attempts; an application request can fan out into
@@ -122,73 +123,78 @@ price corrections. Preserve both timestamps and any revision metadata.
 A discrepancy alone cannot identify a correction. Leave it unresolved
 pending separate review and preserve the original observations.
 
-## Proposed bounded financial news and sentiment stage
+## Completed news and sentiment pilot
 
-No provider or model download has been authorized. Before dispatch, test
-physical request accounting offline, including SDK retries, redirects and
-failure handling. The existing quota reservation alone cannot prove each
-HTTP dispatch. Stop on errors, quota mismatch, unknown fan-out or throttling.
-Keep audit artifacts outside Git and exclude secrets and personal holdings.
+The December 19 authorization is spent. Do not rerun these stages after
+cache expiry. The isolated pilot already had the required schemas. Verify
+the [private recovery record](research-development-handoff.md#completed-news-and-sentiment-pilot)
+and [classification methodology](financial-sentiment.md#real-news-pilot-december-19-2026).
 
-1. Request independent Tavily approval for three sequential basic news
-   searches on the latest completed Nasdaq session. Use “Apple AAPL stock
-   news”, “Microsoft MSFT stock news” and “Nvidia NVDA stock news”.
-   Ten candidates and five displayed articles per query. No raw articles,
-   generated answers, RSS fallback, retries or redirects. Cap this run at
-   three HTTP attempts inside the six-attempt daily ceiling. Check the
-   first successful cache key once with transport blocked. The current
-   runner still needs that explicit repeat check. Default positive TTL
-   six hours, empty or developing session up to 15 minutes, failures up to
-   60 seconds. Never refill a missing entry during the cache check.
-2. Request separate Yahoo RSS approval for three US English headline
-   feeds, one per ticker and at most three HTTP attempts total. No article
-   fetching, retries or Tavily. Keep RSS feed timing distinct from the
-   same-session Tavily filter. Verify provider attribution before storing.
-3. Inspect canonical URLs, publisher, headline, excerpt, source category,
-   ticker relevance, publication, retrieval and first-observed times.
-   Duplicate ticker/URL/content records must remain idempotent. Preserve
-   edits as new versions. Inspect normalized headline and near-duplicate
-   clusters within 48 hours. Never count syndication as independent evidence.
-4. The WSL filing environment has ONNX Runtime 1.32.0 and tokenizers 0.23.3.
-   The pinned Xenova DistilRoBERTa sentiment assets were absent from the
-   persistent pilot and prior temporary model path. Provision only from
-   verified local assets or after separate download approval. Verify the
-   manifest hashes and offline acceptance before classifying at most 100
-   stored excerpts. No automatic startup download. Retain abstentions.
-5. Review the [17 frozen sentiment cases](review-packets/sentiment.html)
-   separately from a new real-news packet. Leave human tone, relevance and
-   abstention judgments blank for independent review. Evaluate text tone
-   only. No return, target-specific or production accuracy claims. A
-   retrospective collection cannot supply historical first-observed times.
+- Tavily basic news searches used “Apple AAPL stock news”, “Microsoft MSFT
+  stock news” and “Nvidia NVDA stock news”, December 18 exchange session,
+  at most ten candidates and five selected per issuer. The day and month
+  ledger counters each went from 0 to 3. The pilot used three of its
+  three attempts within the six-search daily ceiling.
+- Yahoo RSS used one US English feed per ticker on December 19. No fallback,
+  article requests or redirects. All six provider dispatches returned 200.
+  No other provider requests. Fixed HTTPS destinations, zero transport
+  retries, no environment proxy discovery, 512,000-byte response ceiling.
+- The approved runner reserves logical and HTTP slots before each operation
+  using distinct ExecutionJournal records approved-news-v1-tavily and
+  approved-news-v1-rss. Six slots per journal represent three logical
+  operations plus their three physical attempts. Never count both as HTTP.
+  Never clear the ledger to retry. Provider errors end the stage. Private
+  artifacts news-tavily-v1.json and news-rss-v1.json have no credentials.
+- AAPL's one authorized repeat used its actual article and identical original
+  retrieval timestamp. Cache-only reads return on a miss without reserving
+  quota or contacting providers. Two positive entries had six-hour TTLs,
+  NVDA's empty result 15 minutes. The stored journal of article observations
+  survives expiry. A cache hit does not refresh publication or observation time.
+- Sentiment files were recovered from the stopped local optional-model
+  container and verified against all four manifest hashes. No model download
+  is required. Human review is outstanding.
 
-## Later stages requiring their own approval
+## Proposed Groq research pilot
 
-For a separate filing-aware Groq review, candidate prompts include
-“What supply-chain risks does Apple's annual filing identify?”,
-“What does Microsoft's MD&A establish about capital spending, and what
-amounts cannot be verified from these excerpts?” and “How does NVIDIA's
-export-control discussion compare immediately before and after the
-December acceptance time?” Require scoped quotes, cutoff checks and
-abstention. Agree the question list before execution. These examples
-do not extend the existing seven-question proposal.
+Separate permission required. Do not use the old Groq CLI as-is. First
+test the approved question allowlist, transport metering, zero-retry policy,
+and per-question budgets offline. The live-model feature gate currently
+requires live mode while the read-only headline adapter uses stored mode.
+Provide an explicit stored-evidence path for this CLI before dispatch.
+Do not enable live news, start the live API or permit extra provider
+requests. Preserve the existing LangGraph supervisor, specialist graphs,
+LangChain tools and configured model.
 
-```bash
-# After separate Groq approval, with its existing key/model configured privately:
-python -m scripts.approved_pilot --stage groq --approved-stage groq --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-groq-first.json
-# After separate Tavily approval (RSS fallback is disabled in this stage):
-python -m scripts.approved_pilot --stage tavily --approved-stage tavily --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-tavily-first.json
-# After separate Yahoo RSS approval (three feeds only, no Tavily request):
-python -m scripts.approved_pilot --stage rss --approved-stage rss --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-rss-first.json
-# Local stored-excerpt inference after news approval/retrieval; no provider request:
-python -m scripts.classify_news_sentiment --directory "$ROOT/sentiment" --database-url-env PILOT_DATABASE_URL --limit 100
-```
+| Question | Scope | Maximum completions |
+| --- | --- | ---: |
+| Analyze AAPL trend and momentum from closed sessions. Where do RSI and moving averages disagree? | Technical | 1 |
+| Analyze MSFT revenue growth and margins. Which fiscal periods support the comparison? | Fundamental | 1 |
+| Explain how a higher discount rate changes the supplied AAPL hypothetical FCFF example. Which inputs are assumptions? | Fundamental with explicit reviewed hypothetical fixture and deterministic DCF | 2 |
+| What supply-chain risks does Apple's annual filing describe? Cite the exact filing evidence. | Fundamental with pinned filing retrieval | 2 |
+| Analyze stored MSFT news and sentiment coverage. Which headlines have mixed implications? | News and sentiment | 2 |
+| Analyze NVDA historical volatility, beta and drawdown relative to SPY. Flag the unresolved November move. | Risk | 1 |
+| Analyze AAPL across technical conditions, reported earnings, stored news tone and historical risk. Identify evidence gaps. | All four specialists | 5 |
 
-Groq stage uses seven bounded public-company questions, at most two model calls per
-question and persistent daily cap 20, with live news disabled. The operator must
-inspect partial failures, numbers and citations; a completed CLI is not acceptance.
-RSS stage is one explicit feed attempt per company; retain its artifact and do not
-silently loop/retry. Output paths refuse overwrite. Do not run the live API simply
-to inspect pilot data, because its refresh loop has a separate Yahoo workload.
+Seven sequential workflows, ten first specialist turns plus at most four
+optional tool-follow-up completions in total. Each completion permits at
+most one HTTP POST. Hard ceiling 14 logical and 14 physical, shared UTC
+day cap 20 and existing monthly quota. No retries, redirects, probes,
+repair calls, tracing exports, personal portfolios, email or unrelated
+data access. Use the existing 2,000 output-token limit per call. Count
+before dispatch and stop on unexpected scope, failure or rate limiting.
+
+Freeze an aware cutoff after news classification, exact filing snapshot,
+market session, news/model identities and input fingerprints. Enforce
+historical unavailability of current-only valuation snapshots. Send only
+reviewed company evidence and explicit hypothetical inputs. Expose no
+private credentials, holdings, raw HTML or private review decisions.
+One cache-only repeat of a completed identical question may reuse the
+five-minute research cache. Block transport on miss. Interrupt and resume
+one workflow at a durable checkpoint within the same budget. Never replay
+an ambiguous dispatch. Verify citations, exact SEC spans, attribution,
+periods, deterministic numbers, missing evidence and unsupported claims.
+Record attempted, accepted and rejected findings separately. A deterministic
+fallback or partial result does not establish model quality.
 
 Gmail delivery remains manual in the existing n8n editor: import a new inactive
 workflow, select the existing OAuth credential without exporting it, enter the
@@ -201,19 +207,8 @@ Keep personal holdings, keys, source HTML and backups outside the repository.
 Historical checklist setup and ingestion commands are superseded for this
 database. No stage above authorizes another market refresh or filing download.
 
-For Groq use the existing seven example questions in the task request, with the
-actual pilot cutoff/source snapshot, original configured model and bounded shared
-budgets. Inspect correct agent routing, deterministic numbers, exact cited text,
-missing data, conditional paths, SSE, cache hit/miss, interrupted recovery and
-partial failures. Save sanitized request/result/source IDs, provider attempt counts
-and reviewer notes. Never export personal portfolio data; PORTFOLIO_LLM_ENABLED
-stays false. Deterministic tests do not prove live model factual accuracy.
-
-For news, preserve relevance/category/duplicate/publication/first-observed times,
-then run explicit local classification on stored excerpts only. Describe general
-text tone, not company-targeted implications or returns. No historical backfill
-can be called strict as-observed history. Gmail import/testing instructions are
-in [operations](operations.md); sending needs its own approval.
+Delivery procedures remain in [operations](operations.md). Gmail requires
+independent permission.
 
 ## Independent review
 

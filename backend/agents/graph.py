@@ -130,7 +130,7 @@ def evidence_node(domain):
         registry=ctx.registry(domain,report)
         results=[]
         sentiment=domain=='news' and bool(re.search(r'sentiment|coverage distribution|financial events',report.request.question,re.I))
-        if domain=='news' and not sentiment and (not provider.enabled() or news.availability()):
+        if domain=='news' and not sentiment and os.getenv('DATA_MODE') != 'stored' and (not provider.enabled() or news.availability()):
             results.append(ToolResult(name='news',domain=domain,status='unavailable',
                 message='News provider access disabled or unavailable; no external request made.'))
         else:

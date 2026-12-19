@@ -78,6 +78,10 @@ def dashboard():
         html=html.replace("[...result.tickers,'SPY','QQQ']","[...result.tickers,'DEMO_BENCH','EDU_BENCH']").replace('Benchmarks SPY and QQQ','Fictional benchmarks').replace('relative to SPY','relative to the fictional benchmark')
         html=html.replace('Compare DEMO and DEMO','Compare DEMO and DEMOL').replace("['DEMO','DEMO']","['DEMO','DEMOL']")
         return HTMLResponse(html.replace("<body>", '<body data-public="true">'))
+    if os.getenv('DATA_MODE') == 'stored':
+        from fastapi.responses import HTMLResponse
+        html = (Path(__file__).parent / 'static' / 'dashboard.html').read_text(encoding='utf-8')
+        return HTMLResponse(html.replace('<body>', '<body data-stored="true">'))
     return FileResponse(Path(__file__).parent / "static" / "dashboard.html")
 
 

@@ -23,8 +23,17 @@
  $('form').onsubmit=async event=>{event.preventDefault();const id=++requestID;result=null;$('research').disabled=true;for(const key of ['trend','price','price-note','counts','distribution','articles'])$(key).replaceChildren();$('status').textContent='Reading stored observations…';
   try{const body={companies:[...$('companies').selectedOptions].map(o=>o.value),start:$('start').value+'Z',cutoff:$('cutoff').value+'Z',strict:$('strict').checked,rolling:Number($('rolling').value),synthetic:$('synthetic').checked};
    const response=await fetch('/sentiment/history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),data=await response.json();if(id!==requestID)return;if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail));result=data;
-   if(body.strict&&body.cutoff===snapshotDate+'T23:59Z'&&body.companies.length===1&&(!body.synthetic||isPublic))for(const c of data.companies||[]){const count=c.days.reduce((sum,d)=>sum+d.coverage_articles,0);ObservatoryOverview.news(c.ticker,count?count+' articles through '+body.cutoff.slice(0,10)+' · '+(data.articles?.[0]?.title||'Stored coverage'):'Coverage unavailable through '+body.cutoff.slice(0,10));}
+   const recent=[...(data.articles||[])].sort((a,b)=>Date.parse(b.published_at)-Date.parse(a.published_at));
+   if(body.strict&&body.companies.length===1&&(!body.synthetic||isPublic)&&
+      (body.cutoff===snapshotDate+'T23:59Z'&&!isStored||isStored&&body.cutoff.slice(0,10)===new Date().toISOString().slice(0,10))){
+    const top=recent[0];
+    ObservatoryOverview.news(body.companies[0],top?top.published_at.slice(0,10)+' · '+top.title:'Coverage unavailable through '+body.cutoff.slice(0,10));
+   }
    $('status').textContent=`${data.synthetic?'FICTIONAL LABEL FIXTURES — not actual model quality. ':''}${data.status}. ${data.strict?'Strict as-observed/classified history.':'RETROSPECTIVE PUBLICATION REPLAY — later observations may be used.'}`;
+   if(isStored&&recent.length){
+    $('status').textContent+=' '+recent.length+' stored articles. Latest publication '+recent[0].published_at.slice(0,10)+' UTC.';
+    if((Date.parse(body.cutoff)-Date.parse(recent[0].published_at))>86400000)$('status').textContent+=' Coverage is over a day old.';
+   }
    $('limits').textContent=(data.limitations||[]).join(' ')+(data.companies||[]).map(c=>` ${c.ticker}: latest publication ${c.latest_publication||'unavailable'}, observed ${c.latest_observation||'unavailable'}, coverage gap ${c.coverage_gap_days_to_cutoff??'unknown'} calendar days to cutoff.`).join('');const companies=data.companies||[],days=companies[0]?.days||[];
    if(days.length){chart('sentiment-trend',companies.map((c,i)=>({name:c.ticker+' signed tone index',color:colors[i],values:c.days.map(d=>d.rolling_signed_index)})),days.map(d=>d.date));
     chart('sentiment-counts',companies.map((c,i)=>({name:c.ticker+' available articles',color:colors[i],values:c.days.map(d=>d.coverage_articles)})),days.map(d=>d.date));
@@ -33,7 +42,8 @@
     if(aligned.length)chart('sentiment-price',aligned.map((c,i)=>({name:c.ticker+' stored close',color:colors[i],values:c.days.map(d=>c.stored_close_context[d.date]??null)})),days.map(d=>d.date));}
    const table=make('table'),head=make('tr');for(const text of ['Company','UTC day','Positive','Neutral','Negative','Abstained','Unclassified','Articles','Unique events','Signed index'])head.append(make('th',text));table.append(head);
    for(const c of companies)for(const d of c.days){const row=make('tr');for(const value of [c.ticker,d.date,d.positive,d.neutral,d.negative,d.abstained,d.unclassified,d.coverage_articles,d.unique_events,d.signed_index==null?'Unavailable':d.signed_index.toFixed(3)])row.append(make('td',String(value)));table.append(row);}$('distribution').append(table);
-   for(const article of data.articles||[]){const card=make('article');card.className='source-card';const title=make('h3',article.title),classification=article.classification;card.append(title,make('p',`${article.publisher} · ${article.published_at.slice(0,10)} · ${humanLabel(classification?.label||'Tone unavailable')}`));
+   for(const article of recent){const card=make('article');card.className='source-card';const title=make('h3',article.title),classification=article.classification;card.append(title,make('p',`${article.publisher} · ${article.published_at.slice(0,10)} · ${humanLabel(classification?.label||'Tone unavailable')}`));
+    if(article.excerpt)card.append(make('p',article.excerpt.slice(0,240)+(article.excerpt.length>240?'…':'')));
     if(article.duplicate_coverage)card.append(make('small','Duplicate coverage, excluded from the index.'));
     if(/^https?:\/\//.test(article.canonical_url)){const link=make('a','Inspect source');link.href=article.canonical_url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);}
     card.append(make('small',article.attribution_warning),make('p',article.cluster_mixed?'Conflicting duplicate-cluster labels: aggregate abstains; individual classifier outputs remain shown.':''));

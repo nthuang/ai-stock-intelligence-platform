@@ -2,6 +2,7 @@
 const researchRoutes=['technical','fundamental','valuation','filings','news','risk'];
 const companyFields=['ticker','news-ticker','technical-ticker','fundamental-ticker','val-company','filing-company'];
 const pickers=new Map();
+const isStored=document.body.dataset.stored==='true';
 const isPublic=document.body.dataset.public==='true';
 let selectedCompany='', initialNews=false, initialPortfolio=false;
 
@@ -39,7 +40,7 @@ function refreshWorkspace(route){
     if(route==='fundamental'&&el('fundamental-ticker').value===symbol)loadFundamentals();
     if(route==='filings'&&el('filing-company').value===symbol){needsLoad.delete(route);el('filing-load').click();}
   }
-  if(!initialNews&&(route==='news'||isPublic&&route==='overview'))loadNewsRange();
+  if(!initialNews&&(route==='news'||(isPublic||isStored)&&route==='overview'))loadNewsRange();
 }
 
 function selectCompany(symbol,{refresh=true}={}) {
@@ -89,7 +90,7 @@ function marketReady(){
   el('app-mode').textContent=isPublic?'Fictional market · Offline':'Market research';
   if(isPublic)el('provider-status').textContent='Fictional dataset. External market, news and model providers are disabled.';
   if(!el('sentiment-cutoff').value)setNewsDates();
-  if(!initialNews&&(document.body.dataset.route==='news'||isPublic&&document.body.dataset.route==='overview'))loadNewsRange();
+  if(!initialNews&&(document.body.dataset.route==='news'||(isPublic||isStored)&&document.body.dataset.route==='overview'))loadNewsRange();
 }
 document.addEventListener('market-ready',marketReady);
 
@@ -130,9 +131,11 @@ function makePicker(id,title,limit=4) {
 
 function setNewsDates(){
   if(!snapshotDate)return;
-  const date=new Date(snapshotDate+'T00:00:00Z');
+  // New headlines can be observed on weekends after the last price bar.
+  const end=isStored?new Date().toISOString().slice(0,16):snapshotDate+'T23:59';
+  const date=new Date(end.slice(0,10)+'T00:00:00Z');
   date.setUTCDate(date.getUTCDate()-Number(el('news-range').value)+1);
-  el('sentiment-start').value=date.toISOString().slice(0,16);el('sentiment-cutoff').value=snapshotDate+'T23:59';
+  el('sentiment-start').value=date.toISOString().slice(0,16);el('sentiment-cutoff').value=end;
 }
 function loadNewsRange(){
   if(!snapshotDate||!el('sentiment-companies').selectedOptions.length)return;

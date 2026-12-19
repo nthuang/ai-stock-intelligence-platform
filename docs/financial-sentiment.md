@@ -127,3 +127,61 @@ Set `SENTIMENT_MODEL_DIRECTORY` for readiness. Optional Compose overlay
 `docker-compose.sentiment.yml` mounts provisioned assets read-only; it neither
 downloads nor classifies. See the current handoff for disposable PostgreSQL,
 browser verification and outstanding acceptance gates.
+
+## Real news pilot December 19, 2026
+
+The 27 immutable company observations represent 25 distinct URL/content
+pairs from ten source hosts. Two stories were stored for two relevant
+tickers each. Cross-ticker associations are retained. Within a ticker
+there were zero duplicate URL/content insertions and no distinct rows
+collapsed into a syndicated cluster. The 27 classifications therefore
+count company observations. Six rows mention multiple monitored companies.
+No conflicting publication dates occurred for repeated canonical URLs.
+The duplicate-date fixture verifies that conflicting metadata on identical
+content cannot backdate or replace its original observation. Changed text
+is versioned independently. No article page was opened. Publisher denotes
+the supplied link host, which can be a syndicator. Neither availability
+of the linked page nor original authorship has been independently verified.
+
+Tavily applied the December 18 exchange-session filter. RSS supplied a
+separate feed snapshot on December 19. Valid publication times span
+2026-12-18 06:05:35 to 2026-12-19 15:52:08 UTC. First observations
+span December 19 16:22:17–16:22:36 UTC. Classification time was
+16:23:34.859124 UTC. Strict selection immediately before the first
+observation returned nothing. One microsecond before classification the
+27 observations were visible without labels. No later labels were exposed.
+
+The stopped Docker container market-optional-models-20261211 retained
+the exact files at /tmp/models/sentiment. Copied config.json,
+tokenizer.json, tokenizer_config.json and onnx/model_quantized.onnx into
+the persistent private sentiment directory. Verified all four sizes and
+SHA-256 values against [the pinned manifest](../backend/sentiment/model_manifest.json).
+Revision `e6953e30167c7fc3d1ad62f3df31617dd712fbc1`, ONNX Runtime 1.32.0,
+tokenizers 0.23.3 and CPU inference. Model fingerprint
+`a64850112905d926d54c00f3ba653da7ed8f61cf1026ff3e4d4b1285481effd8`.
+No download, alternate model or API inference. Acceptance passed all
+three label checks and truncation. The explicit job added 27 rows, then
+zero on repeat. Read-only replay in the same batch order reproduced the
+analyzed text, labels and finite normalized scores within 1e-6. Three
+inputs were truncated at 256 tokens. Rechecked on the restored database.
+
+| Company | Positive | Neutral | Negative | Abstained | Total | Seven-day signed index |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAPL | 5 | 4 | 0 | 0 | 9 | +0.556 |
+| MSFT | 3 | 4 | 4 | 0 | 11 | −0.091 |
+| NVDA | 2 | 4 | 1 | 0 | 7 | +0.143 |
+
+Only December 18–19 had publication coverage. The rolling values through
+December 19 reflect those sparse inputs. Missing days stay unavailable.
+General excerpt tone cannot establish returns or describe the stance
+toward every referenced issuer. The financial relevance of a corporate
+partnership, product item or opinion may be indirect. Check ambiguous
+comparisons, a target reduction paired with upside language and cases
+where the headline and excerpt carry different signals.
+
+The private news-real-v1.private.html review covers all 27 rows. Inspect
+tone and issuer relevance independently, then expand the predicted label
+and exact analyzed input. Export the private JSON before closing. The
+packet includes no remote resources. No human decisions, accuracy or
+classification-quality scores are claimed. The original 17-case fictional
+evaluation remains unchanged.

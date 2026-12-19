@@ -163,21 +163,9 @@ def main():
                     'Explain MSFT reported developments using stored news','Summarize NVDA historical volatility and benchmark-relative performance']
                 result=[run(engine,ResearchRequest(question=q,companies=[t for t in SYMBOLS if t in q]),limits=Limits(llm_calls=2,seconds=60)).model_dump(mode='json') for q in questions]
             else:
-                from backend import news
-                from backend.sentiment.observations import record
-                if args.stage=='rss':
-                    for ticker in SYMBOLS:
-                        response=news.rss_candidates(ticker)
-                        stored=record(engine,ticker,response.get('results',[]),observed_at=datetime.now(timezone.utc))
-                        result.append({'ticker':ticker,'feed_status':response['status'],'observation_storage':stored})
-                else:
-                    # This process explicitly forbids the separately approved RSS
-                    # fallback while exercising the existing Tavily/cache policy.
-                    news.rss_candidates=lambda ticker:{'status':'not_approved','results':[]}
-                    from backend.news_cache import get_news
-                    from backend.screening import closed_session
-                    day=closed_session(datetime.now(timezone.utc)).isoformat()
-                    result=[{'ticker':t,**get_news(engine,t,day)} for t in SYMBOLS]
+                from scripts.news_pilot import run_news
+                run_news(engine, args.stage, output)
+                return
         output.write_text(json.dumps({'stage':args.stage,'results':result,'review_status':'operator review pending'},indent=2,default=str)+'\n')
         print('Pilot stage finished; inspect the selected output file. No acceptance is implied.')
     finally:engine.dispose()
