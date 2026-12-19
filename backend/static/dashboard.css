@@ -65,3 +65,53 @@ details{border-top:1px solid var(--border);margin:8px 0;padding:2px 0}details su
 #val-demo{color:var(--accent);margin:6px 0}
 #overview-chart svg text{font-size:13px}
 @media(max-width:760px){#filing-form{grid-template-columns:repeat(2,minmax(0,1fr))}#filing-search{grid-column:1/-1}.topbar .company-search{flex:1 1 130px}#page-title{font-size:23px}.topbar{align-items:end}}
+
+/* Preserve chart space and keep wide evidence tables inside their panels. */
+#technical-heading,#fundamental-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#technical-status,#fundamental-status,#fundamental-identity,#bar-reading{font-size:13px}
+#technical-form,#fundamental-form{margin-bottom:8px}
+#technical-form label:has(#technical-span){flex:0 1 auto}
+#technical-form button{white-space:normal}
+#technical-price svg rect:focus-visible{stroke:#ffdd91;stroke-width:3px}
+#bar-reading{display:block;overflow-wrap:anywhere}
+#research-report>p:first-of-type{color:#e6f3ee;font-size:17px;line-height:1.6}
+#research-report,#research-gaps,#research-evidence,#research-status{overflow-wrap:anywhere}
+#research-evidence .source-card{padding:8px 14px}
+#research-gaps li{margin-block:8px}
+#research-progress{font-size:13px;color:var(--muted)}
+#portfolio-overview>details{grid-column:1/-1}
+#portfolio-overview .metric strong,.metric strong{overflow-wrap:anywhere;font-size:clamp(16px,1.45vw,21px)}
+#portfolio-holdings td,#screen-results td{vertical-align:top;overflow-wrap:normal;min-width:6em}
+#screen-results td:last-child,#portfolio-holdings td:last-child{min-width:14em}
+#screen-results button,#portfolio-holdings button{margin:2px}
+#compare-result td{min-width:8em;overflow-wrap:normal}
+#compare-result th:first-child{min-width:9em}
+#val-result,#val-chart,#portfolio-holdings,#screen-results{max-width:100%;overflow-x:auto}
+#val-result td{vertical-align:top}
+@media(max-width:760px){
+ .topbar{margin-top:8px}
+ #technical-form{gap:6px;align-items:end}
+ #technical-form #tech-settings{flex-basis:100%;margin:0}
+ #technical-form #tech-settings summary{padding:5px 0}
+ #technical-form button{font-size:13px}
+ #technical-form+.legend,#technical-form+details{margin:0}
+ #technical-price{height:220px}
+ #technical-volume{height:120px}
+ #technical-status{margin:6px 0}
+ #technical-price svg text,#technical-volume svg text,#technical-macd svg text{font-size:14px}
+}
+@media(min-width:761px){
+ #portfolio-overview{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+}
+#portfolio-overview .metric strong{font-size:clamp(16px,1.35vw,19px)}
+#portfolio-holdings td:nth-child(4){min-width:8em}
+#sentiment-articles article small{display:block;margin-top:6px}
+@media(max-width:1100px){
+ #screen-results table,#screen-results tbody,#screen-results tr,#portfolio-holdings table,#portfolio-holdings tbody,#portfolio-holdings tr{display:block}
+ #screen-results tr:first-child,#portfolio-holdings tr:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #screen-results tr,#portfolio-holdings tr{margin-bottom:15px;border:1px solid var(--border);padding:6px;border-radius:6px}
+ #screen-results td,#portfolio-holdings td{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;max-width:100%;min-width:0!important}
+ #screen-results td::before,#portfolio-holdings td::before{content:attr(data-label);color:var(--muted)}
+ #screen-results td:last-child::before,#portfolio-holdings td:last-child::before{flex-basis:100%}
+ #screen-results td details{min-width:0;max-width:100%;overflow-wrap:anywhere}
+}

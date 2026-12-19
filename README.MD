@@ -14,7 +14,14 @@ A financial research platform built around **Technical Analysis** and **Fundamen
 
 ## Dashboard and operation
 
-Open `/dashboard` on the configured API. Fundamental Analysis contains an expandable valuation and comparison workspace. Enter assumptions explicitly or load the clearly labeled hypothetical example. Advanced calculations provide labeled financial controls, with optional developer request editors. Stored candidates never silently become forecasts. The research transfer button attaches the current DCF assumptions to the next terminal submission.
+Open [Overview](http://127.0.0.1:18002/dashboard#overview) in the isolated demo. Select a company by ticker or name. Read the closing date and reporting period separately. Point at the chart or focus it and use the arrow keys to inspect a session. The fictional June 2026 prices are historical examples.
+
+- **Stock Research** opens Technical Analysis. Switch tabs for fundamentals, valuation, filing excerpts, news or historical risk. In Valuation, start with the labeled hypothetical example or enter every assumption explicitly. Stored candidates never silently become forecasts.
+- **Screener** finds matches in stored observations. Add a match to **Compare** to see up to four companies side by side. Changing the header company keeps the comparison intact.
+- **AI Research** accepts a question and chooses domains automatically. Review the answer, open a numbered source, then expand Developer details for exact evidence. Use advanced settings for an explicit cutoff, period, benchmark or domains. A valuation transfer attaches the supplied assumptions to the next submission.
+- **Portfolio** shows a fictional read-only account in public mode. Private access keys belong in **Settings** on a separate private instance.
+
+See the [dashboard guide](docs/dashboard.md) for company selection, historical research and keyboard controls.
 
 Stock Screener starts from the current monitored universe, with explicit custom subsets and a separate fictional DEMO option. Filters read stored data without provider calls. Missing metrics and current-only historical valuation gaps remain unavailable. Historical screening uses current membership and revised prices, with those limitations displayed. The Technical workspace's synthetic checkbox explicitly selects fictional DEMO history through June 2026; it does not alter real-company data. Passing a screen or matching a chart pattern implies no predicted return.
 
@@ -31,7 +38,7 @@ Do not migrate an existing database without the documented backup and approval p
 
 ```mermaid
 flowchart LR
-    UI[Eight dashboard workspaces] --> API[FastAPI: typed and scoped APIs]
+    UI[Market Observatory dashboard] --> API[FastAPI: typed and scoped APIs]
     API --> Calc[Deterministic financial services]
     API --> Graph[LangGraph supervisor]
     Graph --> Agents[Technical / Fundamental / News / Quantitative]
@@ -51,9 +58,9 @@ Measured offline warm medians include 2.56 ms for hypothetical DCF and 49.80 ms
 for fictional portfolio reconstruction (five in-process SQLite samples; not
 production latency). See [benchmark scope](docs/performance-benchmarks.md).
 
-![Current fictional public dashboard](docs/dashboard-fictional.png)
+![Current fictional public dashboard](docs/ux-review/verified/desktop-overview.png)
 
-Current verified fictional public dashboard; [mobile technical view](docs/technical-mobile-fictional.png).
+[Mobile chart](docs/ux-review/verified/mobile-technical.png) · [Research and citations](docs/ux-review/verified/desktop-research-result.png) · [Laptop gallery](docs/ux-review/verified/laptop.jpg) · [Original design](docs/ux-review/before/contact.jpg)
 Three independently generated companies and two fictional benchmarks are separate
 from historical regression fixtures and private live data. See [public acceptance and startup](docs/fictional-public-demo.md)
 and the [five-minute walkthrough and resume alternatives](docs/recruiter-walkthrough.md).

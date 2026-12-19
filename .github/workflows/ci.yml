@@ -28,6 +28,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://stock_test:test_only_password@localhost:5432/stock_test
       PYTHON_DOTENV_DISABLED: "1"
       DATA_MODE: demo
+      BROWSER_ARTIFACTS: /tmp/browser-failures
 
     steps:
       - uses: actions/checkout@v7
@@ -93,6 +94,14 @@ jobs:
           NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers
       - name: Verify private checkpoint recovery in Chromium
         run: NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_research_resume
+      - name: Retain browser failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-failures
+          path: /tmp/browser-failures
+          if-no-files-found: ignore
+          retention-days: 5
       - name: Stop demo containers
         if: always()
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml down

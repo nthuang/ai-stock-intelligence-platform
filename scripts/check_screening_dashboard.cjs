@@ -1,11 +1,9 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Uses real offline API responses in an isolated application schema. */
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
-(async()=>{
- const browser=await chromium.launch({headless:true});
- try {
-  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
+const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const errors=[],external=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',request=>{if(!request.url().startsWith(process.env.TEST_BASE_URL))external.push(request.url());});
   await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'screener');
@@ -32,6 +30,13 @@ const {chromium}=require('playwright');
   assert.match(await page.locator('#technical-structure-note').innerText(),/FICTIONAL/);
   await expand(page,'#indicators');await page.getByText('Chart overlays and annotations',{exact:true}).click();await page.selectOption('#technical-panel','directional');
   await page.locator('#technical-annotations input[value="zones"]').check();
+  const pivots=page.locator('#technical-annotations input[value="pivots"]');
+  assert.ok(await pivots.isChecked());
+  await pivots.uncheck();
+  assert.equal(await page.locator('#technical-price circle').count(),0);
+  await pivots.check();
+  assert.ok(await page.locator('#technical-price circle[aria-label*="confirmable"]').count()>0);
+  assert.ok(await page.locator('#technical-price line[stroke-dasharray]').count()>0);
   await visit(page,'screener');await page.locator('#screen-results button').filter({hasText:/^Research$/}).click();
   assert.equal(await page.locator('#research-technical-demo').isChecked(),true);
   assert.deepEqual(await page.locator('#research-companies').evaluate(s=>[...s.selectedOptions].map(o=>o.value)),['DEMO']);
@@ -49,5 +54,4 @@ const {chromium}=require('playwright');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log('Screening browser passed: editable combined filters, actual provenance, historical cutoff, chart annotations, research/fundamental transfer, mobile, zero external requests.');
- } finally {await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+ });

@@ -39,7 +39,37 @@ historical regression harnesses. They are not read by public ingestion. The imag
 still includes them for regression smoke compatibility; that does not select them
 as public application data.
 
-## Actual verification
+## December 18 terminal verification
+
+The [redesigned dashboard](dashboard.md) uses the same public guard and rate
+limits. Local verification used a separate Docker project, `ui-verify-20261218`.
+Build, health, public smoke, the fictional browser workflow, the private browser
+suite and separate durable replay passed locally. The public workflow checks
+for 429 responses and external page requests. Research reported zero model
+attempt reservations and zero news requests. Hosted CI on the changes is pending.
+
+Follow [the named demo instructions](deployment.md#rebuild-the-existing-fictional-demo)
+to rebuild `market-fictional-20261211` independently. Allow a full rate window
+after HTTP smoke. With Linux-local Node and Playwright installed, these are the
+workflow checks. The last two require a separately provisioned, explicitly
+disposable TEST_DATABASE_URL. Never set that variable to a demo or private volume.
+
+```bash
+python -m scripts.smoke_test --base-url http://localhost:18002
+sleep 65
+NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_public_dashboard.cjs
+NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_application_browsers
+NODE_PATH=/tmp/market-browser/node_modules python -m scripts.check_research_resume
+```
+
+CI writes masked screenshots and a JSON summary of the harness, source line,
+route, console error categories and recent HTTP statuses to `browser-failures`
+on failure. Keyless localhost public checks can also retain a Playwright trace.
+Private harnesses deliberately omit traces because they can capture headers.
+Artifacts expire in five days. Local runs can set BROWSER_ARTIFACTS to a new
+temporary directory to enable capture.
+
+## December 11 verification
 
 - Targeted tests reject pre-existing data and altered/renamed market history and
   verify repeatability, long warm-up coverage, OHLC bounds and benchmark parity.

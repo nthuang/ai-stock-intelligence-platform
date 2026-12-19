@@ -75,15 +75,9 @@ def main():
                     with urlopen(lookup,timeout=10) as response:
                         print('Direct checkpoint HTTP:',response.status,json.load(response),flush=True)
                 except HTTPError as response:
-                    print('Direct checkpoint HTTP:',response.code,response.read().decode()[:500].replace(key,'[redacted]'),flush=True)
+                    print('Direct checkpoint HTTP:',response.code,flush=True)
                 except OSError as error:
                     print('Direct checkpoint lookup unavailable:',type(error).__name__,flush=True)
-                # This isolated server receives no provider credentials. Still redact the
-                # test key and DSN before showing relevant server diagnostics.
-                log.seek(0)
-                output=log.read().decode('utf-8',errors='replace')
-                for secret in (key,env['DATABASE_URL']):output=output.replace(secret,'[redacted]')
-                print('Isolated API log:\n'+output[-12000:],flush=True)
     finally:
         if process is not None:
             process.terminate()

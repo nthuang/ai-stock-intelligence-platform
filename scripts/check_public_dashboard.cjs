@@ -1,8 +1,9 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Actual fictional public-data acceptance: eight workspaces, no external traffic. */
-const assert=require('node:assert/strict');const {chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({headless:true});try{
- const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
+const assert=require('node:assert/strict');const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const errors=[],external=[],limited=[];
+ page.on('response',r=>{if(r.status()===429)limited.push(429);});
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(process.env.TEST_BASE_URL))external.push(r.url());});
  await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'overview');
  await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('DEMO: ok'));
@@ -19,6 +20,15 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  await page.waitForTimeout(61000); // Preserve public 30/minute quota across workflow phases.
  assert.equal(await page.locator('#page-title').innerText(),'Overview');
  assert.match(await page.locator('#overview-price').innerText(),/^\$[\d,.]+$/);
+ const chart=page.locator('#overview-chart svg');
+ await chart.focus();await page.keyboard.press('Home');
+ assert.equal(await chart.getAttribute('aria-valuenow'),'1');
+ await page.keyboard.press('ArrowRight');assert.equal(await chart.getAttribute('aria-valuenow'),'2');
+ await page.locator('[data-range="21"]').click();assert.equal(await chart.getAttribute('aria-valuemax'),'21');
+ await page.locator('[data-range="63"]').click();
+ await page.locator('.actions [data-question]').last().click();await page.waitForSelector('#research-question');
+ assert.match(await page.locator('#research-question').inputValue(),/business risks.*DEMO/);
+ await visit(page,'overview');
  await page.locator('#company-search').fill('DEMOL');await page.locator('#company-search').press('Tab');
  await page.waitForFunction(()=>document.querySelector('#overview-symbol').textContent==='DEMOL');
  await visit(page,'technical');await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('DEMOL: ok'));
@@ -26,6 +36,8 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  await visit(page,'compare');await chooseCompanies(page,'compare-companies',['DEMO','DEMOL']);await page.locator('#compare-run').click();
  await page.waitForSelector('#compare-result table');assert.match(await page.locator('#compare-result').innerText(),/DEMOL/);
  await page.locator('#company-search').fill('DEMO');await page.locator('#company-search').press('Tab');
+ assert.deepEqual(await page.locator('#compare-companies').evaluate(s=>[...s.selectedOptions].map(o=>o.value)),['DEMO','DEMOL']);
+ assert.match(await page.locator('#compare-result').textContent(),/DEMOL/);
  await visit(page,'screener');await page.locator('#screen-submit').click();await page.waitForFunction(()=>document.querySelector('#screen-status').textContent.includes('matched /'));
  await visit(page,'valuation');await page.locator('#val-demo').click();
  await page.locator('#val-form button').first().click();await page.waitForFunction(()=>Math.abs(JSON.parse(document.querySelector('#val-result pre')?.textContent||'{}').values?.value_per_share-95)<1e-8);
@@ -44,6 +56,6 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  if(process.env.TEST_DESKTOP_SCREENSHOT){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:process.env.TEST_DESKTOP_SCREENSHOT});}
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).display!=='none').slice(0,15).map(e=>({id:e.id,tag:e.tagName,width:e.getBoundingClientRect().width,text:e.textContent.slice(0,70)})))));
  if(process.env.TEST_SCREENSHOT)await visit(page,'technical');if(process.env.TEST_SCREENSHOT)await page.locator('section[aria-labelledby="technical-heading"]').screenshot({path:process.env.TEST_SCREENSHOT});
- assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);assert.deepEqual(limited,[]);
  console.log('Fictional public dashboard passed: three synthetic companies, fictional benchmarks, technical/fundamental/screening/news/portfolio/research, mobile and no external requests.');
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+});

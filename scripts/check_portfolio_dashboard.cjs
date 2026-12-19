@@ -1,7 +1,7 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
-const assert=require('node:assert/strict');const {chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({headless:true});try{
- const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
+const assert=require('node:assert/strict');const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(process.env.TEST_BASE_URL))external.push(r.url());});
  await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'portfolio');await page.waitForSelector('#portfolio-demo');
  assert.equal((await page.request.get(process.env.TEST_BASE_URL+'/portfolios')).status(),403);
@@ -36,4 +36,4 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  await page.setViewportSize({width:390,height:844});await page.locator('#portfolio-workspace').scrollIntoViewIfNeeded();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('[id],.metric')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({id:e.id,class:e.className,width:e.getBoundingClientRect().width})))));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('Portfolio browser passed: fictional isolation, holdings/value/risk, real Quantitative SSE, private preview/append/clear or public write rejection, mobile, zero external requests.');
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
+});

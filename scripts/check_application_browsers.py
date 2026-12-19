@@ -61,10 +61,11 @@ def main():
                 if args.http_only:
                     subprocess.run([sys.executable,'-m','scripts.smoke_test','--base-url',address],env=env,check=True,timeout=90)
                 for harness in ([] if args.http_only else args.harness or ['technical','fundamental','valuation','research','filing','screening','sentiment','portfolio']):
+                    print('Running browser:', harness, flush=True)
                     subprocess.run(['node','scripts/check_'+harness+'_dashboard.cjs'],env={**env,'TEST_BASE_URL':address,'TEST_RESEARCH_KEY':key,'TEST_PORTFOLIO_KEY':portfolio_key},check=True,timeout=120)
                 print('All requested isolated offline browser harnesses passed')
             except Exception:
-                log.seek(0);print(log.read().decode(errors='replace')[-6000:].replace(key,'[redacted]').replace(portfolio_key,'[redacted]').replace(env['DATABASE_URL'],'[redacted]'))
+                print('Isolated browser failed. See the harness diagnostics above.', flush=True)
                 raise
     finally:
         if process:

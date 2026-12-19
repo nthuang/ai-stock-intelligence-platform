@@ -2,6 +2,33 @@
 const ObservatoryOverview = (() => {
   let records=[], health={}, ticker='', sessions=63, risks=null;
   const financials=new Map(), technicals=new Map(), news=new Map();
+  function inspect(range){
+    const svg=el('overview-chart').querySelector('svg'), output=el('price-inspector');
+    output.textContent='';
+    if(!svg)return;
+    let index=range.length-1;
+    const marker=document.createElementNS(svg.namespaceURI,'line');
+    marker.setAttribute('stroke','#d7ece6');marker.setAttribute('y1','15%');marker.setAttribute('y2','80%');
+    svg.append(marker);svg.setAttribute('tabindex','0');svg.setAttribute('role','slider');
+    svg.setAttribute('aria-valuemin','1');svg.setAttribute('aria-valuemax',range.length);
+    const width=svg.viewBox.baseVal.width;
+    function move(i){
+      index=Math.min(range.length-1,Math.max(0,i));
+      const row=range[index],x=45+index*(width-90)/Math.max(1,range.length-1);
+      marker.setAttribute('x1',x);marker.setAttribute('x2',x);
+      output.textContent=row.Date.slice(0,10)+' · Close '+displayValue(row.Close,'USD');
+      svg.setAttribute('aria-valuenow',index+1);svg.setAttribute('aria-valuetext',output.textContent);
+    }
+    move(index);
+    svg.onpointermove=e=>{
+      const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      move(Math.round((point.x-45)/(width-90)*(range.length-1)));
+    };
+    svg.onkeydown=e=>{
+      const pos={ArrowLeft:index-1,ArrowDown:index-1,ArrowRight:index+1,ArrowUp:index+1,Home:0,End:range.length-1};
+      if(Object.hasOwn(pos,e.key)){e.preventDefault();move(pos[e.key]);}
+    };
+  }
   function show() {
     if(!ticker || !records.length) return;
     const rows=records.filter(row=>row.Ticker===ticker);
@@ -17,10 +44,17 @@ const ObservatoryOverview = (() => {
     el('overview-change').className=change<0?'negative':'positive';
     el('price-date').textContent=last?'Closing price · '+last.Date.slice(0,10)+(health.mode==='demo'?' · Offline data':health.stale?' · Stored data is stale':''):'No stored price history';
     const range=sessions?rows.slice(-sessions):rows;
-    chart('overview-chart',[{name:ticker+' closing price in USD',color:'#73dbbb',values:range.map(r=>r.Close)}],range.map(r=>r.Date));
+    const chartKey=[ticker,sessions,rows.length,last?.Date,last?.Close].join('/');
+    if(el('overview-chart').dataset.key!==chartKey){
+      el('overview-chart').dataset.key=chartKey;
+      el('overview-chart').replaceChildren();
+      if(range.length)chart('overview-chart',[{name:ticker+' closing price in USD',color:'#73dbbb',values:range.map(r=>r.Close)}],range.map(r=>r.Date));
+      inspect(range);
+    }
     el('overview-period').textContent=financial?.period_end?'Reporting period ended '+financial.period_end:'Reporting period unavailable';
     const list=el('overview-metrics');list.replaceChildren();
-    for(const key of ['market_cap','trailing_pe','revenue_growth_yoy','eps_diluted','net_margin','free_cash_flow','roe']){
+    for(const key of ['revenue','revenue_growth_yoy','net_margin','eps_diluted','free_cash_flow','roe','market_cap','trailing_pe']){
+      if(['market_cap','trailing_pe'].includes(key)&&metric(key)?.value==null)continue;
       const term=uiNode('dt',humanLabel(key)), def=uiNode('dd',read(key));
       const detail=metric(key)?.reason||metric(key)?.definition;
       if(detail){const source=disclosure(humanLabel(key),uiNode('p',detail));term.append(source);term.firstChild.remove();}
@@ -32,9 +66,9 @@ const ObservatoryOverview = (() => {
     list.append(uiNode('dt','Price return · selected range'),uiNode('dd',displayValue(ret,'%')));
     const headlines=news.get(ticker);
     const observations=[
-      ['technical','Technical conditions',humanLabel(tech?.analysis?.trend_structure||'Trend unavailable')],
-      ['fundamental','Fundamental performance','Revenue growth · '+read('revenue_growth_yoy')],
-      ['valuation','Valuation context','Trailing P/E · '+read('trailing_pe')],
+      ['technical','Technical conditions',humanLabel(tech?.analysis?.trend_structure||'Trend unavailable')+(tech?.latest?.date?' · '+tech.latest.date:'')],
+      ['fundamental','Fundamental performance','Revenue growth '+read('revenue_growth_yoy')+' · Net margin '+read('net_margin')],
+      ['valuation','Valuation context',metric('trailing_pe')?.value==null?'P/E unavailable · Explore a hypothetical DCF':'Trailing P/E · '+read('trailing_pe')],
       ['news','News and sentiment',headlines||'Inspect stored headline coverage'],
       ['risk','Historical risk','Annualized volatility · '+displayValue(risk?.annualized_volatility_pct,'%')]
     ];
@@ -42,13 +76,16 @@ const ObservatoryOverview = (() => {
     for (const [route,title,summary] of observations){const a=uiNode('a');a.href='#'+route;a.append(uiNode('strong',title),uiNode('span',summary),uiNode('i','↗'));glance.append(a);}
   }
   return {
-    market(data,state){records=data;health=state;ticker=ticker||el('ticker').value;show();document.dispatchEvent(new Event('market-ready'));},
+    market(data,state){records=data;health=state;el('overview-chart').dataset.key='';ticker=ticker||el('ticker').value;show();document.dispatchEvent(new Event('market-ready'));},
     risk(data){risks=data;show();},
     financial(data,params){if(!params.has('cutoff')&&params.get('period')==='annual'){financials.set(data.ticker,data);show();}},
     technical(data,params){if(!['cutoff','end','start','synthetic'].some(k=>params.has(k))){technicals.set(data.ticker,data);show();}},
     news(ticker,summary){news.set(ticker,summary);show();},
     select(symbol){ticker=symbol;show();},
+    resize(){el('overview-chart').dataset.key='';show();},
     range(value){sessions=value;show();},
+    hasFinancial(symbol){return financials.has(symbol);},
+    hasTechnical(symbol){return technicals.has(symbol);},
     get ticker(){return ticker;}
   };
 })();

@@ -15,10 +15,11 @@
 <section id="view-overview" data-view="overview">
 <div class="overview-grid"><section class="price-panel"><div class="price-head"><div><span class="symbol" id="overview-symbol">Company</span><h2 id="overview-company">Loading company…</h2></div><div class="range" aria-label="Price chart range"><button type="button" data-range="21" aria-pressed="false">1M</button><button type="button" data-range="63" aria-pressed="true">3M</button><button type="button" data-range="126" aria-pressed="false">6M</button><button type="button" data-range="252" aria-pressed="false">1Y</button><button type="button" data-range="0" aria-pressed="false">All</button></div></div>
 <div class="quote"><strong id="overview-price">—</strong><span id="overview-change"></span></div><p id="price-date" class="note" role="status">Reading stored prices…</p>
-<div class="chart" id="overview-chart"></div></section>
+<div class="chart" id="overview-chart"></div><output id="price-inspector" class="note"></output></section>
 <section class="snapshot"><h2>Key financials</h2><p class="note" id="overview-period"></p><dl id="overview-metrics"></dl></section></div>
+<nav class="actions" aria-label="Company research actions"><a href="#research" data-question="Analyze the financial performance, technical trend and risks of">Analyze this company</a><a href="#research" data-question="Explain the available valuation metrics and their limitations for">Explain its valuation</a><a href="#research" data-question="What are the main business risks disclosed in the filings of">What are the main business risks?</a><a href="#compare" id="compare-current">Compare this company</a></nav>
 <section class="glance"><h2>Research at a glance</h2><div id="overview-glance"></div></section>
-<nav class="actions" aria-label="Company research actions"><a href="#technical">Open stock research</a><a href="#compare">Compare company</a><a href="#valuation">Explore valuation</a><a href="#research">Ask AI</a><a href="#news">Recent news</a><a href="#filings">View filings</a></nav>
+
 <details><summary>Market snapshot and watchlist performance</summary><section class="metrics" aria-label="Snapshot metrics"><div class="metric"><small>Latest stored session</small><strong id="asof">—</strong></div><div class="metric"><small>Companies in snapshot</small><strong id="count">—</strong></div><div class="metric"><small>Movement alerts · ±3% threshold</small><strong id="alerts">—</strong></div></section>
 <div class="grid"><section class="panel"><h2>Relative price performance</h2><p class="note">Each stock starts at 100 on the first displayed session. Price returns exclude dividends.</p><div id="performance" class="chart"></div><div id="legend" class="legend"></div></section><section class="panel"><h2>Latest daily moves</h2><p class="note">Close-to-close price change, by company.</p><div id="movers"></div></section></div>
 <section class="panel full"><div class="toolbar"><div><h2>Price and moving averages</h2><p class="note">One company at a time; averages use 7 and 30 trading sessions.</p></div><label>Company <select id="ticker" aria-label="Company"></select></label></div><div id="averages" class="chart"></div><div class="legend"><span style="color:#78d9c0">Close</span><span style="color:#8db5ff">7-session average</span><span style="color:#edbc7c">30-session average</span></div></section>
@@ -43,13 +44,14 @@
 <label>Chart range<select id="technical-span"><option value="126">6 months</option><option value="21">1 month</option><option value="63">3 months</option><option value="0">All available</option></select></label><button type="submit">Analyze stored history</button></form>
 <div id="technical-overlays" class="legend" aria-label="Price overlays"></div>
 <p id="technical-status" role="status"></p>
-<p class="note">Hover or focus a candle for OHLC and volume. Date controls zoom the displayed range; indicator warm-up uses earlier history. Missing values are unavailable, never zero.</p>
-<div id="technical-price" class="chart"></div><div id="technical-volume" class="chart"></div>
+
+<div id="technical-price" class="chart"></div><output id="bar-reading" class="note"></output><div id="technical-volume" class="chart"></div>
+<details><summary>Chart guide and observation details</summary><p>Focus a bar and use arrow keys to inspect sessions. Date controls zoom the chart. Indicators use earlier history for warm-up. Missing values remain unavailable.</p><p id="technical-meta"></p></details>
 <h3>RSI · 14 sessions</h3><div id="technical-rsi" class="chart"></div>
 <h3>MACD · 12 / 26 / 9</h3><div id="technical-macd" class="chart"></div>
 <details id="indicators"><summary>Additional indicators</summary><label>Additional indicator <select id="technical-panel"><option value="stochastic">Stochastic %K / %D</option><option value="rsi_14">RSI</option><option value="macd">MACD / signal / histogram</option><option value="directional">ADX / +DI / −DI</option><option value="cci">CCI</option><option value="williams_r">Williams %R</option><option value="roc_pct">ROC %</option><option value="atr_14">ATR</option><option value="cmf">Chaikin Money Flow</option><option value="obv">OBV</option><option value="vpt">Volume Price Trend</option><option value="adl">Accumulation/distribution</option><option value="relative_volume">Relative volume</option><option value="normalized_atr_pct">Normalized ATR %</option><option value="bb_width_pct">Bollinger width %</option></select></label>
 <div id="technical-extra" class="chart"></div>
-</details><div class="legend" id="technical-annotations"><label><input type="checkbox" value="pivots"> Confirmed pivots</label><label><input type="checkbox" value="zones"> Support/resistance zones</label><label><input type="checkbox" value="patterns" checked> Pattern boundaries</label><label><input type="checkbox" value="events"> Breakouts, gaps and retests</label></div>
+</details><div class="legend" id="technical-annotations"><label><input type="checkbox" value="pivots" checked> Confirmed pivots</label><label><input type="checkbox" value="zones"> Support/resistance zones</label><label><input type="checkbox" value="patterns" checked> Pattern boundaries</label><label><input type="checkbox" value="events"> Breakouts, gaps and retests</label></div>
 <p id="technical-structure-note"></p><div id="technical-structure" class="table-wrap"></div>
 <p id="technical-observations"></p><div id="technical-values" class="table-wrap"></div>
 <details><summary>Historical threshold and crossover events</summary><ul id="technical-events"></ul></details>
@@ -71,13 +73,13 @@
 </section><section><h3>Free cash flow</h3><div id="fundamental-fcf" class="chart"></div>
 </section><section><h3>Profitability · net margin</h3><div id="fundamental-margin" class="chart"></div>
 </section><section><h3>Financial health · cash and debt</h3><div id="fundamental-health" class="chart"></div></section></div>
-<details><summary>Financial ratios and definitions</summary><p class="note">Expand a metric to see its formula, missing-data reason, and supporting observation IDs. Monetary amounts are reported currency units, not millions. Valuation always uses TTM flows even when viewing quarters.</p>
+<details><summary>Financial ratios and definitions</summary><p class="note">Expand a metric to see its formula, missing-data reason, and supporting observation IDs. B and M denote billions and millions. Expand the sources for exact amounts. Valuation always uses TTM flows even when viewing quarters.</p>
 <div id="fundamental-metrics"></div></details>
 <h3>Financial statement explorer</h3>
 <label>Statement <select id="fundamental-statement"><option value="income">Income statement</option><option value="balance">Balance sheet</option><option value="cash">Cash flow</option></select></label>
 <p class="note">Normalized supported line items, not a complete filing. Open the underlying filing for footnotes and accounting policies. Quarterly flows derived from cumulative reports are labeled.</p>
 <div id="fundamental-statements" class="table-wrap"></div>
-<details><summary>Supporting filings and financial observations</summary><ul id="fundamental-sources"></ul></details>
+<details><summary>Supporting filings and financial observations</summary><p id="fundamental-meta"></p><ul id="fundamental-sources"></ul></details>
 <details id="fundamental-learn"><summary>Learn financial analysis</summary>
 <p>Revenue measures sales; profit measures what remains after expenses. Gross, operating, and net margins describe different expense layers. Compare the same accounting periods and business models.</p>
 <p>P/E compares market capitalization with trailing earnings. A high P/E may reflect expected growth, temporary earnings weakness, or optimism; it does not automatically establish overvaluation. A low P/E does not guarantee a bargain. Negative earnings make ordinary P/E undefined.</p>
@@ -93,7 +95,8 @@
 <p>Intrinsic value estimates what future cash flows are worth today. Your growth and discount assumptions can produce an estimate above or below the market price. All entered values are hypothetical. Rates are decimal fractions (0.10 = 10%); money uses unscaled currency units. CFO minus capital expenditure is not automatically FCFF or FCFE.</p>
 <div class="legend"><label>Company <select id="val-company"></select></label><label>Reporting period <select id="val-period"><option>annual</option><option>quarterly</option><option>ttm</option></select></label><label>Historical cutoff (UTC) <input id="val-cutoff" type="datetime-local"></label><button id="val-inputs" type="button">Read stored candidates</button></div>
 <details><summary>Reported candidates and source provenance</summary><pre id="val-candidates" style="white-space:pre-wrap;overflow-wrap:anywhere">No observations loaded.</pre></details>
-<form id="val-form"><h3>Cash flow assumptions</h3><div class="legend"><label>Method <select id="val-method"><option value="fcff">Cash flow to the firm (FCFF)</option><option value="fcfe">Cash flow to equity (FCFE)</option></select></label><label>Currency <input id="val-currency" type="text"></label><label>Valuation date UTC <input id="val-date" type="datetime-local"></label><label>Financial period end <input id="val-end" type="date"></label><label>Starting annual cash flow <input id="val-cashflow" type="number" step="any"></label><label>Forecast years <input id="val-horizon" type="number" step="any"></label><label>Growth rates, comma separated <input id="val-growth" type="text"></label><label>Discount rate <input id="val-discount" type="number" step="any"></label><label>Terminal growth <input id="val-terminal" type="number" step="any"></label><label>Shares outstanding <input id="val-shares" type="number" step="any"></label><label>Cash to add <input id="val-cash" type="number" step="any"></label><label>Debt to subtract <input id="val-debt" type="number" step="any"></label><label>Nonoperating assets <input id="val-assets" type="number" step="any"></label><label>Other claims <input id="val-claims" type="number" step="any"></label><label>Optional reference price <input id="val-price" type="number" step="any"></label><label>Reference time UTC <input id="val-price-date" type="datetime-local"></label></div><p>FCFF requires all four bridge amounts explicitly, including zeros. FCFE does not use a bridge. Use one growth rate or one per forecast year.</p><button>Calculate DCF</button><button id="val-demo" type="button">Load hypothetical learning example</button><button id="val-research" type="button">Use assumptions in Research Terminal</button></form>
+<form id="val-form"><h3>Cash flow assumptions</h3>
+<p>Start with one year of cash flow to the firm or to equity. Growth changes that amount each forecast year. Discount future amounts using WACC for the firm or cost of equity for shareholders. Terminal growth applies after the forecast and must be below the discount rate.</p><div class="legend"><label>Method <select id="val-method"><option value="fcff">Cash flow to the firm (FCFF)</option><option value="fcfe">Cash flow to equity (FCFE)</option></select></label><label>Currency <input id="val-currency" type="text"></label><label>Valuation date UTC <input id="val-date" type="datetime-local"></label><label>Financial period end <input id="val-end" type="date"></label><label>Starting annual cash flow <input id="val-cashflow" type="number" step="any"></label><label>Forecast years <input id="val-horizon" type="number" step="any"></label><label>Growth rates, comma separated <input id="val-growth" type="text"></label><label>Discount rate <input id="val-discount" type="number" step="any"></label><label>Terminal growth <input id="val-terminal" type="number" step="any"></label><label>Shares outstanding <input id="val-shares" type="number" step="any"></label><label>Cash to add <input id="val-cash" type="number" step="any"></label><label>Debt to subtract <input id="val-debt" type="number" step="any"></label><label>Nonoperating assets <input id="val-assets" type="number" step="any"></label><label>Other claims <input id="val-claims" type="number" step="any"></label><label>Optional reference price <input id="val-price" type="number" step="any"></label><label>Reference time UTC <input id="val-price-date" type="datetime-local"></label></div><p>FCFF requires all four bridge amounts explicitly, including zeros. FCFE does not use a bridge. Use one growth rate or one per forecast year.</p><button>Calculate DCF</button><button id="val-demo" type="button">Load hypothetical learning example</button><button id="val-research" type="button">Use assumptions in Research Terminal</button></form>
 <p id="val-status" role="status" aria-live="polite"></p><div id="val-result" class="table-wrap"></div><div id="val-chart"></div>
 <details><summary>Scenarios, sensitivity, reverse DCF and relative valuation</summary><p>Scenario names imply no probabilities. Sensitivity shows how fragile a value can be. Reverse DCF solves model-implied growth, not market consensus. P/E requires positive EPS; EV/EBITDA requires a bridge and shares. Stable dividend models may be unsuitable for irregular or absent dividends. Strong business performance can still be expensive under conservative cash-flow assumptions.</p><label>Calculation <select id="val-operation"><option value="scenarios">Bull / base / bear</option><option value="sensitivity">Sensitivity heatmap</option><option value="reverse-dcf">Reverse DCF</option><option value="multiples">P/E or EV/EBITDA</option><option value="dividend-discount">Dividend discount</option><option value="margin-of-safety">Margin of safety</option></select></label><button id="val-template" type="button">Prepare editable request from DCF inputs</button><div id="val-financial-controls"></div><button id="val-financial-run" type="button">Calculate using financial controls</button><details><summary>Developer request editor</summary><label style="display:block">Explicit assumptions (JSON; independently edit each scenario)<textarea id="val-json" rows="16" style="width:100%"></textarea></label><button id="val-run" type="button">Run selected calculation</button></details></details>
 </details></section>
@@ -156,7 +159,7 @@
 </section>
 <section id="view-research" data-view="research" hidden>
 <section class="panel full" aria-labelledby="research-heading">
-<h2 id="research-heading">AI Research Terminal</h2>
+<h2 id="research-heading">Ask about a company</h2>
 <button type="button" id="research-example" hidden>Load offline research example</button>
 <p id="research-mode-note" class="note">Financial values come from stored calculations. Model-selected interpretations are validated and rendered by the application.</p>
 <form id="research-form" class="news-controls">
@@ -210,10 +213,20 @@ const companies={AAPL:'Apple',AMZN:'Amazon',MSFT:'Microsoft',NVDA:'Nvidia',TSLA:
 let snapshotDate=null,newsRequest=0;
 const number=v=>v==null?'—':Number(v).toLocaleString(undefined,{maximumFractionDigits:2});
 const pendingReads=new Map();
+const chartSeries=new WeakMap();
+window.addEventListener('resize',()=>{
+ for(const panel of document.querySelectorAll('.chart')){
+   const args=chartSeries.get(panel);
+   if(args&&panel.querySelector('svg'))chart(panel.id,...args);
+ }
+ ObservatoryOverview.resize();
+});
 function get(url){if(pendingReads.has(url))return pendingReads.get(url);const read=readJSON(url).finally(()=>pendingReads.delete(url));pendingReads.set(url,read);return read;}
 async function readJSON(url){const response=await fetch(url,{headers:url==='/ai-summary/latest'?{'X-Research-Key':el('research-key').value}:{}});if(!response.ok){const body=await response.json().catch(()=>({}));throw new Error(body.detail||`Request failed (${response.status}): ${url}`);}return response.json();}
 function chart(target,series,dates){
- const width=Math.max(330,Math.min(1000,el(target).clientWidth||750)),height=target==='overview-chart'&&width<480?165:240,pad=45;
+ if(target!=='overview-chart')chartSeries.set(el(target),[series,dates]);
+ const mobile=matchMedia('(max-width:760px)').matches;
+ const width=Math.max(330,Math.min(1000,el(target).clientWidth||(mobile?330:750))),height=target==='overview-chart'&&width<480?165:240,pad=45;
  const values=series.flatMap(s=>s.values.filter(v=>v!=null&&Number.isFinite(v)));
  if(!values.length){el(target).textContent='Insufficient history';return;}
  let lo=Math.min(...values),hi=Math.max(...values);if(lo===hi){lo-=1;hi+=1;}
@@ -388,6 +401,21 @@ async function reload(){if(loading)return;loading=true;try{await load();}catch(e
 reload();if(!document.body.dataset.public)setInterval(reload,60000);
 
 let technicalData=null,technicalRequest=0;
+const needsLoad=new Set();
+function analysisReady(key){
+ needsLoad.add(key);
+ if(!snapshotDate||typeof refreshWorkspace!=='function')return;
+ const select=el(key+'-ticker');
+ if([...select.options].some(o=>o.value===selectedCompany))select.value=selectedCompany;
+ refreshWorkspace(document.body.dataset.route);
+}
+function invalidateAnalysis(){
+  ++technicalRequest;++fundamentalRequest;++valuationRequest;
+  technicalData=null;fundamentalData=null;
+  for(const route of ['technical','fundamental'])needsLoad.add(route);
+  el('fundamental-submit').disabled=false;
+  for(const id of ['bar-reading','technical-meta','fundamental-meta','fundamental-limitations','technical-status','technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note','technical-formula-list','technical-observations','fundamental-status','fundamental-identity','fundamental-cards','fundamental-income','fundamental-fcf','fundamental-margin','fundamental-health','fundamental-metrics','fundamental-sources','fundamental-statements','val-candidates'])el(id).replaceChildren();
+}
 const technicalLessons={
  'SMA / EMA':'Moving averages describe trend. SMA is the mean of n closes; EMA weights recent closes using alpha 2/(n+1), seeded with n closes. Distance is 100 × (close/average − 1). Above an average describes position, not future gains. Crossovers lag and can whipsaw.',
  'RSI':'RSI measures relative momentum: 100 × average gain/(average gain + average loss). Gains and losses use 14-session Wilder smoothing, seeded with 14 changes. Above 70 and below 30 are common overbought/oversold conventions; trends can remain extreme. Completely flat prices give an undefined value here.',
@@ -403,30 +431,41 @@ for(const key of ['sma_20','sma_50','sma_100','sma_200','ema_12','ema_26','ema_5
  const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=['sma_50','sma_200'].includes(key);input.onchange=renderTechnical;label.append(input,document.createTextNode(key.toUpperCase().replaceAll('_',' ')));el('technical-overlays').append(label);
 }
 function technicalSvg(target,rows,keys,kind){
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),w=1000,h=280,pad=50;
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),w=matchMedia('(max-width:760px)').matches?395:1000,h=280,pad=50;
  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('width','100%');svg.setAttribute('height','100%');svg.setAttribute('role','img');svg.setAttribute('aria-label',kind+' history');
  function add(tag,attrs,text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.append(n);return n;}
  const values=rows.flatMap(r=>keys.map(k=>r[k])).filter(Number.isFinite);if(!values.length){el(target).textContent='Insufficient history';return;}
  let lo=Math.min(...values),hi=Math.max(...values);if(kind!=='Candlesticks'){lo=Math.min(0,lo);hi=Math.max(0,hi);}if(lo===hi){lo-=1;hi+=1;}
  const x=i=>pad+(i+.5)/rows.length*(w-2*pad),y=v=>h-pad-(v-lo)/(hi-lo)*(h-2*pad),bar=Math.max(1,(w-2*pad)/rows.length*.65);
- for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;add('line',{x1:pad,x2:w-pad,y1:y(v),y2:y(v),stroke:'#2b3b4c'});add('text',{x:0,y:y(v)},number(v));}
+ for(let i=0;i<4;i++){const v=lo+(hi-lo)*i/3;add('line',{x1:pad,x2:w-pad,y1:y(v),y2:y(v),stroke:'#2b3b4c'});add('text',{x:0,y:y(v)},new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1}).format(v));}
  rows.forEach((r,i)=>{
   const color=r.close>=r.open?'#78d9c0':'#ffa5a5';let n;
   if(kind==='Candlesticks'&&r.valid){add('line',{x1:x(i),x2:x(i),y1:y(r.high),y2:y(r.low),stroke:color});n=add('rect',{x:x(i)-bar/2,y:y(Math.max(r.open,r.close)),width:bar,height:Math.max(1,Math.abs(y(r.open)-y(r.close))),fill:color});}
   else if(kind!=='Candlesticks'&&r[keys[0]]!=null){const v=r[keys[0]];n=add('rect',{x:x(i)-bar/2,y:Math.min(y(0),y(v)),width:bar,height:Math.max(1,Math.abs(y(0)-y(v))),fill:v<0?'#ffa5a5':color});}
-  if(n){const label=`${r.date}: Open ${number(r.open)}, high ${number(r.high)}, low ${number(r.low)}, close ${number(r.close)}, volume ${number(r.volume)}; ${r.session_status}; ${keys[0]} ${number(r[keys[0]])}`;n.setAttribute('tabindex','0');n.setAttribute('aria-label',label);const title=document.createElementNS(ns,'title');title.textContent=label;n.append(title);}
+  if(n){const label=`${r.date}: Open ${number(r.open)}, high ${number(r.high)}, low ${number(r.low)}, close ${number(r.close)}, volume ${number(r.volume)}; ${humanLabel(r.session_status||'')}${keys[0]==='macd_histogram'?' · MACD histogram '+number(r.macd_histogram):''}`;n.setAttribute('tabindex','0');n.setAttribute('aria-label',label);const title=document.createElementNS(ns,'title');title.textContent=label;n.append(title);n.onfocus=()=>el('bar-reading').textContent=label;}
  });
+ const bars=[...svg.querySelectorAll('rect')];
+ for(const bar of bars)bar.setAttribute('tabindex','-1');
+ bars.at(-1)?.setAttribute('tabindex','0');
+ svg.onkeydown=event=>{
+   const i=bars.indexOf(event.target);
+   if(i<0||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+   event.preventDefault();
+   const next=bars[i+(event.key==='ArrowLeft'?-1:1)];
+   if(next){event.target.setAttribute('tabindex','-1');next.setAttribute('tabindex','0');next.focus();}
+ };
  const lines=kind==='Candlesticks'?keys.filter(k=>!['open','high','low','close'].includes(k)):keys.slice(1);
  lines.forEach((key,j)=>{let d='',active=false;rows.forEach((r,i)=>{if(r[key]==null){active=false;return;}d+=`${active?'L':'M'}${x(i)},${y(r[key])} `;active=true;});add('path',{d,fill:'none',stroke:colors[j%colors.length],'stroke-width':1.7});});
  if(kind==='Candlesticks')for(const event of technicalData.events){const i=rows.findIndex(r=>r.date===event.date);if(i<0)continue;const mark=add('text',{x:x(i),y:25,'text-anchor':'middle'},event.direction==='above'?'↑':'↓');const title=document.createElementNS(ns,'title');title.textContent=event.indicator+' crossed '+event.direction+' · '+event.session_status;mark.append(title);}
  add('text',{x:pad,y:h-8},rows[0].date);add('text',{x:w-pad,y:h-8,'text-anchor':'end'},rows.at(-1).date);el(target).replaceChildren(svg);
 }
+matchMedia('(max-width:760px)').addEventListener('change',renderTechnical);
 function visibleTechnicalRows(){
  const count=Number(el('technical-span').value);
  return count&&!el('technical-start').value&&!el('technical-end').value?technicalData.series.slice(-count):technicalData.series;
 }
 function renderTechnical(){
- if(!technicalData)return;const rows=visibleTechnicalRows(),latest=technicalData.latest;
+ el('bar-reading').textContent='';if(!technicalData)return;const rows=visibleTechnicalRows(),latest=technicalData.latest;
  for(const target of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note'])el(target).replaceChildren();
  el('technical-observations').textContent=(technicalData.observations||[]).join(' ');
  el('technical-formula-list').replaceChildren();for(const [key,formula] of Object.entries(technicalData.methodology?.formulas||{})){const p=document.createElement('p');p.textContent=key+': '+formula;el('technical-formula-list').append(p);}
@@ -443,12 +482,14 @@ function renderTechnical(){
  for(const event of technicalData.events){const li=document.createElement('li');li.textContent=`${event.date}: ${event.indicator} crossed ${event.direction} (${event.session_status})`;el('technical-events').append(li);}
 }
 async function loadTechnical(){
+ needsLoad.delete('technical');el('technical-meta').textContent='';
  const request=++technicalRequest;el('technical-status').textContent='Calculating stored technical history…';
  const params=new URLSearchParams();for(const key of ['start','end'])if(el('technical-'+key).value)params.set(key,el('technical-'+key).value);
  if(el('technical-cutoff').value)params.set('cutoff',el('technical-cutoff').value+'Z');
  for(const key of ['stochastic','cci','roc','pivot_window','tolerance'])params.set(key,el('technical-'+key).value);
  if(el('technical-synthetic').checked)params.set('synthetic','true');
- try{const result=await get('/technical/'+encodeURIComponent(el('technical-ticker').value)+'?'+params);if(request!==technicalRequest)return;technicalData=result;ObservatoryOverview.technical(result,params);renderTechnical();el('technical-status').textContent=`${result.ticker}: ${result.status}. Latest ${result.latest?.date||'unavailable'} (${result.latest?.session_status||'unknown'}). ${result.availability?.stale?'Historical / stale.':''} Mode: ${result.availability?.mode||'unknown'}. Observed: ${result.latest?.observed_at||'unavailable'}. ${result.availability?.missing_or_invalid_sessions??0} missing/invalid sessions. Historical replay uses current stored revisions.`;}
+ try{const result=await get('/technical/'+encodeURIComponent(el('technical-ticker').value)+'?'+params);if(request!==technicalRequest)return;technicalData=result;ObservatoryOverview.technical(result,params);renderTechnical();el('technical-status').textContent=`${result.ticker}: ${result.status}. Latest ${result.latest?.date||'unavailable'}. ${result.synthetic?'Fictional. ':''}${result.availability?.stale?'Historical / stale.':''}`;
+ el('technical-meta').textContent=`Session ${humanLabel(result.latest?.session_status||'unknown')}. Mode ${result.availability?.mode||'unknown'}. Observed ${result.latest?.observed_at||'unavailable'}. ${result.availability?.missing_or_invalid_sessions??0} missing/invalid sessions. Replay uses current stored revisions.`;}
  catch(error){if(request===technicalRequest){technicalData=null;el('technical-observations').textContent='';for(const id of ['technical-price','technical-volume','technical-rsi','technical-macd','technical-values','technical-events','technical-extra','technical-structure','technical-structure-note','technical-formula-list'])el(id).replaceChildren();el('technical-status').textContent=error.message;}}
 }
 el('technical-form').onsubmit=event=>{event.preventDefault();loadTechnical();};
@@ -462,11 +503,12 @@ function renderStructure(){
  const selected=new Set([...el('technical-annotations').querySelectorAll('input:checked')].map(n=>n.value));
  const overlays=[...el('technical-overlays').querySelectorAll('input:checked')].map(i=>i.value),values=rows.flatMap(r=>['open','high','low','close',...overlays].map(k=>r[k])).filter(Number.isFinite);
  let lo=Math.min(...values),hi=Math.max(...values);if(lo===hi){lo--;hi++;}
- const x=date=>{const i=rows.findIndex(r=>r.date===date);return i<0?null:50+(i+.5)/rows.length*900;},y=v=>230-(v-lo)/(hi-lo)*180;
+ const plotWidth=(svg?.viewBox.baseVal.width||1000)-100;
+ const x=date=>{const i=rows.findIndex(r=>r.date===date);return i<0?null:50+(i+.5)/rows.length*plotWidth;},y=v=>230-(v-lo)/(hi-lo)*180;
  function mark(tag,attrs,label){if(!svg)return;const node=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,v);node.setAttribute('tabindex','0');node.setAttribute('aria-label',label);const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=label;node.append(title);svg.append(node);}
- if(selected.has('zones'))for(const zone of data.zones||[])if(zone.upper>=lo&&zone.lower<=hi)mark('rect',{x:50,y:y(Math.min(hi,zone.upper)),width:900,height:Math.max(1,y(Math.max(lo,zone.lower))-y(Math.min(hi,zone.upper))),fill:zone.kind==='support'?'#78d9c0':'#ffa5a5',opacity:.13},`${zone.kind} zone ${zone.lower.toFixed(2)}–${zone.upper.toFixed(2)}; known ${zone.confirmable_date}`);
+ if(selected.has('zones'))for(const zone of data.zones||[])if(zone.upper>=lo&&zone.lower<=hi)mark('rect',{x:50,y:y(Math.min(hi,zone.upper)),width:plotWidth,height:Math.max(1,y(Math.max(lo,zone.lower))-y(Math.min(hi,zone.upper))),fill:zone.kind==='support'?'#78d9c0':'#ffa5a5',opacity:.13},`${zone.kind} zone ${zone.lower.toFixed(2)}–${zone.upper.toFixed(2)}; known ${zone.confirmable_date}`);
  if(selected.has('pivots'))for(const p of data.pivots||[])if(x(p.date)!==null&&p.price>=lo&&p.price<=hi)mark('circle',{cx:x(p.date),cy:y(p.price),r:4,fill:'#edbc7c'},`${p.kind} ${p.date}, confirmable ${p.confirmable_date}: ${p.price}`);
- if(selected.has('patterns'))for(const p of (data.patterns||[]).slice(-10))for(const value of [p.upper_level,p.lower_level])if(x(p.candidate_date)!==null&&value>=lo&&value<=hi)mark('line',{x1:x(p.candidate_date),x2:950,y1:y(value),y2:y(value),stroke:p.status==='confirmed'?'#8db5ff':'#a7b8c9','stroke-dasharray':'5 5'},`${p.kind}: ${p.status}, candidate ${p.candidate_date}, confirmed ${p.confirmation_date||'unavailable'}`);
+ if(selected.has('patterns'))for(const p of (data.patterns||[]).slice(-10))for(const value of [p.upper_level,p.lower_level])if(x(p.candidate_date)!==null&&value>=lo&&value<=hi)mark('line',{x1:x(p.candidate_date),x2:plotWidth+50,y1:y(value),y2:y(value),stroke:p.status==='confirmed'?'#8db5ff':'#a7b8c9','stroke-dasharray':'5 5'},`${p.kind}: ${p.status}, candidate ${p.candidate_date}, confirmed ${p.confirmation_date||'unavailable'}`);
  if(selected.has('events'))for(const e of data.events||[])if(x(e.date)!==null&&e.level>=lo&&e.level<=hi)mark('circle',{cx:x(e.date),cy:y(e.level),r:6,fill:'none',stroke:'#8db5ff'},`${e.kind} ${e.date}, level ${e.level}`);
  const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Structure, pattern lifecycle and candle details';details.append(summary);out.append(details);
  const table=document.createElement('table');details.append(table);const header=document.createElement('tr');for(const label of ['Type','Status','Observed / start','Pivot confirmable / candidate','Confirmed','Invalidated','Volume confirmation']){const th=document.createElement('th');th.textContent=label;header.append(th);}table.append(header);
@@ -474,7 +516,7 @@ function renderStructure(){
  for(const cells of entries){const tr=document.createElement('tr');for(const value of cells){const td=document.createElement('td');td.textContent=value==null?'Unavailable':String(value);tr.append(td);}table.append(tr);}
  if(!entries.length)details.append(document.createTextNode('No confirmed pivots or matching geometric patterns in the available history.'));
 }
-get('/tickers').then(result=>{for(const ticker of [...new Set([...result.tickers,'SPY','QQQ'])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el('technical-ticker').append(option);}loadTechnical();}).catch(error=>{el('technical-status').textContent=error.message;});
+get('/tickers').then(result=>{for(const ticker of [...new Set([...result.tickers,'SPY','QQQ'])]){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el('technical-ticker').append(option);}analysisReady('technical');}).catch(error=>{el('technical-status').textContent=error.message;});
 
 let fundamentalData=null,fundamentalRequest=0;
 const financialLabel=humanLabel;
@@ -490,23 +532,25 @@ function renderStatements(){
 function renderFundamentals(data){
  fundamentalData=data;
  for(const id of ['fundamental-cards','fundamental-income','fundamental-fcf','fundamental-margin','fundamental-health','fundamental-metrics','fundamental-sources','fundamental-statements'])el(id).replaceChildren();
- el('fundamental-identity').textContent=data.company?`${data.company.name} · ${data.synthetic?'SYNTHETIC EDUCATIONAL EXAMPLE — not actual company accounts':data.company.provider+' · CIK '+data.company.cik}.`:(data.reason||'Financial data unavailable.');
- el('fundamental-status').textContent=`${data.ticker}: ${data.status}. Period ${data.period_start||'—'} to ${data.period_end||'—'}. Retrieved ${data.retrieved_at||'unavailable'}. Refresh ${data.refresh?.status||'not attempted'}; last successful retrieval ${data.refresh?.last_success||'unavailable'}. ${data.market_snapshot?'Yahoo current quote time: '+new Date(data.market_snapshot.regularMarketTime*1000).toISOString():'No current valuation quote available.'}`;
+ el('fundamental-identity').textContent=data.company?`${data.company.name} · ${data.synthetic?'SYNTHETIC EDUCATIONAL EXAMPLE — not actual company accounts':data.company.provider}.`:(data.reason||'Financial data unavailable.');
+ el('fundamental-status').textContent=`${data.ticker}: ${data.status}. Period ${data.period_start||'—'} to ${data.period_end||'—'}. ${data.market_snapshot?'':'No current valuation quote available.'}`;
+ el('fundamental-meta').textContent=`Company identifier ${data.company?.cik||'unavailable'}. Retrieved ${data.retrieved_at||'unavailable'}. Refresh ${data.refresh?.status||'not attempted'}; last successful retrieval ${data.refresh?.last_success||'unavailable'}. ${data.market_snapshot?'Yahoo current quote time: '+new Date(data.market_snapshot.regularMarketTime*1000).toISOString():'No current valuation quote available.'}`;
  el('fundamental-limitations').textContent=(data.limitations||[]).join(' ');
  if(!data.company)return;
- for(const key of ['market_cap','trailing_pe','free_cash_flow','net_margin','revenue_growth_yoy','net_debt']){const metric=data.metrics[key],card=document.createElement('div');card.className='metric';const label=document.createElement('small'),value=document.createElement('strong');label.textContent=financialLabel(key);value.textContent=displayValue(metric.value,metric.unit);card.append(label,value);el('fundamental-cards').append(card);}
+ for(const key of ['revenue','net_income','free_cash_flow','net_margin','revenue_growth_yoy','net_debt']){const metric=data.metrics[key],card=document.createElement('div');card.className='metric';const label=document.createElement('small'),value=document.createElement('strong');label.textContent=financialLabel(key);value.textContent=displayValue(metric.value,metric.unit);card.append(label,value);el('fundamental-cards').append(card);}
  const series=data.history||[],dates=series.map(r=>r.period_end);
  for(const [target,keys] of [['fundamental-income',['revenue','net_income']],['fundamental-fcf',['free_cash_flow']],['fundamental-margin',['net_margin']],['fundamental-health',['cash','total_debt']]]){
   if(!series.length){el(target).textContent='Insufficient financial history';continue;}
   chart(target,keys.map((key,i)=>({name:financialLabel(key),color:colors[i],values:series.map(r=>r.metrics[key]?.value??null)})),dates);
  }
- for(const [key,metric] of Object.entries(data.metrics)){const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');summary.textContent=`${financialLabel(key)}: ${number(metric.value)} ${metric.unit} · ${metric.status}`;body.textContent=metric.definition+(metric.reason?' '+metric.reason:'')+(metric.observation_ids.length?' Supporting observations: '+metric.observation_ids.join(', '):'');details.append(summary,body);el('fundamental-metrics').append(details);}
+ for(const [key,metric] of Object.entries(data.metrics)){const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('p');summary.textContent=`${financialLabel(key)}: ${displayValue(metric.value,metric.unit)} · ${humanLabel(metric.status)}`;body.textContent=metric.definition+(metric.reason?' '+metric.reason:'')+(metric.observation_ids.length?' Supporting observations: '+metric.observation_ids.join(', '):'');details.append(summary,body);el('fundamental-metrics').append(details);}
  for(const source of data.sources||[]){const li=document.createElement('li');li.textContent=`${source.concept}: ${number(source.value)} ${source.unit}; period ${source.start||'instant'} to ${source.end}; filed ${source.filed}; available ${source.available_at}; retrieved ${source.retrieved_at}; ${source.tag}; ID ${source.id}. `;
   if(!source.synthetic&&/^https:\/\/www\.sec\.gov\/Archives\/edgar\/data\//.test(source.source_url)){const a=document.createElement('a');a.href=source.source_url;a.textContent='SEC filing '+source.accession;a.target='_blank';a.rel='noopener noreferrer';li.append(a);}el('fundamental-sources').append(li);
  }
  renderStatements();
 }
 async function loadFundamentals(){
+ needsLoad.delete('fundamental');
  const request=++fundamentalRequest;el('fundamental-submit').disabled=true;el('fundamental-status').textContent='Reading reported financial observations…';
  const params=new URLSearchParams({period:el('fundamental-period').value,limit:'8'});if(el('fundamental-cutoff').value)params.set('cutoff',el('fundamental-cutoff').value+'Z');
  try{const data=await get('/fundamentals/'+encodeURIComponent(el('fundamental-ticker').value)+'?'+params);if(request===fundamentalRequest){ObservatoryOverview.financial(data,params);renderFundamentals(data);}}
@@ -514,19 +558,19 @@ async function loadFundamentals(){
  finally{if(request===fundamentalRequest)el('fundamental-submit').disabled=false;}
 }
 el('fundamental-form').onsubmit=event=>{event.preventDefault();loadFundamentals();};el('fundamental-statement').onchange=renderStatements;
-Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{for(const ticker of new Set([...(health.mode==='demo'?['DEMO']:[]),...tickers.tickers])){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — fictional learning company':ticker;el('fundamental-ticker').append(option);}loadFundamentals();}).catch(error=>{el('fundamental-status').textContent=error.message;});
+Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{for(const ticker of new Set([...(health.mode==='demo'?['DEMO']:[]),...tickers.tickers])){const option=document.createElement('option');option.value=ticker;option.textContent=ticker==='DEMO'?'DEMO — fictional learning company':ticker;el('fundamental-ticker').append(option);}analysisReady('fundamental');}).catch(error=>{el('fundamental-status').textContent=error.message;});
 
 function researchList(target,items){const root=el(target);root.replaceChildren();for(const text of items){const li=document.createElement('li');li.textContent=text;root.append(li);}}
 function renderResearch(data){
  el('research-report').replaceChildren();el('research-evidence').replaceChildren();
- el('research-status').textContent=`${data.status} · ${humanLabel(data.generation_mode)}${data.cache_hit?' · cached report':''}`;
+ el('research-status').textContent=`${data.status==='partial'?'Some results are partial':humanLabel(data.status)} · ${humanLabel(data.generation_mode)}${data.cache_hit?' · cached report':''}`;
  el('research-stats').textContent=`Cutoff ${data.analysis_cutoff} · ${data.elapsed_ms} ms · ${data.usage.tool_calls} tool calls · ${data.usage.llm_calls} model attempt reservations · ${data.usage.news_calls} news requests · ${data.usage.tokens} reported tokens`;
  presentReport(data);
  if(!el('research-events').children.length)researchList('research-events',data.events.map(e=>`${e.domain}: ${e.action} — ${e.status} (${e.elapsed_ms} ms)`));
  el('research-execution').textContent=`Execution ${data.research_id} · cache ${data.cache_hit?'hit':'miss'} · ${data.lifecycle}`;
  for(const domain of Object.keys(researchProgress)){
   const analyst=data.analysts.find(a=>a.domain===domain);
-  researchProgress[domain]=!data.plan.domains.includes(domain)?'Not selected':analyst?.status==='completed'?'Completed':analyst?.status==='fallback'?'Completed (deterministic fallback)':data.lifecycle==='interrupted'?'Interrupted':analyst?.status||'Unavailable';
+  researchProgress[domain]=!data.plan.domains.includes(domain)?'Not selected':analyst?.status==='completed'?'Completed':analyst?.status==='fallback'?'Completed (rule-based analysis)':data.lifecycle==='interrupted'?'Interrupted':analyst?.status||'Unavailable';
  }
  showResearchProgress();
 }
@@ -539,6 +583,9 @@ el('research-example').onclick=()=>{
 };
 let researchController=null,researchID=null,researchDurable=false;
 const researchProgress={technical:'Not selected',fundamental:'Not selected',risk:'Not selected',news:'Not selected'};
+el('research-style').addEventListener('change',()=>{
+ for(const section of el('research-report').querySelectorAll('.report-domain'))section.open=el('research-style').value==='research';
+});
 function showResearchProgress(){researchList('research-progress',Object.entries(researchProgress).filter(([,s])=>s!=='Not selected').map(([d,s])=>`${d}: ${s}`));}
 function researchEvent(event){
  if(event.event==='research_accepted'){
@@ -608,7 +655,7 @@ el('research-stop').onclick=()=>researchController?.abort();
 el('research-resume').onclick=()=>{if(researchID)streamResearch(`/research/${encodeURIComponent(researchID)}/resume/stream`);};
 el('research-form').onsubmit=event=>{
  event.preventDefault();researchID=null;researchDurable=false;
- for(const id of ['research-report','research-evidence','research-events','research-gaps','research-execution'])el(id).replaceChildren();el('research-stats').textContent='';
+ for(const id of ['research-report','research-evidence','research-events','research-gaps','research-execution'])el(id).replaceChildren();el('research-stats').textContent='';el('research-gaps').closest('details').hidden=true;
  for(const d of Object.keys(researchProgress))researchProgress[d]='Not selected';showResearchProgress();
  const body={question:el('research-question').value,companies:[...el('research-companies').selectedOptions].map(o=>o.value),domains:[...el('research-domains').selectedOptions].map(o=>o.value),mode:el('research-style').value,benchmark:el('research-benchmark').value,period:el('research-period').value};
  if(el('research-technical-demo').checked)body.technical_demo=true;
@@ -624,7 +671,7 @@ Promise.all([get('/tickers'),get('/health')]).then(([tickers,health])=>{
 }).catch(error=>{el('research-status').textContent=error.message;});
 
 
-let valuationResearch=null,filingValuationContext=null;
+let valuationResearch=null,filingValuationContext=null,valuationRequest=0,comparisonRequest=0;
 const valNumber=id=>{const raw=el('val-'+id).value;if(!raw.trim())throw Error('Enter '+id+' explicitly');const n=Number(raw);if(!Number.isFinite(n))throw Error('Invalid '+id);return n;};
 function valuationBody(){
  const method=el('val-method').value;
@@ -633,25 +680,36 @@ function valuationBody(){
  if(el('val-price').value)body.market_reference={price:valNumber('price'),currency:body.currency,as_of:el('val-price-date').value+'Z',basis:'hypothetical'};
  return body;
 }
-async function valPost(path,body){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(JSON.stringify(data.detail));return data;}
+async function valPost(path,body){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:Array.isArray(data.detail)?data.detail.map(e=>humanLabel(e.loc?.at(-1))+' · '+e.msg).join(' '):'Review the required assumptions and dates.');return data;}
 function valTable(target,headers,rows){const table=document.createElement('table'),head=document.createElement('tr');for(const name of headers){const th=document.createElement('th');th.scope='col';th.textContent=name;head.append(th);}table.append(head);for(const row of rows){const tr=document.createElement('tr');for(const value of row){const td=document.createElement('td');td.textContent=value==null?'Unavailable':typeof value==='object'?JSON.stringify(value):String(value);tr.append(td);}table.append(tr);}target.append(table);}
 function valRender(data){
  const out=el('val-result');out.replaceChildren();el('val-chart').replaceChildren();
- el('val-status').textContent=[data.status||'Calculated',data.reason,...(data.warnings||[])].filter(Boolean).join(' · ');
+ el('val-status').textContent=[humanLabel(data.status||'Calculated'),data.reason,...(data.warnings||[])].filter(Boolean).join(' · ');
+ const currency=data.currency||data.assumptions?.currency||el('val-currency').value;
+ const money=value=>displayValue(value,currency);
+ if(data.values?.value_per_share!=null)out.append(uiNode('h3','Estimated intrinsic value per share · '+money(data.values.value_per_share)),uiNode('p','Hypothetical estimate under the supplied assumptions. Changing growth or the discount rate changes the estimate.'));
  if(data.values)valTable(out,['Result','Value'],Object.entries(data.values).map(([k,v])=>[humanLabel(k),displayValue(v)]));
- if(data.forecast?.length){valTable(out,['Year','Cash flow','Present value'],data.forecast.map(r=>[r.year,r.cash_flow,r.present_value]));const max=Math.max(...data.forecast.flatMap(r=>[Math.abs(r.cash_flow),Math.abs(r.present_value)]),1);for(const r of data.forecast){const label=document.createElement('p');label.textContent=`Year ${r.year}: projected ${r.cash_flow}; discounted ${r.present_value}`;for(const [v,color] of [[r.cash_flow,'#78d9c0'],[r.present_value,'#a7b8c9']]){const bar=document.createElement('div');bar.style.cssText=`height:10px;background:${color};width:${Math.min(100,Math.abs(v)/max*100)}%`;label.append(bar);}el('val-chart').append(label);}}
+ if(data.forecast?.length){valTable(out,['Year','Cash flow','Present value'],data.forecast.map(r=>[r.year,money(r.cash_flow),money(r.present_value)]));const max=Math.max(...data.forecast.flatMap(r=>[Math.abs(r.cash_flow),Math.abs(r.present_value)]),1);for(const r of data.forecast){const label=document.createElement('p');label.textContent=`Year ${r.year}: projected ${money(r.cash_flow)} · discounted ${money(r.present_value)}`;for(const [v,color] of [[r.cash_flow,'#78d9c0'],[r.present_value,'#a7b8c9']]){const bar=document.createElement('div');bar.style.cssText=`height:10px;background:${color};width:${Math.min(100,Math.abs(v)/max*100)}%`;label.append(bar);}el('val-chart').append(label);}}
  if(data.scenarios)valTable(out,['Scenario (not probability)','Value per share','Warnings'],Object.entries(data.scenarios).map(([k,v])=>[k,v.values?.value_per_share,v.warnings]));
  if(data.matrix)renderSensitivity(out,data);
  const details=document.createElement('details'),summary=document.createElement('summary'),pre=document.createElement('pre');summary.textContent='Complete results, assumptions and provenance';pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';pre.textContent=JSON.stringify(data,null,2);details.append(summary,pre);out.append(details);
 }
-async function valAction(fn){el('val-status').textContent='Working…';try{await fn();}catch(e){el('val-status').textContent=e.message;}}
-el('val-form').onsubmit=e=>{e.preventDefault();valAction(async()=>valRender(await valPost('/valuation/dcf',valuationBody())));};
-el('val-inputs').onclick=()=>valAction(async()=>{const q=new URLSearchParams({period:el('val-period').value,currency:el('val-currency').value||'USD'});if(el('val-cutoff').value)q.set('cutoff',el('val-cutoff').value+'Z');const data=await get('/valuation/'+encodeURIComponent(el('val-company').value)+'/inputs?'+q);el('val-candidates').textContent=JSON.stringify(data,null,2);el('val-status').textContent=data.status+' — observations are not automatically copied into assumptions.';});
-el('val-demo').onclick=()=>{const values={currency:'USD',date:'2026-01-03T00:00',end:'2025-12-31',cashflow:'100',horizon:'5',growth:'0',discount:'0.1',terminal:'0',shares:'10',cash:'20',debt:'70',assets:'0',claims:'0',price:'100','price-date':'2026-01-02T21:00'};for(const [k,v]of Object.entries(values))el('val-'+k).value=v;el('val-method').value='fcff';el('val-status').textContent='Hypothetical learning example loaded; not actual company financials.';};
+async function valAction(fn){
+ const token=++valuationRequest;
+ el('val-status').textContent='Working…';
+ try{await fn(()=>token===valuationRequest);}catch(e){if(token===valuationRequest)el('val-status').textContent=e.message;}
+}
+async function calculate(current,path,body){
+ const data=await valPost(path,body);
+ if(current())valRender(data);
+}
+el('val-form').onsubmit=e=>{e.preventDefault();valAction(current=>calculate(current,'/valuation/dcf',valuationBody()));};
+el('val-inputs').onclick=()=>valAction(async current=>{const q=new URLSearchParams({period:el('val-period').value,currency:el('val-currency').value||'USD'});if(el('val-cutoff').value)q.set('cutoff',el('val-cutoff').value+'Z');const data=await get('/valuation/'+encodeURIComponent(el('val-company').value)+'/inputs?'+q);if(!current())return;el('val-candidates').textContent=JSON.stringify(data,null,2);el('val-status').textContent=data.status+' — observations are not automatically copied into assumptions.';});
+el('val-demo').onclick=()=>{++valuationRequest;const values={currency:'USD',date:'2026-01-03T00:00',end:'2025-12-31',cashflow:'100',horizon:'5',growth:'0',discount:'0.1',terminal:'0',shares:'10',cash:'20',debt:'70',assets:'0',claims:'0',price:'100','price-date':'2026-01-02T21:00'};for(const [k,v]of Object.entries(values))el('val-'+k).value=v;el('val-method').value='fcff';el('val-status').textContent='Hypothetical learning example loaded; not actual company financials.';};
 el('val-template').onclick=()=>valAction(async()=>{const base=valuationBody(),context={currency:base.currency,valuation_date:base.valuation_date,period_end:base.period_end,basis:'hypothetical',market_reference:base.market_reference};const templates={scenarios:{bear:base,base,bull:base},sensitivity:{base,axis:'terminal_growth',growth_values:[0,.02,.04],discount_rates:[.08,.1,.12]},'reverse-dcf':{base,lower_growth:-.5,upper_growth:1},multiples:{...context,method:'pe',metric_value:null,multiple:null},'dividend-discount':{...context,annual_dividend_per_share:null,dividend_growth:null,cost_of_equity:null},'margin-of-safety':{currency:base.currency,intrinsic_value:null,desired_discount:null,market_price:null}};el('val-json').value=JSON.stringify(templates[el('val-operation').value],null,2);el('val-status').textContent='Review every assumption; replace null values before running.';});
-el('val-run').onclick=()=>valAction(async()=>valRender(await valPost('/valuation/'+el('val-operation').value,JSON.parse(el('val-json').value))));
+el('val-run').onclick=()=>valAction(current=>calculate(current,'/valuation/'+el('val-operation').value,JSON.parse(el('val-json').value)));
 el('val-research').onclick=()=>valAction(async()=>{el('research-sentiment-demo').checked=false;el('research-technical-demo').checked=false;valuationResearch=valuationBody();for(const option of el('research-companies').options)option.selected=option.value===el('val-company').value;el('research-cutoff').value=el('val-date').value;el('research-question').value='Analyze DCF valuation under these explicit hypothetical assumptions'+(filingValuationContext?.ticker===el('val-company').value?'. Also investigate filing disclosures: '+filingValuationContext.question:'');el('val-status').textContent='DCF assumptions attached to the next research submission.';openWorkspace('research');});
-el('compare-run').onclick=async()=>{try{const companies=[...el('compare-companies').selectedOptions].map(o=>o.value);if(companies.length<2||companies.length>4)throw Error('Select two to four companies');const body={companies,period:el('val-period').value,currency:el('val-currency').value||'USD'};if(el('val-cutoff').value)body.cutoff=el('val-cutoff').value+'Z';const data=await valPost('/compare',body);el('compare-status').textContent=[...new Set(data.warnings)].join(' ');const out=el('compare-result');out.replaceChildren();presentComparison(out,data);renderComparisonCharts(out,data);out.append(developerDetails(data));}catch(e){el('compare-status').textContent=e.message;}};
+el('compare-run').onclick=async()=>{const token=++comparisonRequest;try{const companies=[...el('compare-companies').selectedOptions].map(o=>o.value);if(companies.length<2||companies.length>4)throw Error('Select two to four companies');const body={companies,period:el('compare-period').value,currency:el('compare-currency').value||'USD'};if(el('compare-cutoff').value)body.cutoff=el('compare-cutoff').value+'Z';const data=await valPost('/compare',body);if(token!==comparisonRequest)return;el('compare-status').textContent=[...new Set(data.warnings)].join(' ');const out=el('compare-result');out.replaceChildren();presentComparison(out,data);renderComparisonCharts(out,data);out.append(developerDetails(data));}catch(e){if(token===comparisonRequest)el('compare-status').textContent=e.message;}};
 Promise.all([get('/tickers'),get('/health')]).then(([data,health])=>{for(const ticker of new Set([...(health.mode==='demo'?['DEMO']:[]),...data.tickers]))for(const id of ['val-company','compare-companies']){const option=document.createElement('option');option.value=ticker;option.textContent=ticker;el(id).append(option);}}).catch(e=>{el('val-status').textContent=e.message;});
 
 
@@ -668,7 +726,7 @@ function valControls(){const out=el('val-financial-controls');out.replaceChildre
 const calcNumber=id=>{const raw=el('calc-'+id).value;if(!raw.trim()||!Number.isFinite(Number(raw)))throw Error('Enter '+id+' explicitly');return Number(raw);};
 const calcList=id=>el('calc-'+id).value.split(',').map(v=>{if(!v.trim()||!Number.isFinite(Number(v)))throw Error('Enter valid '+id);return Number(v);});
 el('val-operation').addEventListener('change',valControls);
-el('val-financial-run').onclick=()=>valAction(async()=>{const op=el('val-operation').value;let body;
+el('val-financial-run').onclick=()=>valAction(async current=>{const op=el('val-operation').value;let body;
  const context=()=>({currency:el('val-currency').value,valuation_date:el('val-date').value+'Z',period_end:el('val-end').value,basis:'hypothetical'});
  if(op==='scenarios'){const base=valuationBody();body={};for(const name of ['bear','base','bull'])body[name]={...base,starting_cash_flow:calcNumber(name+'-cashflow'),growth_rates:calcList(name+'-growth'),discount_rate:calcNumber(name+'-discount'),terminal_growth:calcNumber(name+'-terminal')};}
  if(op==='sensitivity')body={base:valuationBody(),axis:el('calc-axis').value,growth_values:calcList('growth-values'),discount_rates:calcList('rates')};
@@ -676,7 +734,7 @@ el('val-financial-run').onclick=()=>valAction(async()=>{const op=el('val-operati
  if(op==='multiples'){body={...context(),method:el('calc-multiple-method').value,metric_value:calcNumber('metric'),multiple:calcNumber('multiple')};if(body.method==='ev_ebitda'){body.shares_outstanding=valNumber('shares');body.bridge={cash:valNumber('cash'),debt:valNumber('debt'),nonoperating_assets:valNumber('assets'),other_claims:valNumber('claims')};}}
  if(op==='dividend-discount')body={...context(),annual_dividend_per_share:calcNumber('dividend'),dividend_growth:calcNumber('dividend-growth'),cost_of_equity:calcNumber('equity-rate')};
  if(op==='margin-of-safety')body={currency:el('val-currency').value,intrinsic_value:calcNumber('intrinsic'),desired_discount:calcNumber('margin'),market_price:calcNumber('market')};
- valRender(await valPost('/valuation/'+op,body));});
+ await calculate(current,'/valuation/'+op,body);});
 el('val-demo').addEventListener('click',valControls);
 valControls();
 

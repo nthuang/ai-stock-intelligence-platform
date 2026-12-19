@@ -3,26 +3,25 @@
 Use the offline fictional demo; explain that human relevance and live-provider
 acceptance remain pending. Never display personal holdings, API keys or .env.
 
-1. Open Stock Screener, select the explicit fictional DEMO universe and explain
-   deterministic filters, missing values and current-membership limitations.
-2. Transfer DEMO into Fundamental Analysis. Inspect annual/quarterly statements,
-   provenance and cutoff. Open Business Research, inspect an exact fictional SEC
-   excerpt and compare versions. Fixture vectors are not real semantic quality.
-3. Enter explicit hypothetical DCF assumptions; show sensitivity and how source
-   disclosures inform review without generating forecasts.
-4. Explore Technical charts and confirmation delays, then fictional sentiment
-   history, analyzed text and duplicate/missing-coverage behavior. Explain that
-   text tone and price alignment imply neither causation nor future returns.
-5. Run offline multi-domain research; inspect four-agent routing, progress and
-   deterministic evidence. Open the separate fictional portfolio to distinguish
-   contributions from gains, FIFO accounting, risk and unknown sector exposure.
+1. Start at **Overview** with DEMO. Point out the June 30, 2026 closing
+   observation and the separate annual financial period. Change the range and
+   inspect one session with the arrow keys. Explain why trailing P/E is missing.
+2. Open **Stock Research**. Show confirmed pivots and their confirmation dates.
+   In **Financial Filings**, search for `supplier risk` and inspect a dated
+   excerpt. In **Valuation**, load the hypothetical example, calculate DCF
+   and explain why the $95 example is sensitive to assumptions.
+3. In **Screener**, set the RSI filter to at least zero to show stored matches.
+   Add DEMO and DEMOL to **Compare**. Compare annual margins, then change the
+   header company to show how the comparison stays intact.
+4. Return to DEMO. Open **AI Research**, choose “How has profitability changed?”
+   and run it. Inspect the dated margins, limitations and a source link.
+   Explain the rule-based result. Expand the analytical section to see more
+   observations. The demo makes no hosted inference requests.
+5. Use **News and Sentiment** to distinguish text classification from price
+   prediction. Finish in **Portfolio** with the fictional account, comparing
+   contributions, market value and cash-flow-adjusted returns.
 
-Current fictional captures: [desktop](dashboard-fictional.png) and
-[mobile technical view](technical-mobile-fictional.png), generated after actual
-public-workspace acceptance and visually inspected. The overview now uses three
-independently generated fictional equities. These screenshots do not establish
-real-company/provider acceptance.
-The older `dashboard-demo.png` is retained as historical material.
+[Overview](ux-review/verified/desktop-overview.png) · [Mobile research](ux-review/verified/mobile-research-result.png) · [Previous design](ux-review/before/contact.jpg)
 
 Resume bullet alternatives; select wording appropriate to the role:
 

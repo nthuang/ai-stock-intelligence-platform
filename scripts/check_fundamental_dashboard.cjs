@@ -1,11 +1,9 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Optional Playwright regression harness; uses the isolated synthetic demo. */
 const assert = require('node:assert/strict');
-const {chromium} = require('playwright');
-(async () => {
- const browser=await chromium.launch({headless:true});
- try {
-  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto((process.env.TEST_BASE_URL||'http://127.0.0.1:18049')+'/dashboard');await visit(page,'fundamental');
   await page.locator('#fundamental-ticker').selectOption('DEMO');await page.locator('#fundamental-form button').click();await page.waitForSelector('#fundamental-income svg');
@@ -59,5 +57,4 @@ const {chromium} = require('playwright');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
   assert.deepEqual(errors,[]);
   console.log('Fundamental browser checks passed: selection, periods, cutoff, cards/charts, statements, education, missing/error states, synthetic labeling, keyboard and mobile');
- } finally {await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+ });

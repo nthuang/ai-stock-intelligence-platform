@@ -1,6 +1,6 @@
 /* Exercise visible navigation and disclosure controls. */
 async function visit(page,route) {
-  await page.waitForFunction(()=>document.querySelector('#overview-symbol')?.textContent!=='Company' && document.querySelector('#company-list option'));
+  await page.waitForFunction(()=>document.body.dataset.route && (document.querySelector('#company-list option') || document.querySelector('#overview-company')?.textContent==='No stored companies'));
   const research=['technical','fundamental','valuation','filings','news','risk'];
   if(research.includes(route)){
     await page.locator('#navigation a[href="#technical"]').click();
@@ -24,3 +24,53 @@ async function chooseCompanies(page,id,tickers){
   await details.locator('summary').click();
 }
 module.exports={visit,expand,privateKey,chooseCompanies};
+
+// Never log request bodies, headers, query strings or assertion values.
+// Traces contain headers, so only record the keyless fictional CI container.
+const fs=require('node:fs'), path=require('node:path');
+async function runBrowser(test){
+  const file=process.argv[1], name=path.basename(file,'.cjs');
+  const dir=process.env.BROWSER_ARTIFACTS;
+  const trace=dir && name==='check_public_dashboard' &&
+    process.env.TEST_BASE_URL==='http://localhost:18002' && !process.env.TEST_RESEARCH_KEY && !process.env.TEST_PORTFOLIO_KEY;
+  const requests=[], errors=[];
+  let browser,page;
+  try {
+    browser=await require('playwright').chromium.launch({headless:true});
+    const viewport=name==='check_research_resume'?{width:390,height:844}:{width:1280,height:900};
+    page=await browser.newPage({viewport});
+    if(trace)await page.context().tracing.start({screenshots:true,snapshots:true});
+    page.on('response',r=>{
+      const endpoint=new URL(r.url()).pathname.split('/')[1];
+      const safe=/^(technical|fundamentals|screening|research|filings|valuation|analytics|tickers|sentiment|portfolios|stocks|health|dashboard|assets|modules)$/;
+      requests.push([r.request().method(),safe.test(endpoint)?endpoint:'other',r.status()]);
+    });
+    function record(message){
+      errors.push(message.match(/\b(?:TypeError|SyntaxError|ReferenceError|RangeError|NetworkError|Failed to load resource|Error)\b/)?.[0]||'Console error');
+    }
+    page.on('pageerror',e=>record(e.message));
+    page.on('console',m=>{if(m.type()==='error')record(m.text());});
+    await test(page);
+    if(trace)await page.context().tracing.stop();
+  } catch(error) {
+    const frame=error.stack?.split('\n').find(line=>line.includes(file+':'));
+    const line=Number(frame?.split(file+':')[1]?.split(':')[0]);
+    const source=line?fs.readFileSync(file,'utf8').split('\n')[line-1]?.trim():'';
+    const route=await page?.evaluate(()=>document.body.dataset.route).catch(()=>null);
+    const info={name,line,source,route,error:error.name,errors:errors.slice(-10),requests:requests.slice(-25)};
+    console.error(JSON.stringify(info,null,2));
+    process.exitCode=1;
+    if(dir && page){
+      fs.mkdirSync(dir,{recursive:true});
+      const base=path.join(dir,name);
+      fs.writeFileSync(base+'.json',JSON.stringify(info,null,2));
+      const sensitive='input,textarea,#view-portfolio,#research-diagnostics,#private-access';
+      const mask=page.locator(name==='check_portfolio_dashboard'
+        ?sensitive+',#view-research,#view-screener,#company-list'
+        :sensitive);
+      await page.screenshot({path:base+'.png',mask:[mask]}).catch(()=>{});
+      if(trace)await page.context().tracing.stop({path:base+'.zip'}).catch(()=>{});
+    }
+  } finally { await browser?.close(); }
+}
+module.exports.runBrowser=runBrowser;

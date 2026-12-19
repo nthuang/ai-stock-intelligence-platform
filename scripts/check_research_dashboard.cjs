@@ -1,11 +1,9 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Offline research UI: real deterministic execution, no invented LLM steps. */
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
-(async()=>{
- const browser=await chromium.launch({headless:true});
- try{
-  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto((process.env.TEST_BASE_URL||'http://127.0.0.1:18049')+'/dashboard');await visit(page,'research');
   await page.waitForFunction(()=>document.querySelector('#research-companies option[value="DEMO"]'));
@@ -19,6 +17,12 @@ const {chromium}=require('playwright');
   assert.match(await page.locator('#research-report').innerText(),/fundamental/i);
   assert.ok(await page.locator('#research-evidence details').count()>0);
   assert.match(await page.locator('#research-status').innerText(),/partial/);
+  assert.equal(await page.locator('#research-report .report-domain[open]').count(),0);
+  await page.selectOption('#research-style','research');
+  assert.ok(await page.locator('#research-report .report-domain[open]').count()>0);
+  await page.selectOption('#research-style','learning');
+  await page.locator('#research-report .citation').first().click();
+  assert.ok(await page.locator('#research-evidence .source-card[open] pre').count()>0);
   await expand(page,'#research-diagnostics');await page.getByText('Actual execution events',{exact:true}).click();
   assert.match(await page.locator('#research-events').innerText(),/node_started.*technical_evidence/s);
   assert.match(await page.locator('#research-execution').innerText(),/Execution .*cache/);
@@ -30,11 +34,34 @@ const {chromium}=require('playwright');
   await page.waitForFunction(()=>!document.querySelector('#research-submit').disabled && document.querySelector('#research-stats').textContent.includes('tool calls'));
   assert.match(await page.locator('#research-report').innerText(),/risk/i);
   await expand(page,'#research-diagnostics');assert.match(await page.locator('#research-stats').innerText(),/0 model attempt reservations.*0 news requests/);
+  // Hold an earlier company request until a later selection has rendered.
+  const report=await page.locator('#research-report').textContent();
+  const chosen=async id=>page.locator('#'+id).evaluate(s=>[...s.selectedOptions].map(o=>o.value));
+  const group=await chosen('research-companies'),domains=await chosen('research-domains');
+  const select=async symbol=>{
+    await page.fill('#company-search',symbol);await page.press('#company-search','Tab');
+  };
+  await visit(page,'valuation');await page.click('#val-demo');
+  await visit(page,'technical');
+  let release;
+  const gate=new Promise(resolve=>release=resolve);
+  await page.route('**/technical/MSFT?**',async route=>{await gate;await route.continue();});
+  const delayed=page.waitForRequest('**/technical/MSFT?**');
+  await select('MSFT');await delayed;await select('AAPL');
+  await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('AAPL: ok'));
+  const done=page.waitForResponse('**/technical/MSFT?**');release();await (await done).finished();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.match(await page.innerText('#technical-status'),/AAPL: ok/);
+  assert.equal(await page.inputValue('#val-cashflow'),'100');
+  await visit(page,'research');
+  assert.deepEqual(await chosen('research-companies'),group);
+  assert.deepEqual(await chosen('research-domains'),domains);
+  assert.equal(await page.inputValue('#research-cutoff'),'2026-04-24T23:00');
+  assert.equal(await page.locator('#research-report').textContent(),report);
   await page.route('**/research/stream',route=>route.fulfill({status:503,contentType:'application/json',body:'{"detail":"Test research unavailable"}'}));
   await page.locator('#research-submit').click();
   await page.waitForFunction(()=>document.querySelector('#research-status').textContent==='Test research unavailable');
   assert.equal(await page.locator('#research-report').innerText(),'');
   assert.deepEqual(errors,[]);
   console.log('Research dashboard: offline labels, actual metrics, evidence, partial results and failure state passed');
- }finally{await browser.close();}
-})().catch(error=>{console.error(error);process.exitCode=1;});
+ });

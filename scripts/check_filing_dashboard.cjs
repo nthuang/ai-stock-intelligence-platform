@@ -1,8 +1,9 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({headless:true});try{
- const base=process.env.TEST_BASE_URL,page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[],external=[];
+const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const base=process.env.TEST_BASE_URL;
+ const errors=[],external=[];
  await page.route('**/*',route=>{if(route.request().url().startsWith(base))return route.continue();external.push(route.request().url());return route.abort();});
  page.on('pageerror',error=>errors.push(error.message));await page.goto(base+'/dashboard');await visit(page,'filings');
  await page.waitForFunction(()=>document.querySelector('#fundamental-ticker').options.length>0);
@@ -37,4 +38,4 @@ const {chromium}=require('playwright');
  await visit(page,'filings');await page.locator('#filing-query').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'filing-form-filter');
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('Financial filings: explorer, sections, keyword/semantic/hybrid fixtures, exact sources, historical/amendment comparison, agent research, valuation transfer, mobile and keyboard passed');
-}finally{await browser.close();}})().catch(error=>{console.error(error);process.exitCode=1;});
+});

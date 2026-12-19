@@ -10,46 +10,81 @@ function openWorkspace(route) {
   showWorkspace(route);
 }
 
+// Single-company fields follow the active company. A comparison is its own
+// selection. Explicit research and news groups follow only while single.
+function refreshWorkspace(route){
+  if(!selectedCompany)return;
+  const symbol=selectedCompany;
+  if(route==='overview'){
+    // Historical filters belong to the detail pages. Fetch the latest snapshot
+    // independently if those filters are active, without overwriting the form.
+    for(const key of ['technical','fundamental']){
+      const financial=key==='fundamental';
+      if(financial?ObservatoryOverview.hasFinancial(symbol):ObservatoryOverview.hasTechnical(symbol))continue;
+      if(el(key+'-ticker').value!==symbol)continue;
+      const filtered=el(key+'-cutoff').value||(financial?el('fundamental-period').value!=='annual':
+        el('technical-start').value||el('technical-end').value||el('technical-synthetic').checked);
+      if(!filtered){
+        if(needsLoad.has(key))financial?loadFundamentals():loadTechnical();
+      }else if(isPublic||symbol!=='DEMO'||financial){
+        const params=new URLSearchParams(financial?{period:'annual',limit:'8'}:{});
+        get((financial?'/fundamentals/':'/technical/')+encodeURIComponent(symbol)+'?'+params)
+          .then(data=>financial?ObservatoryOverview.financial(data,params):ObservatoryOverview.technical(data,params))
+          .catch(()=>{}); // Missing summaries retain explicit unavailable states.
+      }
+    }
+  }
+  if(needsLoad.has(route)){
+    if(route==='technical'&&el('technical-ticker').value===symbol)loadTechnical();
+    if(route==='fundamental'&&el('fundamental-ticker').value===symbol)loadFundamentals();
+    if(route==='filings'&&el('filing-company').value===symbol){needsLoad.delete(route);el('filing-load').click();}
+  }
+  if(!initialNews&&(route==='news'||isPublic&&route==='overview'))loadNewsRange();
+}
+
 function selectCompany(symbol,{refresh=true}={}) {
   if(!symbol)return;
-  const changed=selectedCompany!==symbol;
+  const previous=selectedCompany;
   selectedCompany=symbol;
   el('company-search').value=symbol;
   for(const id of companyFields){
     const field=el(id);
-    if([...field.options].some(o=>o.value===symbol))field.value=symbol;
+    if([...field.options].some(o=>o.value===symbol)){
+      field.value=symbol;
+      if(id==='technical-ticker'&&symbol==='DEMO'&&!isPublic)el('technical-synthetic').checked=true;
+    }
+    else if(id==='technical-ticker'&&symbol==='DEMO'){
+      field.add(new Option('DEMO — fictional','DEMO'));field.value=symbol;
+      el('technical-synthetic').checked=true;
+    }
   }
-  if(changed){
+  if(previous!==symbol){
     for(const id of ['research-companies','sentiment-companies','compare-companies']){
       const field=el(id);
-      for(const option of field.options)option.selected=option.value===symbol;
+      if(previous&&(id==='compare-companies'||field.selectedOptions.length>1))continue;
+      field.value=symbol;
+      if(id==='sentiment-companies'){initialNews=false;field.dispatchEvent(new Event('change'));}
     }
     if(symbol!=='DEMO'){el('research-technical-demo').checked=false;el('research-sentiment-demo').checked=false;el('technical-synthetic').checked=false;}
     valuationResearch=null;filingValuationContext=null;
-    initialNews=false;
-    document.dispatchEvent(new Event('company-changed'));
-    el('compare-result').replaceChildren();el('compare-status').textContent='';
-    el('val-result').replaceChildren();el('val-chart').replaceChildren();
-    el('val-status').textContent='';
-    el('filing-results').replaceChildren();el('filing-catalog').replaceChildren();
+    if(previous){
+      invalidateAnalysis();
+      if(el('filing-company').options.length)needsLoad.add('filings');
+      document.dispatchEvent(new Event('company-changed'));
+      for(const id of ['val-result','val-chart','val-status','filing-status'])el(id).replaceChildren();
+    }
     resetStockNews();
     el('ticker').onchange?.();
-    if(refresh){
-      if(el('technical-ticker').value===symbol)loadTechnical();
-      if(el('fundamental-ticker').value===symbol)loadFundamentals();
-      if(document.body.dataset.route==='filings')el('filing-load').click();
-      if(document.body.dataset.route==='news'||(isPublic&&document.body.dataset.route==='overview'))loadNewsRange();
-    }
+    if(refresh)refreshWorkspace(document.body.dataset.route);
   }
   for(const update of pickers.values())update();
   ObservatoryOverview.select(symbol);
 }
-
 function marketReady(){
   const options=[...new Map([...el('ticker').options,...el('fundamental-ticker').options].map(o=>[o.value,o])).values()];
   el('company-list').replaceChildren(...options.map(o=>new Option(companies[o.value]||o.value,o.value)));
   const symbol=options.some(o=>o.value===selectedCompany)?selectedCompany:el('ticker').value;
-  selectCompany(symbol,{refresh:!selectedCompany&&el('fundamental-ticker').value!==symbol});
+  selectCompany(symbol);
   el('company-search').value=symbol;
   el('app-mode').textContent=isPublic?'Fictional market · Offline':'Market research';
   if(isPublic)el('provider-status').textContent='Fictional dataset. External market, news and model providers are disabled.';
@@ -73,6 +108,7 @@ function makePicker(id,title,limit=4) {
   label.after(container);label.hidden=true;
   function update(){
     const selected=[...select.selectedOptions],term=search.value.toLowerCase();
+    if(id==='compare-companies')picker.querySelector('summary').textContent=selected.length<2?'Add another company':'Choose companies';
     const toggle=(o,on)=>{o.selected=on;select.dispatchEvent(new Event('change',{bubbles:true}));};
     chips.replaceChildren();choices.replaceChildren();
     for(const o of selected){
@@ -100,7 +136,7 @@ function setNewsDates(){
 }
 function loadNewsRange(){
   if(!snapshotDate||!el('sentiment-companies').selectedOptions.length)return;
-  if(!initialNews){setNewsDates();el('sentiment-synthetic').checked=isPublic&&selectedCompany==='DEMO'&&el('sentiment-companies').selectedOptions.length===1;initialNews=true;}
+  if(!initialNews){if(!el('sentiment-cutoff').value)setNewsDates();el('sentiment-synthetic').checked=isPublic&&selectedCompany==='DEMO'&&el('sentiment-companies').selectedOptions.length===1;initialNews=true;}
   el('sentiment-form').requestSubmit();
 }
 function showWorkspace(target){
@@ -124,7 +160,7 @@ function showWorkspace(target){
     const details=el(id);if(details&&pane.contains(details))details.open=true;
   }
   if(route==='portfolio'&&isPublic&&!initialPortfolio){initialPortfolio=true;el('portfolio-demo').click();}
-  if(route==='news'&&!initialNews)loadNewsRange();
+  if(changed)refreshWorkspace(route);
   for(const update of pickers.values())update();
   if(changed){window.scrollTo(0,0);if(location.hash)el('page-title').focus({preventScroll:true});}
 }
@@ -159,13 +195,24 @@ function configure(){
   const filingForm=el('filing-form');el('filing-status').after(filingForm);
   const align=el('filing-compare').parentElement;
   const compareFilings=disclosure('Compare filing periods and amendments');align.before(compareFilings);compareFilings.append(align,el('filing-comparison'));
+  function clearComparison(){
+    comparisonRequest++;
+    el('compare-result').replaceChildren();
+    el('compare-status').textContent=el('compare-companies').selectedOptions.length<2?'Choose another company to compare.':'';
+  }
+  el('compare-companies').addEventListener('change',clearComparison);
+  el('research-companies').addEventListener('change',()=>{
+    valuationResearch=null;
+    if(el('research-companies').selectedOptions.length!==1||el('research-companies').value!=='DEMO'){
+      el('research-technical-demo').checked=false;el('research-sentiment-demo').checked=false;
+    }
+  });
   const compareSettings=disclosure('Comparison period, currency and historical cutoff');
   el('compare-run').after(compareSettings);
   for(const id of ['val-period','val-currency','val-cutoff']){
     const original=el(id),label=original.closest('label').cloneNode(true),control=label.querySelector('input,select');
     control.id=id.replace('val-','compare-');compareSettings.append(label);
-    control.oninput=()=>original.value=control.value;
-    compareSettings.addEventListener('toggle',()=>control.value=original.value);
+    control.oninput=clearComparison;
   }
   if(isPublic){
     for(const id of ['val-company','filing-company','fundamental-ticker','technical-ticker']){
@@ -198,6 +245,18 @@ function configure(){
   };
   el('company-search').oninput=()=>el('company-search').setCustomValidity('');
   for(const b of document.querySelectorAll('[data-range]'))b.onclick=()=>{for(const other of b.parentElement.children)other.setAttribute('aria-pressed',String(other===b));ObservatoryOverview.range(Number(b.dataset.range));};
+  for(const link of document.querySelectorAll('.actions [data-question]'))link.onclick=()=>{
+    el('research-companies').value=selectedCompany;
+    el('research-companies').dispatchEvent(new Event('change'));
+    el('research-question').value=link.dataset.question+' '+selectedCompany+'.';
+    openWorkspace('research');el('research-question').focus();
+  };
+  el('compare-current').onclick=()=>{
+    const select=el('compare-companies'), option=[...select.options].find(o=>o.value===selectedCompany);
+    if(option&&!option.selected&&select.selectedOptions.length<4){
+      option.selected=true;select.dispatchEvent(new Event('change'));
+    }else if(!option?.selected)el('compare-status').textContent='Remove a company to add '+selectedCompany+'.';
+  };
   for(const b of document.querySelectorAll('.suggestions button'))b.onclick=()=>{el('research-question').value=b.textContent;el('research-question').focus();};
   document.addEventListener('click',event=>{if(event.target.id==='research-example'||event.target.id==='sentiment-example')for(const update of pickers.values())update();});
   window.addEventListener('hashchange',()=>showWorkspace(location.hash.slice(1)));

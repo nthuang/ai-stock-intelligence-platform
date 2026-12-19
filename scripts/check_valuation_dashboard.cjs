@@ -1,9 +1,9 @@
 const {visit,expand,privateKey,chooseCompanies}=require('./terminal_browser.cjs');
 /* Offline demo only; real API calculations, no external browser requests. */
 const assert=require('node:assert/strict');
-const {chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({headless:true});try{
- const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
+const {runBrowser}=require('./terminal_browser.cjs');
+runBrowser(async page=>{
+ const errors=[];
  const base=process.env.TEST_BASE_URL||'http://127.0.0.1:18061';
  await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
  page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/dashboard');await visit(page,'valuation');
@@ -30,4 +30,4 @@ const {chromium}=require('playwright');
  await visit(page,'compare');await chooseCompanies(page,'compare-companies',['DEMO','AAPL']);await page.locator('#compare-run').click();await page.getByText('Comparison charts — separate scales for each metric').click();await page.waitForSelector('#compare-result svg');assert.match(await page.locator('#compare-result').innerText(),/Unavailable/);
  await page.setViewportSize({width:390,height:844});await visit(page,'valuation');assert.ok(await page.locator('#valuation-workspace').isVisible());await page.locator('#val-demo').focus();await page.keyboard.press('Enter');assert.equal(await page.locator('#val-cashflow').inputValue(),'100');assert.deepEqual(errors,[]);
  console.log('Valuation/comparison browser checks passed');
-}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1);});
+});

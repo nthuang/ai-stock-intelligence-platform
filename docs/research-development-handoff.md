@@ -1,8 +1,10 @@
 # Market Observatory development handoff
 
-## Latest continuation: hosted CI durable-news failure — December 11, 2026
+Start with the [December 18 terminal verification](#december-18--terminal-verification) at the end of this file.
 
-Resume here. The reported hosted run had 525 passes and one DID NOT RAISE Crash
+## Earlier continuation: hosted CI durable-news failure — December 11, 2026
+
+The reported hosted run had 525 passes and one DID NOT RAISE Crash
 failure in test_news_crash_after_physical_request_not_repeated; embedding acceptance
 passed. This cycle fixes a confirmed local-lock collision, not provider behavior.
 No live-provider verification, private .env/DB changes, commits, pushes or deployment.
@@ -1553,3 +1555,170 @@ Moved news coverage, screening, comparison and portfolio into navigable views. A
 ### Checkpoint 6 — settings and accessibility
 
 Moved access keys to session-only Settings controls. The public shell hides private recovery and transaction creation. Desktop/laptop navigation uses a rail and compact screen layouts use wrapping navigation. Source and control labels remain keyboard accessible. Post-change verification follows below.
+
+## December 18 · Terminal verification
+
+### 1 · Hosted failure resolved locally
+
+GitHub job 150383276575 on c17ffa6 failed at check_screening_dashboard.cjs:29.
+Reproduced the identical missing circle on disposable PostgreSQL 14. Both circle
+layers were unchecked in the redesign. Restored confirmed pivots by default and
+verified off/on redraw, patterns and transfers. PG17.10 / pgvector 0.8.2 screening
+and technical Chromium runs passed. Failure output records source line, route,
+error categories and endpoint statuses, with masked screenshots in CI and traces
+only on the keyless fictional container. No hosted rerun yet.
+
+Use WSL with PYTHON_DOTENV_DISABLED=1 DATA_MODE=demo, PATH prefixed by
+/tmp/market-ci-31318/bin:/tmp/market-sentiment-pg17/bin:$HOME/.nvm/versions/node/v20.20.2/bin
+and NODE_PATH=/tmp/market-browser/node_modules. This session's disposable
+TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55489/ui_verification belongs
+only to /tmp/ui-verify-data. Recheck with
+`python -m scripts.check_application_browsers --harness screening --harness technical`.
+Next verify Overview in the fictional public harness.
+
+### 2 · Overview
+
+Chromium showed the actual June 30 fictional close, December 31 reporting period,
+five stored articles and no trailing multiple. Added range inspection by pointer
+and keyboard, dated summaries and four quick actions. The first focused public
+run passed Home, ArrowRight and 21-session checks and found a selector collision
+with filing suggestions. Scoped the handler and assertion to .actions. Repeat
+`NODE_PATH=/tmp/market-browser/node_modules TEST_BASE_URL=http://localhost:18002 node scripts/check_public_dashboard.cjs` on a freshly rebuilt fictional API after the quota window.
+
+### 3 · Company context
+
+All eight private workspace harnesses passed on PG17. The shared picker now
+retains comparison and multi-company sets, isolates comparison filters, clears
+outdated single-company output and defers hidden reads. Personal assumptions,
+domains, dates, portfolio and the last report survive navigation. Explicit row
+transfers set their target context. The empty recovery fixture blocked visit()
+while waiting for a company. Accepting the explicit empty state fixed that
+without bypassing lookup. Private SSE resume and completed replay passed.
+Next run the delayed-response and historical context regression with
+`python -m scripts.check_application_browsers --harness research`.
+
+### 4 · Research
+
+Public browser and focused research, valuation and sentiment harnesses passed.
+The new delayed MSFT response completed after AAPL without replacing it. Group,
+domains, cutoff, completed report and valuation inputs survived. Switching report
+length toggles validated sections without a request. The first citation opens
+the exact evidence card. Reduced duplicate prose, retained exact analyst data
+and warnings in Developer details, and labeled rule-based completion without
+assuming offline execution. Next run `python -m scripts.check_application_browsers`
+after the populated mobile chart and financial formatting changes.
+
+### 5 · Financial workspaces
+
+All eight browser harnesses passed again after the populated reviews. The
+390 px chart now shows price and the beginning of volume in the first screen.
+The first financial cards use reported income and revenue. DCF output highlights
+hypothetical per-share value, forecast rows are formatted, article diagnostics
+are collapsed and mobile holdings and screening results stack under their own
+labels. Exact portfolio decimals and filing identifiers remain in details.
+Next inspect small axis text, report warnings and the three populated layouts
+using `TEST_BASE_URL=http://127.0.0.1:18002 node scripts/capture_observatory.cjs verified`.
+
+### 6 · Presentation and accessibility
+
+The private suite passed with lazy technical and fundamental initialization.
+Confirmed keyboard focus and range changes, expandable research settings, and
+chart resizing. Added accessible session navigation and separate timestamps
+and diagnostic disclosures. Restored the missing automation fixture to the
+Linux test copy after a 527/1 setup error. Full pytest rerun passed 528/528
+with one Starlette deprecation warning. Next review the populated captures
+using `TEST_BASE_URL=http://127.0.0.1:18002 node scripts/capture_observatory.cjs verified`.
+
+### 7 · Responsive review
+
+Captured and inspected 12 routes plus six result views at each size using the
+fictional loopback preview. The [desktop](ux-review/verified/desktop.jpg),
+[laptop](ux-review/verified/laptop.jpg) and [mobile](ux-review/verified/mobile.jpg)
+sheets cover 1440×900, 1024×768 and 390×844. No page overflow, overlapping visible
+controls or external browser requests. The first collision probe included hidden
+controls in closed disclosures. Chromium checkVisibility now scopes it to rendered
+controls. Fixed a split total on desktop and moved laptop transfer actions into
+stacked rows. Chart, account amount and disclosure keyboard assertions passed.
+Wide accounting and risk tables retain internal scrolling. No screen-reader
+certification. Next run the CI browser block from .github/workflows/ci.yml,
+including the public window after HTTP smoke and private recovery.
+
+### 8 · Local regression
+
+Python 3.13.18, Playwright 1.65.1, Node 20.20.2 and PG17.10/pgvector 0.8.2.
+528 passed, zero failed/skipped, one dependency deprecation warning. Python
+compilation and JavaScript syntax (including inline dashboard code) passed.
+All three Compose configurations, isolated ui-verify-20261218 build, healthy
+API/Postgres, public HTTP smoke and the workflow browser sequence passed.
+No 429s, external browser requests or research provider attempts in the
+fictional walk. The private eight, empty-schema cold lookup, resumed SSE and
+completed replay passed. A simulated failure emitted sanitized JSON and a
+masked PNG. Trace recording is restricted to the keyless CI public harness.
+
+Original backtest and portfolio fixture compared byte-for-byte. Repeated
+screening output matched. News policy passed 60/60 retrieval and 16/16
+guardrails, zero external calls. Locked bootstrap, app and embedding audit
+reported no known vulnerabilities. Native filing DB migration/dump/restore and
+pinned embedding verification passed. Frozen retrieval succeeded for 18 queries
+in each of keyword, semantic and hybrid, with zero company, cutoff or excerpt
+violations. Independent review remains incomplete and release acceptance false.
+No live data checks. Next recheck the final fictional image and follow the
+[deployment guide](deployment.md) for the named demo. A hosted run on a new
+commit remains required.
+
+### 9 · Demo and documentation
+
+Updated README, deployment, fictional acceptance and walkthrough. Use the
+[dashboard guide](dashboard.md) and retain both existing screenshot sets.
+The new gallery contains 54 populated PNGs and three review sheets. The final
+image passed the public browser again. A second-company probe at all three
+sizes found no clipped visible labels. The two duplicate section headings
+are visually hidden for accessibility. Seven representative foreground and
+background pairs measured at least 8.09:1 contrast. Changing company in Settings
+triggered zero detail requests. Browser coverage is Chromium only.
+
+For the existing fictional demo, from the repository root with port 18002 free:
+
+```powershell
+docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
+```
+
+Open http://127.0.0.1:18002/dashboard. Verification used a different project
+to keep the user's original demo and stock-review environments untouched.
+No volume removal, private migration, provider exercise, commit or push.
+
+#### Continuation
+
+After reviewing the changes and creating a commit, run CI on its SHA. Confirm
+both jobs and the private recovery step. Use
+`gh run list --workflow ci.yml --limit 5` and
+`gh run view RUN_ID --log-failed`. Only a successful run on the new SHA
+establishes hosted success. The prior failure can be inspected with
+`gh api repos/nthuang/ai-stock-intelligence-platform/actions/jobs/150383276575/logs`.
+
+For another local run, use the current checkout with retained WSL tools if
+present. Recreate missing /tmp dependencies using the Linux-local setup in
+[sentiment and portfolio verification](sentiment-portfolio-verification.md).
+Use the following only for this session's **existing disposable cluster**.
+
+```bash
+export PATH="/tmp/market-ci-31318/bin:/tmp/market-sentiment-pg17/bin:$HOME/.nvm/versions/node/v20.20.2/bin:$PATH"
+export NODE_PATH=/tmp/market-browser/node_modules DATA_MODE=demo PYTHON_DOTENV_DISABLED=1
+pg_ctl -D /tmp/ui-verify-data -l /tmp/ui-verify.log -o '-h 127.0.0.1 -p 55489 -k /tmp -c timezone=UTC' start
+export TEST_DATABASE_URL=postgresql://nthuang@127.0.0.1:55489/ui_verification
+python -m pytest -q
+python -m scripts.check_application_browsers
+python -m scripts.check_research_resume
+pg_ctl -D /tmp/ui-verify-data stop -m fast
+```
+
+The public CI commands and required rate windows are in
+[fictional verification](fictional-public-demo.md). Do not use an existing
+private database as a substitute for a missing disposable cluster.
+
+Final repeat after layout adjustments passed 528 tests in 98.98 seconds with
+the same warning, the Docker public browser and HTTP smoke, all eight private
+harnesses and recovery/replay. Stopped the temporary preview, disposable PG17
+cluster and ui-verify-20261218 Compose services. Volumes retained. The user's
+named demo has not been rebuilt. No hosted success is claimed.

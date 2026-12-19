@@ -14,6 +14,28 @@ models need additional memory/headroom, explicitly provisioned assets and the
 hash-locked optional inference image. They are unnecessary for fixture demo use.
 Choose a host only after measuring the built images and representative load.
 
+## Rebuild the existing fictional demo
+
+The December 11 project `market-fictional-20261211` is the dedicated fictional
+environment. From the repository root with Docker Desktop running and port
+18002 available, use the same project name and both Compose files.
+
+```powershell
+docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
+docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml ps
+```
+
+Open [Market Observatory](http://127.0.0.1:18002/dashboard#overview). The
+migrate and ingest dependencies operate only on this Compose project's database.
+A repeat ingest verifies the fictional marker. Stop if the marker fails. Keep
+the volume intact and inspect the project name. Never point these commands at
+a private database or reuse a private volume. Stop this demo without deleting
+its data with `docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml stop`.
+
+See the [dashboard guide](dashboard.md) for workflows and the
+[verification notes](fictional-public-demo.md) for local smoke and browser checks.
+
 ## Isolated build and initialization
 
 Use a NEW project name and dedicated database volume/network. Never mount private

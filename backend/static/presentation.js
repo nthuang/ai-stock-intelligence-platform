@@ -7,6 +7,8 @@ function uiNode(tag, text, className) {
 }
 
 const metricNames = {
+  groq_selected_server_rendered:'Model-assisted analysis', ttm:'Trailing 12 months',
+  rsi_14:'14-session RSI', macd:'MACD', sma_50:'50-session average',
   market_cap: 'Market capitalization', trailing_pe: 'Trailing P/E', roe: 'Return on equity',
   eps_diluted: 'Diluted EPS', net_margin: 'Net profit margin', revenue_growth_yoy: 'Revenue growth',
   higher_highs_higher_lows: 'Higher highs and higher lows', deterministic_fallback: 'Rule-based analysis',
