@@ -125,10 +125,11 @@ def rows(engine,companies,cutoff,snapshot,*,accession=None,section=None,evidence
                 raise ValueError('Original corpus or model snapshot unavailable')
             quote=connection.dialect.identifier_preparer.quote_schema
             app=quote(connection.scalar(text('SELECT current_schema()')))
-            statement=f'''SELECT c.*,d.ticker,d.cik,d.accession,d.form,d.accepted_at,d.source_url,d.raw_hash,d.source_hash,d.parser_version,
-                s.heading AS section_heading,s.item AS section_item,f.filed,f.report_date,
-                substring(d.source_text from c.start_offset+1 for c.end_offset-c.start_offset) AS canonical_excerpt,
-                encode(sha256(d.raw_html),'hex')=d.raw_hash AND encode(sha256(convert_to(d.source_text,'UTF8')),'hex')=d.source_hash AS document_valid
+            # Bound the eligible chunks first. Hash each multi-MB document
+            # once per statement while retaining the same PostgreSQL snapshot.
+            statement=f'''WITH eligible AS MATERIALIZED (
+                SELECT c.*,d.ticker,d.cik,d.accession,d.form,d.accepted_at,d.source_url,d.raw_hash,d.source_hash,d.parser_version,
+                s.heading AS section_heading,s.item AS section_item,f.filed,f.report_date
                 FROM "{corpus}".sec_document_chunks c JOIN "{corpus}".sec_documents d ON d.id=c.document_id
                 JOIN "{corpus}".sec_document_sections s ON s.id=c.section_id JOIN {app}.financial_filings f ON f.id=d.filing_id
                 JOIN "{schema}".corpus_members m ON m.chunk_id=c.id AND m.corpus_id=:version
@@ -138,7 +139,16 @@ def rows(engine,companies,cutoff,snapshot,*,accession=None,section=None,evidence
                 AND (CAST(:accession AS text) IS NULL OR d.accession=:accession)
                 AND (CAST(:section AS text) IS NULL OR s.heading=:section OR s.item=:section OR s.id=:section)
                 AND (CAST(:chunk AS text) IS NULL OR c.id=:chunk)
-                ORDER BY d.accepted_at,d.accession,c.start_offset,c.id LIMIT :limit'''
+                ORDER BY d.accepted_at,d.accession,c.start_offset,c.id LIMIT :limit
+            ), verified AS MATERIALIZED (
+                SELECT d.id,d.source_text,encode(sha256(d.raw_html),'hex')=d.raw_hash
+                    AND encode(sha256(convert_to(d.source_text,'UTF8')),'hex')=d.source_hash AS document_valid
+                FROM "{corpus}".sec_documents d WHERE d.id IN (SELECT document_id FROM eligible)
+            )
+            SELECT e.*,v.document_valid,
+                substring(v.source_text from e.start_offset+1 for e.end_offset-e.start_offset) AS canonical_excerpt
+            FROM eligible e JOIN verified v ON v.id=e.document_id
+            ORDER BY e.accepted_at,e.accession,e.start_offset,e.id'''
             result=[dict(row) for row in connection.execute(text(statement),{'version':snapshot['corpus_version'],'companies':companies,
                 'cutoff':cutoff,'accession':accession,'section':section,'chunk':evidence_id.removeprefix('filing:') if evidence_id else None,
                 'limit':limit}).mappings()]
@@ -246,9 +256,13 @@ def compare(engine,companies,cutoff,snapshot,accessions,*,section=None):
         aligned.append({'section':heading,'status':state,'left_evidence_ids':[p['evidence_id'] for p in spans[0]],
             'right_evidence_ids':[p['evidence_id'] for p in spans[1]]})
     excerpts=[];chars=0
-    for group in groups:
-        for row in group:
-            if chars+len(row['original_text'])<=24000:excerpts.append(row);chars+=len(row['original_text'])
+    # A long first filing must not consume the entire comparison allowance.
+    from itertools import zip_longest
+    for pair in zip_longest(*groups):
+        for row in pair:
+            if row and chars+len(row['original_text'])<=24000:
+                excerpts.append(row)
+                chars+=len(row['original_text'])
     return {'status':'ok' if all(groups) else 'partial','alignments':aligned,'passages':excerpts,
         'truncated':any(len(group)>=201 for group in groups) or len(excerpts)<sum(map(len,groups)),
         'limitation':'Deterministic comparison of eligible indexed passages in aligned sections. Missing evidence never establishes that a risk disappeared; text differences do not establish materiality.',

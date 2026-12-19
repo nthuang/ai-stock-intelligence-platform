@@ -1,6 +1,6 @@
 # Market Observatory development handoff
 
-Start with the [completed SEC pilot and restart instructions](#completed-sec-structured-facts-pilot) at the end of this file.
+Start with the [completed SEC filing pilot and restart instructions](#completed-sec-filing-pilot) at the end of this file.
 
 ## Earlier continuation: hosted CI durable-news failure — December 11, 2026
 
@@ -1889,7 +1889,7 @@ export GROQ_API_KEY='' TAVILY_API_KEY='' SEC_USER_AGENT=''
 December 18, 2026 Pacific, December 19 UTC. Both Yahoo passes and the one
 SEC structured facts run are complete. **Do not run init, market, facts,
 live API startup or another external request.** The next separate decision
-is [six proposed SEC filings and pilot-only indexing](live-provider-validation.md#proposed-sec-filing-pilot).
+is [the now completed SEC filing stage](live-provider-validation.md#completed-sec-filing-pilot).
 No HTML, Yahoo, Groq, Tavily, RSS or Gmail traffic during the SEC stage.
 
 ### Restart and evidence
@@ -2059,3 +2059,132 @@ download and keep the dashboard read-only. For an offline model check only
 source "$HOME/.local/share/market-observatory/pilot-20261218/stored.sh"
 "$ROOT/filing-venv/bin/python" -m scripts.check_filing_embeddings --directory "$ROOT/bge"
 ```
+
+## Completed SEC filing pilot
+
+December 19, 2026. This entry supersedes earlier proposed filing setup,
+temporary paths and dashboard commands. **Do not fetch the filings again,
+initialize schemas, regenerate embeddings or start the live API.** The
+Yahoo, structured SEC and HTML approvals have all been spent. Recovery
+used only local artifacts, PostgreSQL and loopback. No external calls.
+
+### Restart the populated read-only dashboard
+
+Reuse [Market Observatory](http://127.0.0.1:18093/dashboard) if running.
+Otherwise run these commands from the repository root in Ubuntu WSL as
+nthuang. The persistent helper starts the existing PostgreSQL 17 cluster
+if necessary and verifies the database, read-only mode and corrected
+snapshot before launch.
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/filing-stored.sh"
+python "$ROOT/local-dashboard.py"
+```
+
+The launcher uses the private peer-only socket on port 55491,
+market_pilot_20261218_recovery, filing-venv, local bge assets,
+sec_corpus_v3, financial_rag_v3 and DATA_MODE=stored. It disables dotenv
+and blocks non-Unix outbound connections. The health banner can label
+non-live data as demo and counts 1,503 equity prices separately from
+1,002 benchmark rows. The filing adapter reads the real PostgreSQL corpus.
+
+For this page session, in a second Ubuntu shell copy the local key without
+displaying it. Paste into Settings → Private access → Private research key,
+clear the clipboard, then open Financial Filings → Explore filings.
+
+```bash
+clip.exe < "$HOME/.local/share/market-observatory/pilot-20261218/research-key.private"
+```
+
+Keep the key, SEC identity, WSL helpers, raw artifacts and dumps private.
+Stop the dashboard with Ctrl+C. If the cluster is also unneeded and clients
+have disconnected, use `pg_ctl -D "$ROOT/data" stop -m smart` in the
+sourced shell. A cluster stop/start and a Windows loopback check passed.
+
+### Recovery and verification
+
+No ingestion, embedding, evaluation or pytest jobs were still active.
+Only the old dashboard needed replacement. The persistent database retained
+2,505 market rows, 10,102 SEC facts and 210 filing accessions. The original
+six documents and historical extraction remain intact. The
+[approved filings](live-provider-validation.md#completed-sec-filing-pilot)
+used six logical reads and six HTTP attempts (shared UTC SEC ledger 7 → 13
+of 30), without new metadata reads or duplicate downloads.
+
+The corrected extraction, local ONNX embedding, exact pgvector and keyword
+indexing, repeat check, 30 questions and 90 retrieval runs had already
+finished. Verified 6 corrected documents, 106 sections, 930 chunks,
+930 keyword entries, 930 vectors and 930 active members. See the
+[per-filing audit, measurements and snapshot identities](financial-rag.md#stored-sec-pilot-verified-december-19-2026).
+Keep sections-v3.json, index-initial.log, index-repeat.log, questions.txt,
+query-results.json and query-eval.log in the private pilot directory.
+
+All 405 returned ranks passed independent company, cutoff, form, section
+and excerpt checks. Three pre-acceptance prompts had no evidence per
+strategy. Wrong-company and unanswerable prompts can still retrieve related
+text. Do not treat a result as support for the requested assertion.
+Open the [independent review packet](review-packets/sec-real-v1.html)
+and export decisions privately. The blank export, narrow viewport and
+offline behavior passed Chromium checks. No human judgments or quality
+metrics have been added. Keep the [rank manifest](../data/evaluation/sec-real-v1.json)
+separate from the fictional benchmark.
+
+Two additional defects were reproduced during recovery and fixed in
+backend/filings/service.py. The MSFT quarterly sections endpoint hit a
+three-second timeout and returned 503 because it hashed the entire source
+per chunk. It now bounds eligible rows and validates each source once
+within the same SQL snapshot. A long first filing could also exhaust
+the 24,000-character comparison allowance. Interleaving preserves excerpts
+from both sides. Tests in tests/test_filing_recovery.py cover tamper
+rejection and two-sided output. Parser fixes and remaining limitations
+are recorded in the per-filing audit.
+
+- On the separate restored copy, check-agent.py routed the AAPL supply-chain
+  question to Fundamental and Risk. The scoped LangChain filing_search
+  returned five exact annual excerpts with stable evidence IDs. The
+  LangGraph run interrupted after cache_lookup, released connections and
+  recovered twice with its original cutoff and pinned corpus. Cache identity
+  was stable on repeat and changed with cutoff or snapshot. No provider
+  cache hit was tested. At July 31 10:01:01 UTC no AAPL filing was eligible.
+  Validation rejected a different issuer, a fabricated forecast and an
+  unsupported profitability claim. The result was deterministic and partial,
+  with no model or news calls and no inferred DCF assumptions.
+- Chromium check-rag.cjs passed all six filings across three issuers.
+  Verified filing dates, report periods, SEC link targets without opening
+  them, Business on both annual reports, Risk Factors and MD&A throughout,
+  five hybrid results per issuer, exact passage inspection, both NVDA
+  comparison sources, the November 1 cutoff (August only), research transfer
+  and qualitative valuation context. No browser errors or external requests.
+  See rag-ui.log and rag-dashboard.log.
+- Recovered filing-focused.log with 38 passed, 0 failed, 0 skipped in
+  33.65 s and filing-full.log with 544 passed, 0 failed, 0 skipped in
+  347.70 s including the earlier 528-test baseline. Both precede the two
+  recovery fixes. The synthetic filing browser harness passed. The original
+  backtest reproduced 123 sessions, 85 trades, −0.6962% return and −0.2165
+  Sharpe (backtest-filing.json). Original fixtures unchanged.
+- After both fixes, `python -m pytest -q tests/test_filing*.py` on separate
+  market_filing_tests passed 80, failed 0, skipped 0 in 37.71 s
+  (recovery-tests.log). One upstream Starlette warning in the full and
+  affected runs. Counts overlap. No new full run or hosted CI claim.
+
+### Private recovery points and next action
+
+All four backup checksums passed. Preserve market-verified.dump,
+market-sec-verified.dump and pre-filings.dump. The pre-schema restore
+used market_pilot_pre_filing_restore. The completed post-index backup
+`$ROOT/market-filings-verified.dump` has SHA-256
+`3b9a34f378adaf3a5543ff62f184063048f3bb0cab6f332da8fb182c1a9b71e2`.
+Its separate restore market_filing_post_restore matched counts, source
+hashes, vectors and active snapshot. The checkpoint test used that copy.
+Keep recovery testing off the persistent pilot. To recheck the dump after
+sourcing the helper, run
+
+```bash
+(cd "$ROOT" && sha256sum -c SHA256SUMS-FILINGS)
+```
+
+Next, review the packet and the [bounded Yahoo snapshot proposal and
+separate NVDA verification plan](live-provider-validation.md#proposed-yahoo-current-snapshots).
+No further provider traffic is authorized. Test physical transport limits
+offline before any approved snapshot run. Groq, Tavily, Yahoo RSS and
+Gmail remain pending separately.

@@ -1,0 +1,2292 @@
+{
+  "version": "sec-real-v1",
+  "corpus": "a78184f610a9659fb370805a3590089e5e494ef41170009f0e107341a18aaed9",
+  "model": "98db3e4872536ae8be01232a588cfa6ecb8f8b17b4cc332a318b0565034c75e8",
+  "methodology": "exact-cosine-english-fts-or-rrf-v2",
+  "top_k": 5,
+  "rrf_k": 60,
+  "candidates": 40,
+  "preserve_filings_for_question": 23,
+  "queries": [
+    {
+      "id": 1,
+      "company": "AAPL",
+      "form": "10-K",
+      "sections": [
+        "1"
+      ],
+      "category": "direct",
+      "question": "What products and services generate Apple's revenue?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "filing:8e295e8b00da4b48d0ed89903c5cb76ed13927f9985bff01b4294958aa8addb4",
+          "filing:b1ff17d26b1a5df5776730b703b499335b1e2d393226b62ee289b495889eba3a",
+          "filing:82306974b59709640053fa45f262caa22edf4543a44ffe4fb0c9647d83cec790",
+          "filing:4ecd62d42fc8fe46db843d36395405ebdf5d35529a9bfcbd932140dc5c4d907a"
+        ],
+        "semantic": [
+          "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "filing:b1ff17d26b1a5df5776730b703b499335b1e2d393226b62ee289b495889eba3a",
+          "filing:a5280b8e8542023b56e64025aa9f8a0fcd4e45faa9a40cf61839e98cc43f4eba",
+          "filing:8e295e8b00da4b48d0ed89903c5cb76ed13927f9985bff01b4294958aa8addb4",
+          "filing:ff96a1406f135744bb6244b912870dba304d6e74c7f162b22e534509d2b9fff3"
+        ],
+        "hybrid": [
+          "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "filing:b1ff17d26b1a5df5776730b703b499335b1e2d393226b62ee289b495889eba3a",
+          "filing:8e295e8b00da4b48d0ed89903c5cb76ed13927f9985bff01b4294958aa8addb4",
+          "filing:a5280b8e8542023b56e64025aa9f8a0fcd4e45faa9a40cf61839e98cc43f4eba",
+          "filing:82306974b59709640053fa45f262caa22edf4543a44ffe4fb0c9647d83cec790"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1. Business",
+          "content_hash": "1e09ff87a8bf25bfd5ab748a4d1db73de9db1c0bad8b3358451cc9282c5a4d9c",
+          "id": "R01-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 8966,
+          "excerpt_end": 9320,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "company": "AAPL",
+      "form": "10-K",
+      "sections": [
+        "1a"
+      ],
+      "category": "direct",
+      "question": "What supply-chain risks does Apple disclose?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:14f77db9ddc12efbb932fae2bbfdf8fc7f026772c655274dc67131fcf50bc31b",
+          "filing:7313ad5e21e98599ced17dc15137ea4c61d0360b28db0693d5c8399a98eb0ad5",
+          "filing:9193ea6d33365526e1f260b0dae8a4c935512712942b83f6a374d4101c256573",
+          "filing:e2869ae6c6a3a1ba5cdd34f15fc30ce5dbafead60e7f690cd97b129298454332",
+          "filing:34218348791ef385abd013bfb51daf774c97e1982cb16285f6fa207b28554986"
+        ],
+        "semantic": [
+          "filing:42b83230cc2c074cd0c4a32d512fa1caf75965b0c272873df390bd23060bc49f",
+          "filing:7313ad5e21e98599ced17dc15137ea4c61d0360b28db0693d5c8399a98eb0ad5",
+          "filing:c1064d0ff9f5289f804d4ab21563d0d961bb0cecf1d2a8eb3d0eaccb067d1996",
+          "filing:34218348791ef385abd013bfb51daf774c97e1982cb16285f6fa207b28554986",
+          "filing:b1bb784d31f36fe9905cc1790073c79318fad7ed9e65e1abfb6a8d96942547c1"
+        ],
+        "hybrid": [
+          "filing:7313ad5e21e98599ced17dc15137ea4c61d0360b28db0693d5c8399a98eb0ad5",
+          "filing:42b83230cc2c074cd0c4a32d512fa1caf75965b0c272873df390bd23060bc49f",
+          "filing:34218348791ef385abd013bfb51daf774c97e1982cb16285f6fa207b28554986",
+          "filing:14f77db9ddc12efbb932fae2bbfdf8fc7f026772c655274dc67131fcf50bc31b",
+          "filing:4c4a580da203a3649cfc48635f5c66d71ada6ca3019ab6cf5d53c7dfd360c6e9"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:14f77db9ddc12efbb932fae2bbfdf8fc7f026772c655274dc67131fcf50bc31b",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "2952e9fcb8bd9fc1b0a7123ce0df177e07b492f7d35366923d531727654d4f03",
+          "id": "R02-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 109718,
+          "excerpt_end": 110071,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:42b83230cc2c074cd0c4a32d512fa1caf75965b0c272873df390bd23060bc49f",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "2848b30aac33519336a6ef271705268283925bb718576b310c5f6d78dca2e5c3",
+          "id": "R02-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 54414,
+          "excerpt_end": 54771,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:7313ad5e21e98599ced17dc15137ea4c61d0360b28db0693d5c8399a98eb0ad5",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "358120e6302acac5cf4e6ce57579be81ecf5cdb7a2244d87c4357b8a9f800ce7",
+          "id": "R02-3",
+          "selection": "rank_one",
+          "methods": [
+            "hybrid"
+          ],
+          "excerpt_start": 29368,
+          "excerpt_end": 29725,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "company": "AAPL",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "direct",
+      "question": "What drove changes in iPhone net sales?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:44b5d2c28af38d492ade778c7e5fef41d27d684c40f500caca7b05922dcc9649",
+          "filing:06be07d49640fc32b3e229f963b4599238178dedeff6b33c01dabfafc8bb9f04"
+        ],
+        "semantic": [
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:052ce925ec81f722febd2636a8d746be456f2143894838598f9891e09258554c",
+          "filing:ad6e575e355048ef4bec84da0dd4ca7baac7b8301f0f5e7fb5d1e280d3d4e1e4"
+        ],
+        "hybrid": [
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:44b5d2c28af38d492ade778c7e5fef41d27d684c40f500caca7b05922dcc9649",
+          "filing:06be07d49640fc32b3e229f963b4599238178dedeff6b33c01dabfafc8bb9f04"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "91415200016810703ea9b44b5d4ea98afaa8f1614e02fa402fb3c12bb004a367",
+          "id": "R03-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 39559,
+          "excerpt_end": 39917,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "b78707aa0e3432d1f84fbe7f6aa66bf631162e60322b7ecfaa51553b8890e8aa",
+          "id": "R03-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 41896,
+          "excerpt_end": 42251,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "company": "AAPL",
+      "form": "10-K",
+      "sections": [
+        "1",
+        "1a"
+      ],
+      "category": "multi-section",
+      "question": "How could competition affect pricing and margins?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:c183d8874f8d9a797b1457c96058115b70e07928af14feb88d2c4525fbb275eb",
+          "filing:dfea2f61fe2ea80a37cc732a2ea0c4813cee69af52550eb388da219a7a053355",
+          "filing:f9a2edfce35b45610b765aec5fd02d1fb47b0f5543ae2567ea4284f888165389",
+          "filing:46901a3673f8145a3e1e8feb95b3602f836a2405fa9b2f65880860811de5e02c",
+          "filing:8e295e8b00da4b48d0ed89903c5cb76ed13927f9985bff01b4294958aa8addb4"
+        ],
+        "semantic": [
+          "filing:8e4af085d20c6d685fb5b094eac8f1a896f8a2d33208926e370325b995620eff",
+          "filing:8e295e8b00da4b48d0ed89903c5cb76ed13927f9985bff01b4294958aa8addb4",
+          "filing:352e4245d2a35e1bd67e86a3046d5c0f1fed4a961231b0f5da186977276c2033",
+          "filing:614aac6965f917193c5e9443962232e1c4ab9d8092e984030aae6d3dff0d2b3f",
+          "filing:466d9a29cb523a6c08dcefd3519e766244856b796f8f2749040c6110772f47e3"
+        ],
+        "hybrid": [
+          "filing:8e4af085d20c6d685fb5b094eac8f1a896f8a2d33208926e370325b995620eff",
+          "filing:8e295e8b00da4b48d0ed89903c5cb76ed13927f9985bff01b4294958aa8addb4",
+          "filing:dfea2f61fe2ea80a37cc732a2ea0c4813cee69af52550eb388da219a7a053355",
+          "filing:c183d8874f8d9a797b1457c96058115b70e07928af14feb88d2c4525fbb275eb",
+          "filing:352e4245d2a35e1bd67e86a3046d5c0f1fed4a961231b0f5da186977276c2033"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:c183d8874f8d9a797b1457c96058115b70e07928af14feb88d2c4525fbb275eb",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "9b6072096c74059d6e26c277f0c4a6d425e988c96e1af3e54c3e3d374fec541b",
+          "id": "R04-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 107699,
+          "excerpt_end": 108055,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:8e4af085d20c6d685fb5b094eac8f1a896f8a2d33208926e370325b995620eff",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "02ce84f06dd5e7014a38d3be8145fdf5cfa3543b202f80128b640bfcf2ff8133",
+          "id": "R04-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 104907,
+          "excerpt_end": 105257,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "company": "AAPL",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "paraphrase",
+      "question": "How could changing trade rules disrupt Apple's sourcing?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:634b0962bf3d7e4a72c0c01933c90b313df2e4fed10f8d1f7b8908c6214ae684",
+          "filing:a2504f233488bb7924afeabd5a3bc8ae21326013b2feff3a66e281d44e52fe09",
+          "filing:4f2e3c523bbb1e26bf407abb11db393a506e066ae10da0ebc021060988097824",
+          "filing:42e67a0606f3730ab805dc8ba546bfdf5de13844f323df6eb24fb6a4f1e22fc7",
+          "filing:7bf4ec54f69eba4c5a5beaa40d3858ddcf9e3b212e6e99bf51f4a3079415bd0a"
+        ],
+        "semantic": [
+          "filing:634b0962bf3d7e4a72c0c01933c90b313df2e4fed10f8d1f7b8908c6214ae684",
+          "filing:42e67a0606f3730ab805dc8ba546bfdf5de13844f323df6eb24fb6a4f1e22fc7",
+          "filing:4f2e3c523bbb1e26bf407abb11db393a506e066ae10da0ebc021060988097824",
+          "filing:b0aab254632890bdf3d41c8e747593abf82331aae02fcc9cbf0cff465e961655",
+          "filing:4081eaa728094f41295d0f3b8e5a627f696e0b09f89898ab94173980f0abac43"
+        ],
+        "hybrid": [
+          "filing:634b0962bf3d7e4a72c0c01933c90b313df2e4fed10f8d1f7b8908c6214ae684",
+          "filing:42e67a0606f3730ab805dc8ba546bfdf5de13844f323df6eb24fb6a4f1e22fc7",
+          "filing:4f2e3c523bbb1e26bf407abb11db393a506e066ae10da0ebc021060988097824",
+          "filing:a2504f233488bb7924afeabd5a3bc8ae21326013b2feff3a66e281d44e52fe09",
+          "filing:b0aab254632890bdf3d41c8e747593abf82331aae02fcc9cbf0cff465e961655"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:634b0962bf3d7e4a72c0c01933c90b313df2e4fed10f8d1f7b8908c6214ae684",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "ccd02fd553c28216cdbb7dab54954726e2e57146ef64ea2da85e4fada2482274",
+          "id": "R05-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 71285,
+          "excerpt_end": 71643,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "company": "AAPL",
+      "form": "10-K",
+      "sections": [
+        "7"
+      ],
+      "category": "direct",
+      "question": "How does Apple describe liquidity and capital resources?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:e4d5340fe00d65258f72ceac971e88e773f901fdd3aed250e8b4a795c54f04c6",
+          "filing:694ccb032deb81d1e68e387d6acd71fc667c7c594da70b3c5a867b825879d3d1",
+          "filing:b6ec47e87b3ca508f8496a4e277aeda97732ba6a2248ec7e147f2c5b6fb877ef",
+          "filing:08dc9da2305a7bb98a531f77331c1c3331b7de92902740d714f62529826b120d",
+          "filing:0d647067c7d5da2eb59a4bf3622237de7ef8fe30575abdfe1301da93431fd184"
+        ],
+        "semantic": [
+          "filing:a065383a674d48078ce048798e612c966510822834f5f7e1f4489b7587f1e7a7",
+          "filing:768740b962962809a1ad53be8c89dd8a59450a03e8342c31ac3eb18ddb43690c",
+          "filing:0d647067c7d5da2eb59a4bf3622237de7ef8fe30575abdfe1301da93431fd184",
+          "filing:e4d5340fe00d65258f72ceac971e88e773f901fdd3aed250e8b4a795c54f04c6",
+          "filing:b26cae97135d0f7f61a436c1e792d7f0b1e6f21666b62b123b38ac4358246b7f"
+        ],
+        "hybrid": [
+          "filing:e4d5340fe00d65258f72ceac971e88e773f901fdd3aed250e8b4a795c54f04c6",
+          "filing:0d647067c7d5da2eb59a4bf3622237de7ef8fe30575abdfe1301da93431fd184",
+          "filing:694ccb032deb81d1e68e387d6acd71fc667c7c594da70b3c5a867b825879d3d1",
+          "filing:a065383a674d48078ce048798e612c966510822834f5f7e1f4489b7587f1e7a7",
+          "filing:768740b962962809a1ad53be8c89dd8a59450a03e8342c31ac3eb18ddb43690c"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:e4d5340fe00d65258f72ceac971e88e773f901fdd3aed250e8b4a795c54f04c6",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "17ea584281ffaa63266bfd71fa98cf63d21c6257658e765ee234b7b1dae8f214",
+          "id": "R06-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 137217,
+          "excerpt_end": 137576,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:a065383a674d48078ce048798e612c966510822834f5f7e1f4489b7587f1e7a7",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 7. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "644c276e0ea2fd1ca3755ea09b38909e3a2846e2ee8ba0e21430abdabea7d632",
+          "id": "R06-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 128305,
+          "excerpt_end": 128660,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "company": "AAPL",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "paraphrase",
+      "question": "What explains changes in earnings from services?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:44b5d2c28af38d492ade778c7e5fef41d27d684c40f500caca7b05922dcc9649",
+          "filing:ad6e575e355048ef4bec84da0dd4ca7baac7b8301f0f5e7fb5d1e280d3d4e1e4",
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:4aff1120f2bf40b3a190a042ab0bcda7d5ead8a39a77265f389cdf7d059cbad5"
+        ],
+        "semantic": [
+          "filing:ad6e575e355048ef4bec84da0dd4ca7baac7b8301f0f5e7fb5d1e280d3d4e1e4",
+          "filing:052ce925ec81f722febd2636a8d746be456f2143894838598f9891e09258554c",
+          "filing:21c3c19bc892600526fac5cf0472cfef6e98847644ca135bb29634265b9ecbea",
+          "filing:4d151b3974ce57d6e1ddfd91308db2c8eba74d918cdc86d3cb42c6548efb9bd9",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7"
+        ],
+        "hybrid": [
+          "filing:ad6e575e355048ef4bec84da0dd4ca7baac7b8301f0f5e7fb5d1e280d3d4e1e4",
+          "filing:44b5d2c28af38d492ade778c7e5fef41d27d684c40f500caca7b05922dcc9649",
+          "filing:4d151b3974ce57d6e1ddfd91308db2c8eba74d918cdc86d3cb42c6548efb9bd9",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:44b5d2c28af38d492ade778c7e5fef41d27d684c40f500caca7b05922dcc9649",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "7743e82673b98166a3646dc52f2ae223808ebf84606d4c701ae15a7082071565",
+          "id": "R07-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 46682,
+          "excerpt_end": 47037,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:ad6e575e355048ef4bec84da0dd4ca7baac7b8301f0f5e7fb5d1e280d3d4e1e4",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "9a3e324d59de0666af0512bb4f7592fb91504297df62119f3b9fa5095f17ad9e",
+          "id": "R07-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 43880,
+          "excerpt_end": 44228,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "company": "AAPL",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "historical",
+      "question": "Which business risks were public just before the July filing?",
+      "cutoff": "2026-07-31T10:01:01+00:00",
+      "runs": {
+        "keyword": [],
+        "semantic": [],
+        "hybrid": []
+      },
+      "review": [
+        {
+          "evidence_id": "filing:634b0962bf3d7e4a72c0c01933c90b313df2e4fed10f8d1f7b8908c6214ae684",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "ccd02fd553c28216cdbb7dab54954726e2e57146ef64ea2da85e4fada2482274",
+          "id": "R08-1",
+          "selection": "ineligible_control",
+          "methods": [],
+          "excerpt_start": 71679,
+          "excerpt_end": 72038,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "company": "AAPL",
+      "form": "10-K",
+      "sections": [
+        "1"
+      ],
+      "category": "wrong-company",
+      "question": "How does Apple describe Azure infrastructure revenue?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "filing:a5280b8e8542023b56e64025aa9f8a0fcd4e45faa9a40cf61839e98cc43f4eba",
+          "filing:ff96a1406f135744bb6244b912870dba304d6e74c7f162b22e534509d2b9fff3",
+          "filing:d2263ae332264961f1494d9424c8f1ef3d0432d1564836052a92f7befffefd08",
+          "filing:82306974b59709640053fa45f262caa22edf4543a44ffe4fb0c9647d83cec790"
+        ],
+        "semantic": [
+          "filing:ff96a1406f135744bb6244b912870dba304d6e74c7f162b22e534509d2b9fff3",
+          "filing:b1ff17d26b1a5df5776730b703b499335b1e2d393226b62ee289b495889eba3a",
+          "filing:a0173f519e0749fbaa73060f699e5f0079c70ed36170171c2af3928c6e126f64",
+          "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "filing:d2263ae332264961f1494d9424c8f1ef3d0432d1564836052a92f7befffefd08"
+        ],
+        "hybrid": [
+          "filing:ff96a1406f135744bb6244b912870dba304d6e74c7f162b22e534509d2b9fff3",
+          "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "filing:d2263ae332264961f1494d9424c8f1ef3d0432d1564836052a92f7befffefd08",
+          "filing:b1ff17d26b1a5df5776730b703b499335b1e2d393226b62ee289b495889eba3a",
+          "filing:a5280b8e8542023b56e64025aa9f8a0fcd4e45faa9a40cf61839e98cc43f4eba"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:506e94094ce438f98b41d987937e42b5559d2718bc121bba6e21584e3a76ce5b",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1. Business",
+          "content_hash": "1e09ff87a8bf25bfd5ab748a4d1db73de9db1c0bad8b3358451cc9282c5a4d9c",
+          "id": "R09-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 9538,
+          "excerpt_end": 9888,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:ff96a1406f135744bb6244b912870dba304d6e74c7f162b22e534509d2b9fff3",
+          "accession": "0000320193-26-000026",
+          "ticker": "AAPL",
+          "form": "10-K",
+          "filed": "2026-11-03",
+          "report_date": "2026-09-26",
+          "accepted_at": "2026-11-03T13:05:15+00:00",
+          "section_heading": "Item 1. Business",
+          "content_hash": "3a4235925c9e7488f7d153f7c011159a97c7e81297db8bf7d0aa2d6fbeb59105",
+          "id": "R09-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 17965,
+          "excerpt_end": 18318,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "a496a9c7afcd2c2fec3d3a4e02b795f875409bf10acba56175c067f21872e388",
+          "id": "R09-3",
+          "selection": "ineligible_control",
+          "methods": [],
+          "excerpt_start": 88666,
+          "excerpt_end": 89022,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "company": "AAPL",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "unanswerable",
+      "question": "What is the guaranteed 2035 iPhone unit sales figure?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:06be07d49640fc32b3e229f963b4599238178dedeff6b33c01dabfafc8bb9f04",
+          "filing:2af02ee02fdc9209bf2a4c398353a7a7f70e95dd827190b3f8ad3f1f0dc87bbd"
+        ],
+        "semantic": [
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:d7c0eeb767cae93f0f80650a498aed0ce0034abbf86d0239e7a4ea81bec023ac",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:ad6e575e355048ef4bec84da0dd4ca7baac7b8301f0f5e7fb5d1e280d3d4e1e4"
+        ],
+        "hybrid": [
+          "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "filing:7f8696e40c01c4f00e3bca374710218ff5723a790bc60aa7b5bc380a132919f7",
+          "filing:06be07d49640fc32b3e229f963b4599238178dedeff6b33c01dabfafc8bb9f04",
+          "filing:d7c0eeb767cae93f0f80650a498aed0ce0034abbf86d0239e7a4ea81bec023ac"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "91415200016810703ea9b44b5d4ea98afaa8f1614e02fa402fb3c12bb004a367",
+          "id": "R10-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 39633,
+          "excerpt_end": 39990,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:5195a30394b86ccb5bbea8542ca4b0427fbdf292c3a14777c97d698bb49b8bc3",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "b78707aa0e3432d1f84fbe7f6aa66bf631162e60322b7ecfaa51553b8890e8aa",
+          "id": "R10-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 41896,
+          "excerpt_end": 42251,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "company": "MSFT",
+      "form": "10-K",
+      "sections": [
+        "1"
+      ],
+      "category": "direct",
+      "question": "What products and services does Microsoft sell?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "filing:29f369e1113fbc93c224713b4cea9044792dc6631965cc2f02044070a3b347a1",
+          "filing:b1fd77e010a6d7bc73fbe87f450f735784192c0ff532dbb59b1b8274a4c8417e",
+          "filing:ca0ccee3cb13d35d6c450c3fb6cfa9fbf87ee537d05755a788f829ec03241144",
+          "filing:d1a95583458b7b2ac86113658bc086ceffe51859edd69532d6d85f15fecfc070"
+        ],
+        "semantic": [
+          "filing:9561f0d6d1fa914def4ff8a16ae72fb77714abcade863e0972dbf6d0952c1558",
+          "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "filing:b1fd77e010a6d7bc73fbe87f450f735784192c0ff532dbb59b1b8274a4c8417e",
+          "filing:687bc66f2b9a216b037ade858479fcd4942a41a633f80fde76bdbd56463fb2c2",
+          "filing:cbdace8dbfdbfcafac3fc5b181e689ea5631e9c50c5014bca697b29acd19e6f0"
+        ],
+        "hybrid": [
+          "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "filing:b1fd77e010a6d7bc73fbe87f450f735784192c0ff532dbb59b1b8274a4c8417e",
+          "filing:9561f0d6d1fa914def4ff8a16ae72fb77714abcade863e0972dbf6d0952c1558",
+          "filing:29f369e1113fbc93c224713b4cea9044792dc6631965cc2f02044070a3b347a1",
+          "filing:687bc66f2b9a216b037ade858479fcd4942a41a633f80fde76bdbd56463fb2c2"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1. BUSINESS",
+          "content_hash": "8a594455dfc09bdcf101f7c04beb6140a923658a6e10ad361ee4be82b53efc96",
+          "id": "R11-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 15483,
+          "excerpt_end": 15834,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:9561f0d6d1fa914def4ff8a16ae72fb77714abcade863e0972dbf6d0952c1558",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1. BUSINESS",
+          "content_hash": "ace15d8ee230cb7fffc88820e4732fc0615ad210378b32ab5e9759dd007bb9b0",
+          "id": "R11-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 26681,
+          "excerpt_end": 27039,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "company": "MSFT",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "direct",
+      "question": "How does Microsoft describe its cloud and AI infrastructure investments?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:558647cba0af01ad1baf08a1fc2c0deff9a4e02abd3d1aa2aa6458a4bc7184a7",
+          "filing:b74eb97ff3685ef20d3be29ad1c7b2ac20623be43d8fa82a57e5383b6b54601a",
+          "filing:93e254025959908b5fcd0e7836874dbb8269474330bfe859e6791fb319bd8a58"
+        ],
+        "semantic": [
+          "filing:ff35a783779797fafb1a8e65add8ea55bf5fd4f0ba2f94a8dd164192df1f8871",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:93e254025959908b5fcd0e7836874dbb8269474330bfe859e6791fb319bd8a58",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b",
+          "filing:7a056c6113b09791ea1402423e00f04f2bb45e788b05c48e87a3df62c46640e9"
+        ],
+        "hybrid": [
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "filing:ff35a783779797fafb1a8e65add8ea55bf5fd4f0ba2f94a8dd164192df1f8871",
+          "filing:93e254025959908b5fcd0e7836874dbb8269474330bfe859e6791fb319bd8a58",
+          "filing:7a056c6113b09791ea1402423e00f04f2bb45e788b05c48e87a3df62c46640e9"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "a496a9c7afcd2c2fec3d3a4e02b795f875409bf10acba56175c067f21872e388",
+          "id": "R12-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 88430,
+          "excerpt_end": 88789,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:ff35a783779797fafb1a8e65add8ea55bf5fd4f0ba2f94a8dd164192df1f8871",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "e5f3d160cba92bdcd5336d26c81857ccc292791cbb9dbf1fb7d500f2d5572650",
+          "id": "R12-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 76087,
+          "excerpt_end": 76443,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "7c93e4597dba2c1895b66ea317e61b3e14a4097949fc9063bc077a5904046a88",
+          "id": "R12-3",
+          "selection": "rank_one",
+          "methods": [
+            "hybrid"
+          ],
+          "excerpt_start": 73202,
+          "excerpt_end": 73560,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "company": "MSFT",
+      "form": "10-K",
+      "sections": [
+        "7"
+      ],
+      "category": "direct",
+      "question": "What does Microsoft disclose about capital expenditure?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:37591aef6363025b4e8e6598d258add0674811e302d42e9d47f48f08572d93c8",
+          "filing:f14ac6c8cd487e9d69d1445100fc54a643aa266be462b762b1fe781226071692",
+          "filing:953bbd4a71128b222f4f9d8ffd8a99a5897b2a6c4bcb1860b8fd87945b4c315f",
+          "filing:c621feaa890bd8dd836f2df23108ebc1c49234b76aaae231f7be005064bdeb05",
+          "filing:2eb1f0ce5e56dd9cd3a4ab1cc55e7e2c00438da8fd130c0ccffdf086e54f0fdb"
+        ],
+        "semantic": [
+          "filing:269c9c18195bb7f5ea1fe4c1731ffed183ebf5e54ef80fb33d306cc9e8222d02",
+          "filing:e679aabeaceecf007ebb3cee5ec70be834e2b47ec657f94a50003372c398caa0",
+          "filing:3c10e09c48226a216ae7bddca8863ac9185a4b004d96319e2119f8f5d5d297fa",
+          "filing:37591aef6363025b4e8e6598d258add0674811e302d42e9d47f48f08572d93c8",
+          "filing:f14ac6c8cd487e9d69d1445100fc54a643aa266be462b762b1fe781226071692"
+        ],
+        "hybrid": [
+          "filing:37591aef6363025b4e8e6598d258add0674811e302d42e9d47f48f08572d93c8",
+          "filing:f14ac6c8cd487e9d69d1445100fc54a643aa266be462b762b1fe781226071692",
+          "filing:e679aabeaceecf007ebb3cee5ec70be834e2b47ec657f94a50003372c398caa0",
+          "filing:269c9c18195bb7f5ea1fe4c1731ffed183ebf5e54ef80fb33d306cc9e8222d02",
+          "filing:953bbd4a71128b222f4f9d8ffd8a99a5897b2a6c4bcb1860b8fd87945b4c315f"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:37591aef6363025b4e8e6598d258add0674811e302d42e9d47f48f08572d93c8",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 7. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "7df85ef0cb55e0bbe8d6427e93bbda0613e35ce69e8664a57b96f831bd6e8228",
+          "id": "R13-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 159153,
+          "excerpt_end": 159503,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:269c9c18195bb7f5ea1fe4c1731ffed183ebf5e54ef80fb33d306cc9e8222d02",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 7. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "cf7b8eb017483bad6c35f3333240f034cb2eba5381632d445d2829a4b52fcbcb",
+          "id": "R13-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 142117,
+          "excerpt_end": 142475,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "company": "MSFT",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "paraphrase",
+      "question": "What could constrain the availability of computing capacity?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:1827a867e0e72a86099526f8416f0cbf70ae0a8380a82ec91953a798ced30fe7",
+          "filing:486b04172749ffa84e9b865a56a01cc0e6672c2dc39646887161c69bcb8aa503",
+          "filing:26c122b97cf00f5723dbdf6d52b1299e474e602b7cd9f8febcfe3abd033e4d1c",
+          "filing:09decaeeb44d07ced95b1c3c7a8130db0888fa7614033ba995d362e2ae12c6af",
+          "filing:03fef4e9adaf293323b6cbff3c9ab945d5178a4b04471ebc4cf15ec52850c7ef"
+        ],
+        "semantic": [
+          "filing:486b04172749ffa84e9b865a56a01cc0e6672c2dc39646887161c69bcb8aa503",
+          "filing:1827a867e0e72a86099526f8416f0cbf70ae0a8380a82ec91953a798ced30fe7",
+          "filing:03fef4e9adaf293323b6cbff3c9ab945d5178a4b04471ebc4cf15ec52850c7ef",
+          "filing:d1420cf7f9e10e1a272e75a1010859e3ed736172d34973945d0aaac0be2791d0",
+          "filing:2e8de1555229bedbe1d907d625af2db45c93e5ce981ff4797710053e17ccbe90"
+        ],
+        "hybrid": [
+          "filing:1827a867e0e72a86099526f8416f0cbf70ae0a8380a82ec91953a798ced30fe7",
+          "filing:486b04172749ffa84e9b865a56a01cc0e6672c2dc39646887161c69bcb8aa503",
+          "filing:03fef4e9adaf293323b6cbff3c9ab945d5178a4b04471ebc4cf15ec52850c7ef",
+          "filing:2e8de1555229bedbe1d907d625af2db45c93e5ce981ff4797710053e17ccbe90",
+          "filing:d1420cf7f9e10e1a272e75a1010859e3ed736172d34973945d0aaac0be2791d0"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:1827a867e0e72a86099526f8416f0cbf70ae0a8380a82ec91953a798ced30fe7",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 1A. RISK FACTORS",
+          "content_hash": "d96a2b8d497180eae4f048ac0f0b2aa4bada1a22be8ef33779956b32f751fc21",
+          "id": "R14-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 167815,
+          "excerpt_end": 168172,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:486b04172749ffa84e9b865a56a01cc0e6672c2dc39646887161c69bcb8aa503",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 1A. RISK FACTORS",
+          "content_hash": "96bad80a9d5da33e7420cc60fec5b89401b39a98bdfa1e40eade844bf7983d76",
+          "id": "R14-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 174195,
+          "excerpt_end": 174548,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "company": "MSFT",
+      "form": "10-K",
+      "sections": [
+        "1",
+        "1a"
+      ],
+      "category": "multi-section",
+      "question": "How does competition in cloud services affect Microsoft's strategy?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "filing:b1fd77e010a6d7bc73fbe87f450f735784192c0ff532dbb59b1b8274a4c8417e",
+          "filing:f71c16d780df0e66b157238c46d52eb709636b96664f8a09c133b0641bde595c",
+          "filing:29f369e1113fbc93c224713b4cea9044792dc6631965cc2f02044070a3b347a1",
+          "filing:2e82624f3921abf4258b13f68b007d8edbaec2d48c3ac5bfe8f7bf341d174189"
+        ],
+        "semantic": [
+          "filing:4f97c6c279656743288f2d04c14a98b5ab78aa47e4727a87a7751591e0b2c7ff",
+          "filing:f71c16d780df0e66b157238c46d52eb709636b96664f8a09c133b0641bde595c",
+          "filing:3d0ab9459f41a4fcae58868544a5379dff953b3f0ef50189963c9ff62a7d8a83",
+          "filing:f6a2b88ae047f61223ccd9377e3d9a4d75083b8700a084f8da9249deebbdfd74",
+          "filing:cbd63ae629361fe6f21f34ad0ba7709045488fbb3e93ef06165efd99bfcf2bda"
+        ],
+        "hybrid": [
+          "filing:f71c16d780df0e66b157238c46d52eb709636b96664f8a09c133b0641bde595c",
+          "filing:4f97c6c279656743288f2d04c14a98b5ab78aa47e4727a87a7751591e0b2c7ff",
+          "filing:f6a2b88ae047f61223ccd9377e3d9a4d75083b8700a084f8da9249deebbdfd74",
+          "filing:cbd63ae629361fe6f21f34ad0ba7709045488fbb3e93ef06165efd99bfcf2bda",
+          "filing:2e82624f3921abf4258b13f68b007d8edbaec2d48c3ac5bfe8f7bf341d174189"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1. BUSINESS",
+          "content_hash": "8a594455dfc09bdcf101f7c04beb6140a923658a6e10ad361ee4be82b53efc96",
+          "id": "R15-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 15483,
+          "excerpt_end": 15834,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:4f97c6c279656743288f2d04c14a98b5ab78aa47e4727a87a7751591e0b2c7ff",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1. BUSINESS",
+          "content_hash": "882217b91cc3afdb9b8b9eff4b4ad3eb29c1593f801148d4e58568c9dabc6f49",
+          "id": "R15-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 24638,
+          "excerpt_end": 24994,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:f71c16d780df0e66b157238c46d52eb709636b96664f8a09c133b0641bde595c",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1A. RISK FACTORS",
+          "content_hash": "ab70ba68de462f47aa0978cb5d04d8a56d7bdcc6432827e85ab9c84f691e8e19",
+          "id": "R15-3",
+          "selection": "rank_one",
+          "methods": [
+            "hybrid"
+          ],
+          "excerpt_start": 61427,
+          "excerpt_end": 61774,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "company": "MSFT",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "direct",
+      "question": "What drove Azure revenue growth?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b",
+          "filing:7a056c6113b09791ea1402423e00f04f2bb45e788b05c48e87a3df62c46640e9",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c"
+        ],
+        "semantic": [
+          "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "filing:7a056c6113b09791ea1402423e00f04f2bb45e788b05c48e87a3df62c46640e9"
+        ],
+        "hybrid": [
+          "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b",
+          "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:7a056c6113b09791ea1402423e00f04f2bb45e788b05c48e87a3df62c46640e9"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "a496a9c7afcd2c2fec3d3a4e02b795f875409bf10acba56175c067f21872e388",
+          "id": "R16-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 88509,
+          "excerpt_end": 88860,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "company": "MSFT",
+      "form": "10-K",
+      "sections": [
+        "7"
+      ],
+      "category": "historical",
+      "question": "What did management disclose about liquidity before the October filing?",
+      "cutoff": "2026-10-28T20:07:38+00:00",
+      "runs": {
+        "keyword": [
+          "filing:c621feaa890bd8dd836f2df23108ebc1c49234b76aaae231f7be005064bdeb05",
+          "filing:2eb1f0ce5e56dd9cd3a4ab1cc55e7e2c00438da8fd130c0ccffdf086e54f0fdb",
+          "filing:e679aabeaceecf007ebb3cee5ec70be834e2b47ec657f94a50003372c398caa0",
+          "filing:03af0d081b01f4fbd265615d5306d0db3477196dc7a526798cde709bbf429543",
+          "filing:154cc806f9941f52542263b2c7ca605890e19822a6f3adcfc95dcf4e028d14e4"
+        ],
+        "semantic": [
+          "filing:c621feaa890bd8dd836f2df23108ebc1c49234b76aaae231f7be005064bdeb05",
+          "filing:b79ea990910c67aabf696cd7abda79f6f16f23c4d7cfb1c83a530e5aefedb4f3",
+          "filing:18b829e4f5426e5d80b9469f19f86075e06ad47b5262f74a91fab4bce8938ddb",
+          "filing:269c9c18195bb7f5ea1fe4c1731ffed183ebf5e54ef80fb33d306cc9e8222d02",
+          "filing:3f86f80648e33c264869655bbd52ed1c0b4361da53ad834fbb947366ae82d0b0"
+        ],
+        "hybrid": [
+          "filing:c621feaa890bd8dd836f2df23108ebc1c49234b76aaae231f7be005064bdeb05",
+          "filing:e679aabeaceecf007ebb3cee5ec70be834e2b47ec657f94a50003372c398caa0",
+          "filing:b79ea990910c67aabf696cd7abda79f6f16f23c4d7cfb1c83a530e5aefedb4f3",
+          "filing:3f86f80648e33c264869655bbd52ed1c0b4361da53ad834fbb947366ae82d0b0",
+          "filing:154cc806f9941f52542263b2c7ca605890e19822a6f3adcfc95dcf4e028d14e4"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:c621feaa890bd8dd836f2df23108ebc1c49234b76aaae231f7be005064bdeb05",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 7. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "9e6278bd0f7256ad97b1f99a4dc7cd39ab3710b831069317b039ac3ba9f736fd",
+          "id": "R17-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 171299,
+          "excerpt_end": 171655,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "company": "MSFT",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "historical",
+      "question": "What regulatory risks were disclosed in the quarter just before acceptance?",
+      "cutoff": "2026-10-28T20:07:38+00:00",
+      "runs": {
+        "keyword": [],
+        "semantic": [],
+        "hybrid": []
+      },
+      "review": [
+        {
+          "evidence_id": "filing:1827a867e0e72a86099526f8416f0cbf70ae0a8380a82ec91953a798ced30fe7",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 1A. RISK FACTORS",
+          "content_hash": "d96a2b8d497180eae4f048ac0f0b2aa4bada1a22be8ef33779956b32f751fc21",
+          "id": "R18-1",
+          "selection": "ineligible_control",
+          "methods": [],
+          "excerpt_start": 167675,
+          "excerpt_end": 168031,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "company": "MSFT",
+      "form": "10-K",
+      "sections": [
+        "1"
+      ],
+      "category": "wrong-company",
+      "question": "How does Microsoft describe its iPhone product line?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "filing:29f369e1113fbc93c224713b4cea9044792dc6631965cc2f02044070a3b347a1",
+          "filing:d1a95583458b7b2ac86113658bc086ceffe51859edd69532d6d85f15fecfc070",
+          "filing:61fdb94bec0ab902e61fbcb62e5a3c9d2fc483b37a2a0340802b968d77c1f3e5",
+          "filing:ca0ccee3cb13d35d6c450c3fb6cfa9fbf87ee537d05755a788f829ec03241144"
+        ],
+        "semantic": [
+          "filing:cbdace8dbfdbfcafac3fc5b181e689ea5631e9c50c5014bca697b29acd19e6f0",
+          "filing:687bc66f2b9a216b037ade858479fcd4942a41a633f80fde76bdbd56463fb2c2",
+          "filing:9561f0d6d1fa914def4ff8a16ae72fb77714abcade863e0972dbf6d0952c1558",
+          "filing:21b0785f0ae4aeb9214544a2d106e950c0a5cc73efae3893e687020603e923a0",
+          "filing:d1a95583458b7b2ac86113658bc086ceffe51859edd69532d6d85f15fecfc070"
+        ],
+        "hybrid": [
+          "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "filing:d1a95583458b7b2ac86113658bc086ceffe51859edd69532d6d85f15fecfc070",
+          "filing:29f369e1113fbc93c224713b4cea9044792dc6631965cc2f02044070a3b347a1",
+          "filing:687bc66f2b9a216b037ade858479fcd4942a41a633f80fde76bdbd56463fb2c2",
+          "filing:cbdace8dbfdbfcafac3fc5b181e689ea5631e9c50c5014bca697b29acd19e6f0"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:e2e8d763ea95143a6a2dde8bb4a627a7722b3a1a4dc3fad8270b6b4c576400e3",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1. BUSINESS",
+          "content_hash": "8a594455dfc09bdcf101f7c04beb6140a923658a6e10ad361ee4be82b53efc96",
+          "id": "R19-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 15483,
+          "excerpt_end": 15834,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:cbdace8dbfdbfcafac3fc5b181e689ea5631e9c50c5014bca697b29acd19e6f0",
+          "accession": "0001193125-26-323660",
+          "ticker": "MSFT",
+          "form": "10-K",
+          "filed": "2026-07-29",
+          "report_date": "2026-06-30",
+          "accepted_at": "2026-07-29T20:08:01+00:00",
+          "section_heading": "ITEM 1. BUSINESS",
+          "content_hash": "ace5610805fd2aeb2a44a32aef8a4de6bdab11eb6169bb4d9cba5624b3d326c9",
+          "id": "R19-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 28874,
+          "excerpt_end": 29229,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:27c10c03e40ca40f5946126672654cc70ee6c6a64b02f2dc8327346243d3360f",
+          "accession": "0000320193-26-000020",
+          "ticker": "AAPL",
+          "form": "10-Q",
+          "filed": "2026-07-31",
+          "report_date": "2026-06-27",
+          "accepted_at": "2026-07-31T10:01:02+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "91415200016810703ea9b44b5d4ea98afaa8f1614e02fa402fb3c12bb004a367",
+          "id": "R19-3",
+          "selection": "ineligible_control",
+          "methods": [],
+          "excerpt_start": 39559,
+          "excerpt_end": 39917,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "company": "MSFT",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "unanswerable",
+      "question": "What is the board's guaranteed 2035 AI profit margin?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "filing:0a3fdf7dcc46b686c7482c75dffd15c2ce88490da7184da3b86c97f3d0448fcc",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b",
+          "filing:cebd25aec07ade5b487f0c4c713902a2fb58f03d4f3cd0eb64092528a91f4424",
+          "filing:22e020cc43a9bbf527843992f7a49521112472762a22bd2c615ad67d1dcc455f"
+        ],
+        "semantic": [
+          "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:450e0d6c3e97495640e10722eb43c05854d0d297087d79200bd9c4635914755a",
+          "filing:0a3fdf7dcc46b686c7482c75dffd15c2ce88490da7184da3b86c97f3d0448fcc",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b"
+        ],
+        "hybrid": [
+          "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "filing:0a3fdf7dcc46b686c7482c75dffd15c2ce88490da7184da3b86c97f3d0448fcc",
+          "filing:5a3adb7f5af17832448ed0ad41671801e8f3ec8fbfd2cbe5174de55940cfc66c",
+          "filing:974126dbf40e1d850a0750c4d3fa394f428a9322a2e635b7e49351aff6e3d81b",
+          "filing:22e020cc43a9bbf527843992f7a49521112472762a22bd2c615ad67d1dcc455f"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:19b4e6ba89e37a3cf107087d64e6515d68e1a079c344c0e175eabab10948404d",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "ece360ad25c088cc005f21e3d8c6280c0e5c3922c3e5284c304588f69698a4c7",
+          "id": "R20-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 86306,
+          "excerpt_end": 86664,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "direct",
+      "question": "What competitive risks does NVIDIA identify?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "filing:6f51d7f7325a0ae498dde18b1b785f93707df6d440ff1d728357c0910e26a15f",
+          "filing:8eac53510bef5f9f61086169fff6ac769a88dba169bee61f9c3af47d79ec5739"
+        ],
+        "semantic": [
+          "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "filing:10e7b124913317f3b5b7b0d589afed057bad052ece76743607ee6cc29dfbaea5",
+          "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "filing:9aac1f746224b5f3859f83f478e48660c5bd75fbc09785dec57ee3babafb840b",
+          "filing:16bd9074a9a050068e6f9b33c45a404ef2daf998cdc1982281d15466a1bca48c"
+        ],
+        "hybrid": [
+          "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "filing:8eac53510bef5f9f61086169fff6ac769a88dba169bee61f9c3af47d79ec5739"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "accession": "0001045810-26-000101",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-12-09",
+          "report_date": "2026-10-25",
+          "accepted_at": "2026-12-09T21:41:29+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "72659b9fa98dcfd2d6fa69c310c627504defa1df834d1da05c7bfae82d9fab20",
+          "id": "R21-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 144709,
+          "excerpt_end": 145061,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "accession": "0001045810-26-000101",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-12-09",
+          "report_date": "2026-10-25",
+          "accepted_at": "2026-12-09T21:41:29+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "beff67da8e8ba0f23d8711104ebe543793e78374dd94cb797f24331fed6d1df0",
+          "id": "R21-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 199028,
+          "excerpt_end": 199387,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "direct",
+      "question": "What regulatory or export restrictions does NVIDIA discuss?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "filing:ce43f4f0381bd11b57137b19327eaa5b1db55d7ff764eea48a2b9d886c8b7bd2",
+          "filing:a4ba631ca8ce0c494d19fc2fccf05acf19692bf62190953afd50cc247817641d",
+          "filing:cb9455a860b642ee5ee64fa0902fc381e7b37225e84ab5f681d4fee33f54c531",
+          "filing:10e7b124913317f3b5b7b0d589afed057bad052ece76743607ee6cc29dfbaea5"
+        ],
+        "semantic": [
+          "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "filing:ce43f4f0381bd11b57137b19327eaa5b1db55d7ff764eea48a2b9d886c8b7bd2",
+          "filing:10e7b124913317f3b5b7b0d589afed057bad052ece76743607ee6cc29dfbaea5",
+          "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "filing:47a30ab0bd11b88e4cdeec1ae7b78da6de6fd465d2f3f08ead034c46a0105f18"
+        ],
+        "hybrid": [
+          "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "filing:ce43f4f0381bd11b57137b19327eaa5b1db55d7ff764eea48a2b9d886c8b7bd2",
+          "filing:10e7b124913317f3b5b7b0d589afed057bad052ece76743607ee6cc29dfbaea5",
+          "filing:a4ba631ca8ce0c494d19fc2fccf05acf19692bf62190953afd50cc247817641d",
+          "filing:47a30ab0bd11b88e4cdeec1ae7b78da6de6fd465d2f3f08ead034c46a0105f18"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "f4b0a4320650d06850c3b623a32ad9dad72d0477bca6daa4d197d018009b20c5",
+          "id": "R22-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 135541,
+          "excerpt_end": 135890,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "comparison",
+      "question": "How have NVIDIA's risk disclosures changed between the two authorized quarterly filings?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "filing:ae354a302a6ad63419ff731c717e97bfc1659c68aa530197bd51b42dc6471d6e",
+          "filing:0219ba132fbc67c23ef89416ad1fcd912486691c757f85531298e965910f1bd9",
+          "filing:8eac53510bef5f9f61086169fff6ac769a88dba169bee61f9c3af47d79ec5739"
+        ],
+        "semantic": [
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "filing:ae354a302a6ad63419ff731c717e97bfc1659c68aa530197bd51b42dc6471d6e",
+          "filing:8eac53510bef5f9f61086169fff6ac769a88dba169bee61f9c3af47d79ec5739",
+          "filing:751fc1cc3694b8f1224a916515aadba80460efc64608fb46f8b72d8d3d598ef1"
+        ],
+        "hybrid": [
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "filing:ae354a302a6ad63419ff731c717e97bfc1659c68aa530197bd51b42dc6471d6e",
+          "filing:8eac53510bef5f9f61086169fff6ac769a88dba169bee61f9c3af47d79ec5739",
+          "filing:47a30ab0bd11b88e4cdeec1ae7b78da6de6fd465d2f3f08ead034c46a0105f18"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "e33b587003fb9a8c52221ec26660b3a3c5a7f253d19eff50e57725bea91d0f93",
+          "id": "R23-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 108782,
+          "excerpt_end": 109139,
+          "proposed_grade": 1,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "1",
+        "1a"
+      ],
+      "category": "multi-section",
+      "question": "What customer concentration and loss-of-business risks does NVIDIA disclose?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:8b487bb238df68480de9196478b9e083b52cd088a143c9a3e2e62d5d3a402812",
+          "filing:b46c6f9306c35d5f2db6ae1f6b645688400233994b4008baa4e239f504d95bcf",
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75",
+          "filing:4f379a004d73c007f133fc5de5de01c3e2e9a51d66349494c9181857e5bdcdd3"
+        ],
+        "semantic": [
+          "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "filing:8b487bb238df68480de9196478b9e083b52cd088a143c9a3e2e62d5d3a402812",
+          "filing:751fc1cc3694b8f1224a916515aadba80460efc64608fb46f8b72d8d3d598ef1",
+          "filing:e0efda7951e4fa44f17977a1beae782b4edab5830b35ae6a36678133a756f978",
+          "filing:b46c6f9306c35d5f2db6ae1f6b645688400233994b4008baa4e239f504d95bcf"
+        ],
+        "hybrid": [
+          "filing:8b487bb238df68480de9196478b9e083b52cd088a143c9a3e2e62d5d3a402812",
+          "filing:b46c6f9306c35d5f2db6ae1f6b645688400233994b4008baa4e239f504d95bcf",
+          "filing:a36e14f943ab8b4645416efcff23cb490d3d8fef1469342c045d90b22684b233",
+          "filing:751fc1cc3694b8f1224a916515aadba80460efc64608fb46f8b72d8d3d598ef1",
+          "filing:47eb328165c6060d999a6743ebc67a8176d0621e6c4232ed1af59b0c285f4f75"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:8b487bb238df68480de9196478b9e083b52cd088a143c9a3e2e62d5d3a402812",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 1. Financial Statements (Unaudited)",
+          "content_hash": "d9de664a7615d979e0837b379b0dde6e09c59f82cf632278d17b1b5942ca16bf",
+          "id": "R24-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "hybrid"
+          ],
+          "excerpt_start": 62768,
+          "excerpt_end": 63123,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:b9c145b5c649cab47f356216cd473afaf9039b471a970af3bcd7bad5c03700d2",
+          "accession": "0001045810-26-000101",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-12-09",
+          "report_date": "2026-10-25",
+          "accepted_at": "2026-12-09T21:41:29+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "beff67da8e8ba0f23d8711104ebe543793e78374dd94cb797f24331fed6d1df0",
+          "id": "R24-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 199028,
+          "excerpt_end": 199387,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "direct",
+      "question": "What drove Data Center revenue?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:f173ece7ae6b8e9bca2bb1bd4913c03a0003620e972990be75b5fcc878c7b773",
+          "filing:9e608d3fc8aa98604b6548d83d566568d7ec38bce126e890b45a34bb918a4a3a",
+          "filing:cb4de0df2643cc78d3194015853b761aaba62d7f6dca6bde3dfa575efabc501d",
+          "filing:0fa8f7ec1de8b64a77c341b843685a9ee985825eb7de397caa34f44a1b39f894",
+          "filing:466ca8261a8814ef2f07fc4a043f004c72486598a6dfc641699360e3fd0e57f3"
+        ],
+        "semantic": [
+          "filing:9e608d3fc8aa98604b6548d83d566568d7ec38bce126e890b45a34bb918a4a3a",
+          "filing:0fa8f7ec1de8b64a77c341b843685a9ee985825eb7de397caa34f44a1b39f894",
+          "filing:171d1383c4f35f461b2d8a274bbcaba61e6584a20902e8c66fee3d0ce23e019e",
+          "filing:f173ece7ae6b8e9bca2bb1bd4913c03a0003620e972990be75b5fcc878c7b773",
+          "filing:1ebaf28917d95be8938a12bb255d09da2fb04d3239e66957e553f4219abddb0b"
+        ],
+        "hybrid": [
+          "filing:9e608d3fc8aa98604b6548d83d566568d7ec38bce126e890b45a34bb918a4a3a",
+          "filing:f173ece7ae6b8e9bca2bb1bd4913c03a0003620e972990be75b5fcc878c7b773",
+          "filing:0fa8f7ec1de8b64a77c341b843685a9ee985825eb7de397caa34f44a1b39f894",
+          "filing:cb4de0df2643cc78d3194015853b761aaba62d7f6dca6bde3dfa575efabc501d",
+          "filing:171d1383c4f35f461b2d8a274bbcaba61e6584a20902e8c66fee3d0ce23e019e"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:f173ece7ae6b8e9bca2bb1bd4913c03a0003620e972990be75b5fcc878c7b773",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "0c731088448270e0d4218f201e0c35a4a379680a1d9130b3ac3ca263665ba6cf",
+          "id": "R25-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 83196,
+          "excerpt_end": 83550,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:9e608d3fc8aa98604b6548d83d566568d7ec38bce126e890b45a34bb918a4a3a",
+          "accession": "0001045810-26-000101",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-12-09",
+          "report_date": "2026-10-25",
+          "accepted_at": "2026-12-09T21:41:29+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "aef15a3e4dca8103caa84eb305cf3fa80aa1d8fa65ba8ce5d6d0f63d3acfc88e",
+          "id": "R25-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 109277,
+          "excerpt_end": 109634,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "paraphrase",
+      "question": "What could happen if outside factories cannot deliver enough chips?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:3613df3823cac7580ef4a2098a70ea7fd1f72b396d79d49b924c0d6cc822eab0",
+          "filing:9aac1f746224b5f3859f83f478e48660c5bd75fbc09785dec57ee3babafb840b",
+          "filing:a4ba631ca8ce0c494d19fc2fccf05acf19692bf62190953afd50cc247817641d",
+          "filing:ce43f4f0381bd11b57137b19327eaa5b1db55d7ff764eea48a2b9d886c8b7bd2",
+          "filing:bc3bf3c8923541182e1965bbdd0d5043f2e271613ca883767bcf88dddb52d827"
+        ],
+        "semantic": [
+          "filing:62af6cd330eee4ece8f4916aa0211a49a23534444c62f212a102e12e86358244",
+          "filing:9aac1f746224b5f3859f83f478e48660c5bd75fbc09785dec57ee3babafb840b",
+          "filing:370bf465612a9c139e097cc9ab3bf72e53729c36bf4c7e321daf17efd77544db",
+          "filing:0219ba132fbc67c23ef89416ad1fcd912486691c757f85531298e965910f1bd9",
+          "filing:0b18d2fed619788eda74eaa1657ef43f1d0ea22ac2a994efa91d3e4dc7a45842"
+        ],
+        "hybrid": [
+          "filing:9aac1f746224b5f3859f83f478e48660c5bd75fbc09785dec57ee3babafb840b",
+          "filing:62af6cd330eee4ece8f4916aa0211a49a23534444c62f212a102e12e86358244",
+          "filing:0219ba132fbc67c23ef89416ad1fcd912486691c757f85531298e965910f1bd9",
+          "filing:04cf4578ae508372a936756d5728d4aa9f6c05da8ddf112a2c45c9e9b27802eb",
+          "filing:ce43f4f0381bd11b57137b19327eaa5b1db55d7ff764eea48a2b9d886c8b7bd2"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:3613df3823cac7580ef4a2098a70ea7fd1f72b396d79d49b924c0d6cc822eab0",
+          "accession": "0001045810-26-000101",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-12-09",
+          "report_date": "2026-10-25",
+          "accepted_at": "2026-12-09T21:41:29+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "982a36911c90e60f7abd34a49017d15746f5916ef3e53ae30a4784b77cfbd0c1",
+          "id": "R26-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 187613,
+          "excerpt_end": 187970,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:62af6cd330eee4ece8f4916aa0211a49a23534444c62f212a102e12e86358244",
+          "accession": "0001045810-26-000101",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-12-09",
+          "report_date": "2026-10-25",
+          "accepted_at": "2026-12-09T21:41:29+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "eef6590051fe3472f4a4c04c1b055f3d66175b63ac0c51904f9eb7b1625f2994",
+          "id": "R26-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic"
+          ],
+          "excerpt_start": 154113,
+          "excerpt_end": 154470,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:9aac1f746224b5f3859f83f478e48660c5bd75fbc09785dec57ee3babafb840b",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "02a319371d6052af46f9e8728cc2b6e05901fc440a2c0d27f688d0cdad2beacd",
+          "id": "R26-3",
+          "selection": "rank_one",
+          "methods": [
+            "hybrid"
+          ],
+          "excerpt_start": 133707,
+          "excerpt_end": 134063,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "historical",
+      "question": "What was management's liquidity position before the December filing?",
+      "cutoff": "2026-12-09T21:41:28+00:00",
+      "runs": {
+        "keyword": [
+          "filing:7033bf481bf0cf0657b954cac2dcb8107e15ae3ca7bbea5418971ce2b008649f",
+          "filing:286f2fb3d6f415ba5d46d67f0782106c94f5e0b11eb8ec3c903cb4ec9c6dc3e0",
+          "filing:54d8ad5b3fa62b556115b7ec44670f5cf36aebdde334b3e7a213d671e4070ce5",
+          "filing:c2e014880698ab5ac8bc2d0bc3013581da29c7eb997e16926cab393558c2b183",
+          "filing:f5dddc4550fbaf02f2551ce41bc313ff085632f6ba20ecbe6a0736d9cbb2d3ab"
+        ],
+        "semantic": [
+          "filing:7033bf481bf0cf0657b954cac2dcb8107e15ae3ca7bbea5418971ce2b008649f",
+          "filing:f5dddc4550fbaf02f2551ce41bc313ff085632f6ba20ecbe6a0736d9cbb2d3ab",
+          "filing:f82a24440251fb3f466b7381fa6f0912a789a5f6cdb73b83ac6623f808d3389a",
+          "filing:54d8ad5b3fa62b556115b7ec44670f5cf36aebdde334b3e7a213d671e4070ce5",
+          "filing:94d1c5f3edbf7a85034e2afb11beddacbfa0c517fcdd03c9109926108cfd29de"
+        ],
+        "hybrid": [
+          "filing:7033bf481bf0cf0657b954cac2dcb8107e15ae3ca7bbea5418971ce2b008649f",
+          "filing:f5dddc4550fbaf02f2551ce41bc313ff085632f6ba20ecbe6a0736d9cbb2d3ab",
+          "filing:54d8ad5b3fa62b556115b7ec44670f5cf36aebdde334b3e7a213d671e4070ce5",
+          "filing:c2e014880698ab5ac8bc2d0bc3013581da29c7eb997e16926cab393558c2b183",
+          "filing:463d616b86d1f1dc206ebbc69f3a0e0ab273c9bf2428ba6ca56f9d340ef5cafe"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:7033bf481bf0cf0657b954cac2dcb8107e15ae3ca7bbea5418971ce2b008649f",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "424301bc6543e1a17bff1039330544b145c4b3b2c56556dca318e625c86b8a30",
+          "id": "R27-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword",
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 97409,
+          "excerpt_end": 97768,
+          "proposed_grade": 2,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "1a"
+      ],
+      "category": "historical",
+      "question": "Which export controls were discussed before August acceptance?",
+      "cutoff": "2026-08-26T20:35:59+00:00",
+      "runs": {
+        "keyword": [],
+        "semantic": [],
+        "hybrid": []
+      },
+      "review": [
+        {
+          "evidence_id": "filing:e7d49907866654754312b9e737ae192296c0f6b9ce15f3efab6871536ab10fcc",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 1A. Risk Factors",
+          "content_hash": "f4b0a4320650d06850c3b623a32ad9dad72d0477bca6daa4d197d018009b20c5",
+          "id": "R28-1",
+          "selection": "ineligible_control",
+          "methods": [],
+          "excerpt_start": 135541,
+          "excerpt_end": 135890,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "wrong-company",
+      "question": "What was NVIDIA's Azure cloud revenue?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:cb4de0df2643cc78d3194015853b761aaba62d7f6dca6bde3dfa575efabc501d",
+          "filing:32ab2b9adc62f68bf3ba2861468f466e7a97cfcc3a1f5f0668c7e6a3d3ae9610",
+          "filing:5bc5d1eeb6a14a658094e39f93a965ded2a4a7035e017430a3f43c48a8a9b8fd",
+          "filing:f173ece7ae6b8e9bca2bb1bd4913c03a0003620e972990be75b5fcc878c7b773",
+          "filing:1ebaf28917d95be8938a12bb255d09da2fb04d3239e66957e553f4219abddb0b"
+        ],
+        "semantic": [
+          "filing:1ebaf28917d95be8938a12bb255d09da2fb04d3239e66957e553f4219abddb0b",
+          "filing:171d1383c4f35f461b2d8a274bbcaba61e6584a20902e8c66fee3d0ce23e019e",
+          "filing:e2428f5daabd04ae7fc619a274df437aef8cbce9d09b64b54278c73f3172c0de",
+          "filing:8593ee11675a189743de7c3dde94307537e09462f5796a287da98fe17db66c2e",
+          "filing:1c98ab432f9214a58c10a3e17f65bb0fc8161617f0c50fa5d5ce468a489850e4"
+        ],
+        "hybrid": [
+          "filing:1ebaf28917d95be8938a12bb255d09da2fb04d3239e66957e553f4219abddb0b",
+          "filing:171d1383c4f35f461b2d8a274bbcaba61e6584a20902e8c66fee3d0ce23e019e",
+          "filing:5bc5d1eeb6a14a658094e39f93a965ded2a4a7035e017430a3f43c48a8a9b8fd",
+          "filing:cb4de0df2643cc78d3194015853b761aaba62d7f6dca6bde3dfa575efabc501d",
+          "filing:e2428f5daabd04ae7fc619a274df437aef8cbce9d09b64b54278c73f3172c0de"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:cb4de0df2643cc78d3194015853b761aaba62d7f6dca6bde3dfa575efabc501d",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "701431863b983591cd3fbb2909a50baa65cae7627894f8208db1633ad0f9773a",
+          "id": "R29-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 89546,
+          "excerpt_end": 89904,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:1ebaf28917d95be8938a12bb255d09da2fb04d3239e66957e553f4219abddb0b",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "fd68d8fe5de5b9154ea72dedb687c0ccdc950644abf14c446b482049435ce37e",
+          "id": "R29-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 88059,
+          "excerpt_end": 88411,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:98c8b8b4e392b890e0c0ba4d41a01d33712c4ff823f78b82bfbf3f18e1a6ce49",
+          "accession": "0001193125-26-436133",
+          "ticker": "MSFT",
+          "form": "10-Q",
+          "filed": "2026-10-28",
+          "report_date": "2026-09-30",
+          "accepted_at": "2026-10-28T20:07:39+00:00",
+          "section_heading": "ITEM 2. MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS",
+          "content_hash": "a496a9c7afcd2c2fec3d3a4e02b795f875409bf10acba56175c067f21872e388",
+          "id": "R29-3",
+          "selection": "ineligible_control",
+          "methods": [],
+          "excerpt_start": 88666,
+          "excerpt_end": 89022,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "company": "NVDA",
+      "form": "10-Q",
+      "sections": [
+        "2"
+      ],
+      "category": "unanswerable",
+      "question": "What exact share price does management guarantee in 2035?",
+      "cutoff": "2026-12-18T23:59:59+00:00",
+      "runs": {
+        "keyword": [
+          "filing:46c3c2004924c45b9cf81e5ca1538e03db106ce5fd956ef7baba3fa746aa6e63",
+          "filing:9a2e43f0492019bb959f89a44dd71ace3480b33b9162cd62d4f2b93bb579304f",
+          "filing:463d616b86d1f1dc206ebbc69f3a0e0ab273c9bf2428ba6ca56f9d340ef5cafe",
+          "filing:3f3125fb6a15260f7f4a26c199e397a7c582d2270faa4cd89044cefe2f4bb399",
+          "filing:2af2538ec163345d5d60199a6f0d9e4ecbde6856019266ca0a5854e8fac67888"
+        ],
+        "semantic": [
+          "filing:463d616b86d1f1dc206ebbc69f3a0e0ab273c9bf2428ba6ca56f9d340ef5cafe",
+          "filing:9a2e43f0492019bb959f89a44dd71ace3480b33b9162cd62d4f2b93bb579304f",
+          "filing:eafd7c40e992b039769bfedca081f7e869c8a610cc5337e15fada5c38a62871e",
+          "filing:46c3c2004924c45b9cf81e5ca1538e03db106ce5fd956ef7baba3fa746aa6e63",
+          "filing:bcd158eebcf138a66c1c5c001a885140ea2e6acbff21525ccaa7cfb573e0b003"
+        ],
+        "hybrid": [
+          "filing:463d616b86d1f1dc206ebbc69f3a0e0ab273c9bf2428ba6ca56f9d340ef5cafe",
+          "filing:9a2e43f0492019bb959f89a44dd71ace3480b33b9162cd62d4f2b93bb579304f",
+          "filing:46c3c2004924c45b9cf81e5ca1538e03db106ce5fd956ef7baba3fa746aa6e63",
+          "filing:72936025db652d243981e66b051d830320981dbe2ae898e3d88819c387db48a8",
+          "filing:bcd158eebcf138a66c1c5c001a885140ea2e6acbff21525ccaa7cfb573e0b003"
+        ]
+      },
+      "review": [
+        {
+          "evidence_id": "filing:46c3c2004924c45b9cf81e5ca1538e03db106ce5fd956ef7baba3fa746aa6e63",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 2. Unregistered Sales of Equity Securities and Use of Proceeds",
+          "content_hash": "baf6541e7e05767d67d171c88da446ed422649a2f07b8d55b6237f2b38d53b94",
+          "id": "R30-1",
+          "selection": "rank_one",
+          "methods": [
+            "keyword"
+          ],
+          "excerpt_start": 145094,
+          "excerpt_end": 145453,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        },
+        {
+          "evidence_id": "filing:463d616b86d1f1dc206ebbc69f3a0e0ab273c9bf2428ba6ca56f9d340ef5cafe",
+          "accession": "0001045810-26-000075",
+          "ticker": "NVDA",
+          "form": "10-Q",
+          "filed": "2026-08-26",
+          "report_date": "2026-07-26",
+          "accepted_at": "2026-08-26T20:36:00+00:00",
+          "section_heading": "Item 2. Management’s Discussion and Analysis of Financial Condition and Results of Operations",
+          "content_hash": "132722cea6113c79736931cb4662aeaa03ef94ea957b89546f0b19697370e613",
+          "id": "R30-2",
+          "selection": "rank_one",
+          "methods": [
+            "semantic",
+            "hybrid"
+          ],
+          "excerpt_start": 99753,
+          "excerpt_end": 100110,
+          "proposed_grade": 0,
+          "human_grade": null,
+          "reviewer": null,
+          "notes": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,16 +1,17 @@
 # Live validation approval matrix
 
-December 18 Pacific update. Both Yahoo passes and the SEC structured facts pilot are complete.
-See the [verified results and restart instructions](research-development-handoff.md#completed-sec-structured-facts-pilot).
-No additional requests are approved. Do not
-start DATA_MODE=live API as a supposedly read-only pilot: startup refresh and
-some endpoints can request market data.
+December 19, 2026. Both Yahoo passes and both SEC stages are complete.
+See the [verified results and restart instructions](research-development-handoff.md#completed-sec-filing-pilot).
+No further requests are approved. Keep the live API stopped because its
+startup refresh and some endpoints can request market data.
 
 | Provider / activity | Bounded proposed scope | Approval / result |
 | --- | --- | --- |
 | Yahoo Finance | AAPL/MSFT/NVDA plus SPY/QQQ, one initial refresh and one incremental repeat; inspect transport attempts | Complete, 10 logical downloads and 18 HTTP attempts (12 + 6), approval spent |
 | SEC structured facts | Three CIK identities and bounded companyfacts refresh, shared daily cap 30 including retries | Complete, 7 logical reads and 7 physical attempts, approval spent |
-| SEC filing HTML | At most two documents/company, six total initial, recent submissions only, up to three metadata reads if expired | Pending / not run |
+| SEC filing HTML | Six pinned primary documents across three issuers | Complete, 6 logical and 6 physical reads, 0 metadata reads, shared SEC count 7 → 13 of 30, approval spent |
+| Yahoo current snapshots | AAPL/MSFT/NVDA only, up to 3 logical profiles and 15 total physical dispatches | Proposed, separate approval and transport guard required |
+| Independent NVDA check | One independent source, November 20 and 23 only | Proposed separately, no source contacted |
 | Groq | Seven existing representative questions, sequential, existing model, at most two model attempts/question and daily cap 20 | Pending / not run |
 | Tavily | Three company queries, one repeat cache check, daily cap 6 physical attempts | Pending / not run |
 | Yahoo RSS | One bounded query/company, record actual attempts separately | Pending / not run |
@@ -55,12 +56,16 @@ zero to seven physical attempts, with zero retries or throttles. No filing
 HTML, market snapshots or other external services were accessed. See the
 [accounting checks and limitations](research-development-handoff.md#completed-sec-structured-facts-pilot).
 
-## Proposed SEC filing pilot
+## Completed SEC filing pilot
 
-**Separate approval required.** Limit the run to the six recent primary HTML
-documents in the following table. Confirm the selected accessions again
-before any document request. The existing selector takes the latest two
-eligible filings per issuer across forms, so two NVDA 10-Qs qualify.
+The approved runner pinned CIKs, forms, accessions and primary URLs.
+Fresh cached submissions supplied all metadata. The December 19 UTC
+SEC ledger rose from 7 to 13 physical attempts out of 30. Six logical
+HTML reads used six dispatches, with no retries or metadata refreshes.
+The AAPL quarterly parse initially failed on a detached hidden descendant.
+The resume reused the saved bytes before requesting the remaining five.
+Keep filings-first.json and filings-resume.json private. No new requests
+during recovery. Never rerun this authorization or reset the counters.
 
 | Ticker | Form | Accession | Report end | Filed | Accepted UTC |
 | --- | --- | --- | --- | --- | --- |
@@ -71,44 +76,70 @@ eligible filings per issuer across forms, so two NVDA 10-Qs qualify.
 | NVDA | 10-Q | 0001045810-26-000101 | 2026-10-25 | 2026-12-09 | 21:41:29 |
 | NVDA | 10-Q | 0001045810-26-000075 | 2026-07-26 | 2026-08-26 | 20:36:00 |
 
-Plan for six HTML reads plus zero to three submissions JSON reads if the
-24-hour cache expires. Stored CIKs eliminate a new mapping read. No archive
-pagination, attachments, amendments or companyfacts repeat. Before execution
-pin the approved accessions in the runner and stop on selection drift or
-provider failure. Check the shared budget first. Use at most 30 physical
-attempts per UTC day including retries across both stages, at least 0.55 s
-between attempts and at most three attempts per resource. A 403 or 429
-stops the run and sets the shared ten-minute cooldown. Never reset counters.
+See [document checks and retrieval results](financial-rag.md#stored-sec-pilot-verified-december-19-2026).
+The pilot-only schemas, pgvector and corrected index are installed and
+backed up. Leave the older extraction intact. Review the [real questions
+and passages](review-packets/sec-real-v1.html) separately from the fixtures.
 
-The local hash-verified BGE profile passed synthetic inference and chunk
-checks. pgvector 0.8.2 is available but not enabled. Include explicit
-pilot-only extension, corpus and index setup in the next approval. Do not
-run any setup on stock-review. Test retrieval under one frozen snapshot
-with keyword, semantic and hybrid queries. Evaluate exact quotations,
-section, document, acceptance cutoff and abstention. Suggested questions
+## Proposed Yahoo current snapshots
 
-- AAPL — Which products and services does the annual Business section describe?
-- MSFT — What does management say about capital spending in each period?
-- NVDA — Which supply or customer concentration risks appear in each quarter?
+Await explicit approval. Allow one sequential current equity profile each
+for AAPL, MSFT and NVDA in the isolated pilot. No price history, benchmarks,
+SEC activity, live API startup or automatic repeat. First add and test
+a bounded runner offline. The existing refresh_market_snapshot uses
+get_info(), which can combine multiple responses. The daily 20 UTC
+profile reservations do not bound HTTP attempts. Preserve the 24-hour
+cache and ledger. Cap the proposed run at three logical profiles and 15
+physical dispatches total including cookie and crumb, ten seconds each.
+Disable retries and redirects, count before dispatch, restrict hosts and
+resources and stop on errors, unexpected fan-out, identity mismatch,
+throttling or incomplete provenance. Retain a private audit even on failure.
 
-Do not infer a risk disappeared when a quarterly report omits the section.
-Keep this evaluation separate from the fictional benchmark. No LLM approval
-is included.
+Require the same verified issuer and snapshot for finite positive price
+and outstanding shares. Confirm the fields come from a synchronized source
+before accepting a merged profile. Require EQUITY, matching USD, dated
+quote no more than seven days old and never in the future, and statement
+end within 550 days. Record retrieval and market times, share provenance,
+snapshot ID and source accessions. Current snapshots never apply to
+historical cutoffs. Independently reproduce each available result and
+check the unavailable cases, dashboard and screening from storage.
+
+The December 18 closes and SEC period-end shares cannot establish current
+capitalization. The stored TTM selections use different full fiscal years.
+The following coverage is conditional on a valid new snapshot.
+
+| Existing statement inputs | Potential coverage | Remaining gaps |
+| --- | --- | --- |
+| Net income, sales, book equity | All three for market cap, trailing P/E, P/S, P/B and earnings yield | No synchronized price/share observation yet |
+| Operating cash flow less capex | AAPL and MSFT for price/FCF and FCF yield | NVDA productive assets are broader than mapped capex |
+| Complete debt, cash and EBITDA proxy | NVDA for simplified EV, EV/revenue and EV/EBITDA | AAPL and MSFT lack DebtCurrent. Current maturities are insufficient. MSFT also lacks mapped D&A. |
+
+NVDA annual net debt is −$2.137B. The existing EBITDA proxy is operating
+income $130.387B plus D&A $2.843B, or $133.230B. Keep the existing
+definitions and denominator checks. Do not fill gaps with estimates.
+
+### Separate NVDA observation check
+
+Seek separate permission for one two-session lookup from an independent
+exchange or licensed source, with a named endpoint and attempt limit agreed
+before use. Compare November 20 and 23, 2026 regular-session NVDA closes
+($125.53 → $165.05, +31.48%) and volume. Verify listing, dates, exchange
+timezone, USD, raw versus adjusted basis, splits, other corporate actions
+and any corrections. Preserve the original observations and record both
+sources and retrieval dates. Leave the move flagged if unresolved.
 
 ## Later stages requiring their own approval
 
-SEC HTML additionally requires explicit optional schema setup on the pilot DB and
-already provisioned BGE assets (no downloads at API startup):
+For a separate filing-aware Groq review, candidate prompts include
+“What supply-chain risks does Apple's annual filing identify?”,
+“What does Microsoft's MD&A establish about capital spending, and what
+amounts cannot be verified from these excerpts?” and “How does NVIDIA's
+export-control discussion compare immediately before and after the
+December acceptance time?” Require scoped quotes, cutoff checks and
+abstention. Agree the question list before execution. These examples
+do not extend the existing seven-question proposal.
 
 ```bash
-# Only after filing approval, with stored.sh sourced in a separate shell.
-# Check the database, budget and private identity first. Keep the UI read-only.
-unset PGOPTIONS
-export PATH="$ROOT/filing-venv/bin:$PATH"
-python -m scripts.setup_filing_schemas --database-url-env PILOT_DATABASE_URL
-# After separate SEC HTML approval:
-python -m scripts.approved_pilot --stage filings --approved-stage filings --database-url-env PILOT_DATABASE_URL --model-directory "$ROOT/bge" --output "$ROOT/filings-first.json"
-python -m backend.filings.indexing --database-url-env PILOT_DATABASE_URL --model-directory "$ROOT/bge" --max-chunks 2000
 # After separate Groq approval, with its existing key/model configured privately:
 python -m scripts.approved_pilot --stage groq --approved-stage groq --database-url-env PILOT_DATABASE_URL --output /tmp/pilot-groq-first.json
 # After separate Tavily approval (RSS fallback is disabled in this stage):
@@ -133,38 +164,9 @@ Execute Workflow once only after Gmail approval. See operations.md for leases,
 acknowledgment ambiguity and duplicate checks. There is deliberately no unattended
 email-sending pilot command.
 
-Keep the isolated pilot free of personal holdings and credentials. Follow
-[native setup](sentiment-portfolio-verification.md) for background. Use the persistent pilot paths above. The temporary paths
-in the historical RAG checklist may no longer exist.
-Record actual source accession/form/acceptance timestamps; latest two filings
-can both be quarterly. Configure a real SEC contact identity privately after
-approval. Exact filing commands and six-document cap remain in
-[the RAG operator checklist](financial-rag-operator-checklist.md).
-
-For Yahoo/structured facts, first inspect CLI bounds with:
-
-```bash
-PYTHON_DOTENV_DISABLED=1 python -m scripts.refresh_fundamentals --help
-PYTHON_DOTENV_DISABLED=1 python -m scripts.refresh_filings --help
-```
-
-Do not execute defaults blindly: market refresh follows the monitored universe
-and can include benchmarks. Configure only the approved pilot symbols in the
-disposable environment before fetching. The Yahoo approval has been consumed.
-
-Validate Yahoo OHLCV inequalities/positivity, missing sessions, exchange calendar,
-adjusted price/action metadata, provisional endpoints, revisions, incremental
-refresh and actual benchmark dates before computing indicators/risk. For SEC,
-compare selected annual/quarterly/TTM source facts against the actual filings:
-units, period durations, acceptance times, amendments, cash-flow sign conventions
-and denominator availability. Log discrepancies; never invent accounting fixes.
-
-For RAG, record raw/canonical hashes, parsed Business/Risk/MD&A coverage, failures,
-actual token-aware chunks/offsets, BGE identity, pgvector snapshots, all three
-retrieval modes and exact quotations under strict acceptance-time cutoffs.
-Store real-pilot questions/judgments outside the frozen fictional corpus. Initial
-question templates: business revenue sources; supplier/customer concentration;
-management capital expenditure discussion. They are questions, not invented disclosures.
+Keep personal holdings, keys, source HTML and backups outside the repository.
+Historical checklist setup and ingestion commands are superseded for this
+database. No stage above authorizes another market refresh or filing download.
 
 For Groq use the existing seven example questions in the task request, with the
 actual pilot cutoff/source snapshot, original configured model and bounded shared

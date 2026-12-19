@@ -6,6 +6,93 @@ runtime and valuation calculations remain intact. Independent relevance review i
 still pending; implementation completeness is not retrieval-quality acceptance.
 Current Docker builds remain externally unverified because the daemon is unavailable.
 
+## Stored SEC pilot verified December 19, 2026
+
+Use the [read-only restart](research-development-handoff.md#completed-sec-filing-pilot)
+and [accession and acceptance ledger](live-provider-validation.md#completed-sec-filing-pilot).
+The original extraction remains in sec_corpus (1,249 chunks). Keep its
+financial_rag schema separate. Only sec_corpus_v3 and financial_rag_v3
+(schema revisions 1 and 2) serve the corrected pilot. Do not republish or
+reindex the historical extraction.
+
+| Issuer and form | Accession suffix | Sections | Chunks | Excluded table blocks | Business chunks | Risk chunks | MD&A chunks |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| AAPL 10-K | 26-000026 | 28 | 181 | 59 | 13 | 57 | 15 |
+| AAPL 10-Q | 26-000020 | 14 | 71 | 31 | — | 13 | 16 |
+| MSFT 10-Q | 26-436133 | 12 | 151 | 57 | — | 52 | 30 |
+| MSFT 10-K | 26-323660 | 28 | 239 | 88 | 22 | 51 | 35 |
+| NVDA 10-Q | 26-000101 | 12 | 169 | 51 | — | 58 | 34 |
+| NVDA 10-Q | 26-000075 | 12 | 119 | 51 | — | 23 | 28 |
+| Total | | 106 | 930 | 337 | 35 | 254 | 158 |
+
+All six unamended filings retained identical raw hashes across versions.
+Checked issuer/CIK, form, report end, filed and accepted times, accession,
+SEC URL and canonical SHA-256. All 930 chunk IDs, hashes, exact character
+ranges, table exclusions and token lengths verified against local sources
+and the pinned tokenizer (maximum 384 tokens). Only the six preambles
+were ambiguous. The private sections-v3.json retains the audit details.
+
+The parser skips detached descendants after removing hidden nodes,
+handles nested inline XBRL and rejoins adjacent formatting spans in words
+such as BUSINESS, RISK FACTORS and CYBERSECURITY. Repeated DFIN Part/Item
+page headers had fragmented MSFT into 222 annual and 128 quarterly sections.
+The corrected boundaries preserve the Azure growth discussion and separate
+the annual business and risk disclosures. Some page labels and bullets
+remain. Liquidity can be inside MD&A. Excluded tables cannot support claims
+about complete rendered statements.
+
+### Index and measurements
+
+- BAAI/bge-small-en-v1.5 revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`,
+  verified local hashes, ONNX Runtime 1.32.0 and tokenizers 0.23.3.
+  Model identity `98db3e4872536ae8be01232a588cfa6ecb8f8b17b4cc332a318b0565034c75e8`.
+- Active corpus `a78184f610a9659fb370805a3590089e5e494ef41170009f0e107341a18aaed9`.
+  All 930 members link to corrected chunks, with 930 matching English
+  full-text entries (GIN) and 930 finite 384-dimensional vectors. Maximum
+  unit-norm deviation 1.08e-7. pgvector 0.8.2 uses exact cosine search.
+  The 874 distinct normalized texts retain separate source occurrences.
+- index-initial.log recorded 930 embeddings in 313.920 s, 320.066 s total
+  wall time and 1,419,200 KiB peak RSS. No separate SQL-only timing.
+  index-repeat.log recorded 13.481 s, zero new embeddings and the same
+  corpus. Recovery measured 39,401,139 bytes for the database including
+  history, 4,915,200 for the corrected corpus and 6,004,736 for its index schema.
+
+### Real-company retrieval and independent review
+
+[Ranked IDs and questions](../data/evaluation/sec-real-v1.json) freeze ten
+questions per issuer and the same eligibility rules across English keyword,
+semantic and reciprocal rank fusion (40 candidates per branch, RRF k=60,
+top five). Each strategy returned 135 passages across 27 questions.
+Questions 8, 18 and 28 had no eligible evidence before acceptance.
+Independent checks of all 405 ranks found zero issuer, time, form, section
+or excerpt-integrity violations. Suppress repeated normalized text within
+a query while retaining filing-specific occurrences for comparison Q23.
+
+AAPL supply-chain search surfaced global supply risks with hybrid ranking
+and credit risk with keyword ranking. All three strategies surfaced Azure
+revenue growth and August NVDA GPU controls on the respective prompts.
+MSFT capex hits included indirect introductory or segment material.
+An item number can recur across parts. For Q30 the 10-Q Item 2 filter
+also admitted Unregistered Sales. Use the specific heading or section ID
+for MD&A-only inspection.
+Six wrong-company or unanswerable prompts still retrieved topical passages
+within scope. Similarity cannot establish answerability or confidence.
+Abstain when the requested fact lacks evidence. There is no demonstrated
+automatic rejection of every unsupported prompt.
+
+At 2026-12-09 21:41:28 UTC the NVDA risk comparison had only the August
+filing (23 passages). At 21:41:29 the second became eligible (58 passages).
+The alignment reported differing text. Missing evidence cannot establish
+disappearance and textual differences cannot establish materiality.
+
+Open the [offline review packet](review-packets/sec-real-v1.html) in a
+browser. Review 50 pooled first-rank question/passage pairs and six separate
+controls (three future and three wrong-issuer). Check full context by ID
+when a short excerpt is insufficient. Grade independently before expanding
+suggestions and export the review JSON privately before closing. Human grades
+are blank. This pool cannot support Recall@K, MRR, nDCG or a production
+accuracy claim. The fictional benchmark and its 287 judgments remain separate.
+
 ## Implemented architecture
 
 ```mermaid

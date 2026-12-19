@@ -8,6 +8,28 @@ from backend.filings import service,indexing
 from backend.agents.checkpointing import setup,execute
 
 
+def test_bounded_document_check_still_rejects_modified_source(indexed,monkeypatch):
+    engine,corpus,index,_,original=indexed
+    snapshot=dict(original,adapter='postgres',methodology=indexing.RETRIEVAL_VERSION,
+                  schema=index,corpus_schema=corpus)
+    assert len(service.rows(engine,['AAPL'],NOW,snapshot))==2
+    with engine.begin() as connection:
+        connection.execute(text(f'UPDATE "{corpus}".sec_documents SET raw_html=:bad'),{'bad':b'altered'})
+    with pytest.raises(ValueError,match='source integrity'):
+        service.rows(engine,['AAPL'],NOW,snapshot)
+
+
+def test_comparison_excerpt_limit_preserves_both_filings(monkeypatch):
+    def long_section(*args,accession,**kwargs):
+        return [dict(section_heading='Risk Factors',original_text=accession*7000,
+                     evidence_id=accession+str(i)) for i in range(6)]
+    monkeypatch.setattr(service,'rows',long_section)
+    out=service.compare(None,['AAPL'],NOW,{},['a','b'])
+    assert out['truncated'] and out['alignments'][0]['status']=='text_differs'
+    assert {p['original_text'][0] for p in out['passages']}=={'a','b'}
+    assert sum(len(p['original_text']) for p in out['passages'])<=24000
+
+
 @pytest.mark.parametrize('remove_snapshot',[False,True])
 def test_durable_filing_recovery_pins_corpus_or_fails_bounded(indexed,monkeypatch,remove_snapshot):
     engine,corpus,index,model,original=indexed
