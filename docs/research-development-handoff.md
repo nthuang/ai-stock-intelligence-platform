@@ -1,5 +1,63 @@
 # Market Observatory development handoff
 
+## Targeted Groq verification
+
+**December 28 Pacific, December 29 UTC. Authorization closed.** Preserve the original recovery pilot and archived reports. Do not rerun either Groq CLI, repeat a question, reset counters or start live services. No other providers or permanent-application stages are authorized.
+
+### Matched evaluation
+
+Compared the identical six saved requests at 2026-12-19 16:24 UTC using stored revisions through the December 18 close. The December 19 pilot also included a completed NVDA risk case with four accepted findings and 1,691 tokens. The seven-case baseline was two completed, four partial and one deterministic fallback, 25 accepted and seven rejected. The matched six exclude that risk case. Count the old news report as fallback despite its raw partial status. The length-limited response had no assessable findings.
+
+| Question | Outcome before → after | Accepted/rejected before → after | Calls before → after | Tokens before → after | HTTP seconds before → after | Workflow seconds before → after | New server details |
+| --- | --- | --- | --- | --- | --- | --- | ---: |
+| AAPL technical | Partial → completed | 2/2 → 4/0 | 1 → 1 | 2,766 → 2,752 | 1.389 → 1.257 | 2.30 → 2.62 | 0 |
+| MSFT financial | Partial → completed | 2/2 → 4/0 | 1 → 1 | 3,799 → 3,505 | 2.695 → 2.008 | 3.62 → 3.50 | 1 |
+| NVDA teaching DCF | Partial → completed | 1/1 → 4/0 | 2 → 2 | 2,200 → 4,520 | 1.359 → 2.177 | 2.21 → 4.21 | 0 |
+| MSFT news | Fallback → partial | 0/truncated → 1/3 | 1 → 2 | 4,999 → 4,067 | 3.816 → 2.042 | 4.06 → 3.37 | 4 |
+| AAPL comprehensive | Partial → partial | 13/2 → 14/2 | 5 → 5 | 7,581 → 15,971 | 4.865 → 6.927 | 67.95 → 77.35 | 3 |
+| AAPL filing | Completed → completed | 3/0 → 4/0 | 2 → 2 | 5,399 → 6,736 | 2.519 → 2.388 | 2.82 → 4.72 | 0 |
+| **Matched six** | **1 → 4 completed** | **21/7 → 31/5** | **12 → 13** | **26,744 → 37,551** | **16.643 → 16.799** | **82.97 → 95.78** | **8** |
+
+Four workflows completed and two remained partial. All six had validated model contributions. Acceptance rose from 21/28 (75%) to 31/36 (86.1%). This measures selection admissibility against the application predicates. It cannot establish independent AI accuracy, completeness or causal improvement from a single run. All five rejected selections failed the news excerpt/topic check. The precise failure within that combined predicate is unknown. No rejected text or model reasoning retained. The eight server details, margin display and mixed comparison receive no model credit. The four multi-call cases had validated model ordering. Synthesis orders server-rendered findings and cannot invent new commentary. Workflow times include local retrieval and within-workflow pacing, exclude waits between questions and exclude the blocked repeat. The old filing duration covers only the resumed segment.
+
+### Question coverage and limitations
+
+- **AAPL technical.** Mixed pivot structure, RSI14 45.3614, 8.7273% above SMA200 and 0.1865% below EMA12 all survived model selection. Wilder smoothing and SMA recomputed from stored closes agree. This answers the indicator question. The period and directions matter more than a single trend label.
+- **MSFT financial.** Both FY2025 and FY2026 net margins selected, along with 17.7887% sales growth and 1.2303 current ratio. Independent annual net income divided by revenue gives 101.832/281.724 = 36.1460% and 133.749/331.839 = 40.3054%, up 4.1594 percentage points. The application supplied the $331.839B revenue observation. This covers net margin, without an exhaustive model comparison of every margin. Both single-call reports used server ordering.
+- **NVDA teaching DCF.** Both conditional $95 and −5% selected. Flat $100 FCFF at 10% gives $1,000, plus $20 cash less $70 debt, divided by ten shares. The reference is hypothetical $100. The other two selected fiscal observations are extraneous to the calculation. The displayed gap is numeric with a conditional caveat. The model did not derive or explain the bridge in prose.
+- **MSFT news.** No truncation. One negative excerpt label survived. All three proposed event selections failed the excerpt/topic predicate. Two supported headlines (AI investment and index earnings, and opinion on AI adoption and spending), coverage of 11 and signed index −1/11 came from the application. Stored labels were 3 positive, 4 neutral, 4 negative. Neither model headline coverage nor a company-specific conclusion follows from those labels.
+- **AAPL comprehensive.** Validated ordering across all four domains. Technical, fiscal and risk selections plus two tone observations survived. Two event selections failed the same predicate. The server added the unavailable historical P/E, one supported assembly headline and coverage of nine. The server also flagged FY sales growth +15.0598% alongside 21-session relative performance −3.7831 points vs SPY, with two citations. Different windows can coexist. Zero like-period contradictions. Independent AAPL calculations gave 22.6602% annualized volatility and 0.5116 beta over 60 returns and −8.9167% drawdown over 21 sessions. The model alone omitted the individual headline, valuation gap and mixed comparison.
+- **AAPL filing.** Four exact passages matched canonical chunks from the Nov 3 FY2026 10-K. They address supplier concentration, shortages, pricing constraints, IT disruption and industrial accidents. They remain lengthy, overlapping and include incidental material on contingencies. These are attributed disclosures. Exact matching alone cannot verify a claim about future events.
+
+### Live transport and cache
+
+- Started from checksum-verified `market-groq-verified.dump` on the WSL peer socket at port 55491. Original `market_pilot_20261218_recovery` remained read-only. New `market_groq_followup_20261228` used `research_groq_followup`, new execution IDs, `gp2` physical/logical counters and `g2` usage periods with baseline-aware checks. Original gp1 13/13, token total 28,435 and all other restored balances unchanged.
+- `scripts.groq_followup` passed production compact prompts unchanged through the guarded SDK. The first mock stopped before dispatch on the SDK serialization of zero temperature as 1e-8. Two fresh offline mock runs then matched all 13 prompt signatures, including the scoped specialist evidence. These simulations used separate databases and sent no HTTP. Across the six live reports, all 602 earlier evidence records matched exactly. The newer fiscal tools additionally exposed 14 capex and operating cash flow records from the same underlying sources.
+- Dec 29 06:21:30–06:26:35 UTC. Exactly 13 logical reservations and 13 physical POSTs to Groq. All HTTP 200, all `openai/gpt-oss-120b`, all finish reason stop. Zero retries, repairs, other providers or truncations. Input 28,608 and completion 8,943, peak completion 1,151 of 2,000. The matched baseline used 18,178 input and 8,566 completion tokens. The extra 10,807 tokens came mostly from the comprehensive case. The private audit records timestamps, per-call counts, latency, remaining token headers and per-workflow fingerprints.
+- **Actual filing cache hit.** The previous blocked repeat missed. This run made one identical request under a fresh execution ID after successful filing completion with external transport blocked. It returned completed with cache_hit true, same model, corpus `a78184f610a9659fb370805a3590089e5e494ef41170009f0e107341a18aaed9`, cache key `e508002a8d204854aa33f7b42b903d8693044478e728305ab840717b34130594`, evidence digest `29683f066931872f9dcb8c91b07d816e3efc55957e051b3dc9fbe6e41dc5d503` and identical request, snapshot, tool results, evidence, analysts, four findings and report. Zero new model reservations or HTTP attempts and no ledger change. This verifies immediate reuse within TTL only.
+
+### Regression, backups and continuation
+
+- 148 focused tests passed, then **616 passed** on separate `market_filing_tests` in 90.54 seconds with one upstream warning, zero failures or skips. Includes all 613 baseline tests and three new guard/accounting tests. All eight Chromium harnesses, fictional public isolation, private checkpoint SSE recovery and mobile checks passed. Backtest byte-identical. No UI, financial formula, portfolio permission or evidence predicate changes.
+- Temporary read-only stored dashboard on loopback port 18095 stopped after replay. Chromium matched all six saved report payloads, 31 model citation targets, application details and mixed evidence links, both visible MSFT margins and source labels. Zero external attempts or JS errors. Original and follow-up sources match after replay, including 2,505 prices, 10,102 observations, 210 structured filings, six documents, 106 sections, 930 chunks and vectors, 27 news observations and classifications and empty portfolios.
+- In Ubuntu WSL, `$ROOT` is `$HOME/.local/share/market-observatory/pilot-20261218`. Private `groq-v2.json`, `groq-v2.<case>.json`, `groq-v2.repeat.json` and `market-groq-followup.dump` are covered by `SHA256SUMS-GROQ-FOLLOWUP`. Dump SHA-256 `ffa032cb6843771a1e2523a69790b0ec4ac5e74117369ba770c90c259935c36c`. All ten older backup hashes also passed. Fresh `market_groq_followup_restore` matched source, ledger, caches and both checkpoint schemas (100 new, 119 previous checkpoints). All seven new restored executions reproduced their saved JSON offline. Respect normal checkpoint expiry. Use archived JSON thereafter.
+- For read-only verification from the repository root, use the following WSL commands. This checks saved reports without new research, migrations or model calls.
+
+```bash
+set -eu
+source "$HOME/.local/share/market-observatory/pilot-20261218/stored.sh"
+(cd "$ROOT" && sha256sum -c SHA256SUMS-GROQ-FOLLOWUP)
+export PATH="$ROOT/filing-venv/bin:$PATH" PYTHONPATH="$ROOT/ready-offline:$PWD"
+export GROQ_MODEL=openai/gpt-oss-120b DATA_MODE=stored RESEARCH_LLM_ENABLED=false HF_HUB_OFFLINE=1
+export PGDATABASE=market_groq_followup_20261228
+export DATABASE_URL="${PILOT_DATABASE_URL/market_pilot_20261218_recovery/$PGDATABASE}"
+test "$DATABASE_URL" != "$PILOT_DATABASE_URL"
+test "$(psql -XAtc 'show transaction_read_only')" = on
+python "$ROOT/verify-groq-followup.py"
+```
+
+**Next separate decision** — approve only the fresh verified backup, manifest comparison and transactional persistence of 28 MSFT and 34 NVDA cached nonoperating interest observations in the original recovery pilot. Require unchanged original rows, exactly 10,164 total, zero inserts on repeat and a verified post-write backup. No live SEC or private database access. See [six independent approval scopes](live-provider-validation.md#after-targeted-groq-verification) for the precise boundaries. Docker runtime inventory previously timed out. Private database state, mounts, versions and n8n credentials remain unknown. No private cutover, ingestion metering implementation, scheduling or email test was performed.
+
 ## December 28 offline private readiness
 
 No provider authorizations remain. Use only stored artifacts and isolated test databases. The prior live checkpoint retention has elapsed. Read the private JSON for historical evaluation. Keep the live API, jobs and mail off.

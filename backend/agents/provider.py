@@ -34,15 +34,23 @@ def account(engine, *, tokens=0):
                (now.strftime('lm:%Y%m'),setting('RESEARCH_LLM_MONTHLY_LIMIT',200))]
     if tokens:
         periods = [(now.strftime('td:%Y%m%d'),None),(now.strftime('tm:%Y%m'),None)]
+    # Isolated verification journals include the restored baseline in limit
+    # checks but must leave all pre-existing period rows untouched.
+    prefix = getattr(pilot_transport.get(), 'ledger_prefix', '')
     table = NewsUsage.__table__
     with exclusive(engine,'agent-llm-budget') as connection:
         if connection is None:
             raise BudgetExceeded('Persistent LLM ledger busy')
-        counts = {key:connection.scalar(select(table.c.searches).where(table.c.period==key)) or 0 for key,_ in periods}
-        if not tokens and any(counts[key]>=limit for key,limit in periods):
+        def count(key):
+            return connection.scalar(select(table.c.searches).where(table.c.period==key)) or 0
+
+        counts = {key: count(prefix + key) for key, _ in periods}
+        if not tokens and any(counts[key] + (count(key) if prefix else 0) >= limit
+                              for key, limit in periods):
             raise BudgetExceeded('Persistent LLM limit reached')
-        for key,_ in periods:
-            value = counts[key] + (tokens or 1)
+        for period, _ in periods:
+            key = prefix + period
+            value = counts[period] + (tokens or 1)
             if connection.scalar(select(table.c.period).where(table.c.period==key)) is None:
                 connection.execute(table.insert().values(period=key,searches=value))
             else:

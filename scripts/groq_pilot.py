@@ -59,9 +59,9 @@ def question(index):
                            valuation=valuation, benchmark='SPY', sessions=21, window=60)
 
 
-def charge(engine, index, kind):
+def charge(engine, index, kind, *, namespace='gp1', ceiling=14):
     # Slot reservations additionally survive a process exit in ExecutionJournal.
-    keys = {f'gp1:{kind}': 14, f'gp1:{index}:{kind}': CASES[index][2]}
+    keys = {f'{namespace}:{kind}': ceiling, f'{namespace}:{index}:{kind}': CASES[index][2]}
     with exclusive(engine, 'groq-pilot-ledger') as c:
         if c is None:
             raise RuntimeError('Pilot accounting busy')
@@ -91,10 +91,13 @@ class Guard(httpx.BaseTransport):
     def options(self):
         return dict(http_client=self.client, base_url='https://api.groq.com')
 
+    def charge(self, kind):
+        charge(self.engine, self.index, kind)
+
     def reserve(self, slot):
         if self.blocked or self.stopped or self.pending is not None:
             raise RuntimeError('Transport closed')
-        charge(self.engine, self.index, 'logical')
+        self.charge('logical')
         self.pending = dict(workflow=CASES[self.index][0], slot=slot, attempted=False)
         self.audit['calls'].append(self.pending)
 
@@ -109,7 +112,7 @@ class Guard(httpx.BaseTransport):
             self.stopped = True
             raise ValueError('Unexpected model, streaming or external tools')
         input_chars = sum(len(x['content']) for x in body['messages'])
-        charge(self.engine, self.index, 'http')
+        self.charge('http')
         entry.update(attempted=True, at=datetime.now(timezone.utc).isoformat(),
                      status='ambiguous', input_chars=input_chars)
         started = time.monotonic()
@@ -126,6 +129,8 @@ class Guard(httpx.BaseTransport):
             entry['remaining_tokens'] = response.headers.get('x-ratelimit-remaining-tokens')
             if entry['model'] != ai_summary.GROQ_MODEL:
                 raise ValueError('Provider model identity mismatch')
+            if entry['finish'] == 'length' and getattr(self, 'pass_length_to_validator', False):
+                return response
             if entry['finish'] != 'stop':
                 # The SDK never receives incomplete content. Its normal usage
                 # accounting therefore cannot charge this known consumption.

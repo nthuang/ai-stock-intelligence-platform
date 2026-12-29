@@ -173,3 +173,66 @@ def test_remaining_cases_refuse_any_ambiguous_or_extra_attempt():
     calls[-1]['status']='ambiguous'
     with pytest.raises(RuntimeError):
         pilot.check_remaining(ledger,audit)
+
+
+def test_followup_keeps_restored_provider_balances(engine, monkeypatch):
+    from datetime import datetime, timezone
+    from backend.agents.budgets import BudgetExceeded
+    from scripts.groq_followup import Followup
+
+    now = datetime.now(timezone.utc)
+    monthly = now.strftime('lm:%Y%m')
+    with engine.begin() as c:
+        c.execute(NewsUsage.__table__.insert().values(period=monthly, searches=13))
+    monkeypatch.setenv('RESEARCH_LLM_MONTHLY_LIMIT', '14')
+    token = provider.pilot_transport.set(Followup(engine, None, {'calls': []}, None))
+    try:
+        provider.account(engine)
+        provider.account(engine, tokens=51)
+        with pytest.raises(BudgetExceeded):
+            provider.account(engine)
+    finally:
+        provider.pilot_transport.reset(token)
+    with engine.connect() as c:
+        balances = dict(c.execute(select(NewsUsage.period, NewsUsage.searches)).all())
+    assert balances[monthly] == 13 and balances['g2' + monthly] == 1
+    assert balances[now.strftime('g2tm:%Y%m')] == 51
+
+
+def test_followup_has_its_own_six_case_ceiling(engine):
+    from scripts.groq_followup import Followup, ORDER, counters
+
+    guard = Followup(engine, None, {'calls': []}, None)
+    pilot.charge(engine, 0, 'http')
+    for kind in ('logical', 'http'):
+        for guard.index in ORDER:
+            for _ in range(pilot.CASES[guard.index][2]):
+                guard.charge(kind)
+            with pytest.raises(RuntimeError):
+                guard.charge(kind)
+        guard.index = 5
+        with pytest.raises(RuntimeError):
+            guard.charge(kind)
+        assert counters(engine)['gp2:' + kind] == 13
+    with engine.connect() as c:
+        assert c.scalar(select(NewsUsage.searches).where(NewsUsage.period == 'gp1:http')) == 1
+
+
+def test_followup_preserves_production_prompt_and_blocks_drift(engine, monkeypatch):
+    from scripts import groq_followup as follow
+
+    monkeypatch.setattr(follow, 'identity', lambda *args: {})
+    audit = dict(calls=[], signatures={}, sources={}, target=follow.DRY)
+    guard = follow.Followup(engine, None, audit, None)
+    row = dict(company='AAPL', domain='technical', id='ev_1', allowed=['observe'])
+    context = dict(objective=pilot.CASES[0][3], companies=['AAPL'], domain='technical', evidence=[row])
+    assert guard.prepare('system', context, 'technical', 'technical:0') == ('system', context)
+    guard.expected = audit['signatures'].copy()
+    with pytest.raises(RuntimeError):
+        guard.prepare('system', context, 'technical', 'technical:1')
+    row['id'] = 'changed'
+    with pytest.raises(RuntimeError, match='drift'):
+        guard.prepare('system', context, 'technical', 'technical:0')
+    with pytest.raises(RuntimeError):
+        guard.reserve('technical:0')
+    assert not follow.counters(engine)
