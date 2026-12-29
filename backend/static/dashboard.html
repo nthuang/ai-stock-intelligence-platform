@@ -595,7 +595,7 @@ function renderResearch(data){
  el('research-execution').textContent=`Execution ${data.research_id} · cache ${data.cache_hit?'hit':'miss'} · ${data.lifecycle}`;
  for(const domain of Object.keys(researchProgress)){
   const analyst=data.analysts.find(a=>a.domain===domain);
-  researchProgress[domain]=!data.plan.domains.includes(domain)?'Not selected':analyst?.status==='completed'?'Completed':analyst?.status==='fallback'?'Completed (rule-based analysis)':data.lifecycle==='interrupted'?'Interrupted':analyst?.status||'Unavailable';
+  researchProgress[domain]=!data.plan.domains.includes(domain)?'Not selected':analyst?.status==='completed'?'Completed':analyst?.findings.some(f=>f.origin==='groq')?'Partial (validated model findings)':analyst?.status==='fallback'?'Completed (rule-based analysis)':data.lifecycle==='interrupted'?'Interrupted':analyst?.status||'Unavailable';
  }
  showResearchProgress();
 }
@@ -677,7 +677,12 @@ el('research-recover').onclick=async()=>{
  }catch(error){el('research-status').textContent=error.message;el('research-resume').hidden=true;}
 };
 el('research-stop').onclick=()=>researchController?.abort();
-el('research-resume').onclick=()=>{if(researchID)streamResearch(`/research/${encodeURIComponent(researchID)}/resume/stream`);};
+el('research-resume').onclick=()=>{
+ if(!researchID)return;
+ for(const id of ['research-events','research-progress','research-stats','research-report','research-evidence','research-gaps'])el(id).replaceChildren();
+ for(const d of Object.keys(researchProgress))researchProgress[d]='Not selected';
+ streamResearch(`/research/${encodeURIComponent(researchID)}/resume/stream`);
+};
 el('research-form').onsubmit=event=>{
  event.preventDefault();researchID=null;researchDurable=false;
  for(const id of ['research-report','research-evidence','research-events','research-gaps','research-execution'])el(id).replaceChildren();el('research-stats').textContent='';el('research-gaps').closest('details').hidden=true;

@@ -7,7 +7,8 @@ def synthesize(engine,state,budget,*,complete=provider.complete):
     by_id={f.id:f for f in findings}
     order=list(by_id)
     origin='deterministic_fallback'
-    if findings and any(f.origin=='groq' for f in findings):
+    if findings and any(f.origin=='groq' for f in findings) and (
+            not provider.pilot_transport.get() or budget.usage.llm_calls < budget.limits.llm_calls):
         try:
             payload=complete(engine,budget,'risk',
                 'Organize validated findings for financial research. Return only JSON {finding_ids: [IDs]}. '

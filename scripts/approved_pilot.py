@@ -113,7 +113,7 @@ def main():
     if target.get_backend_name()!='postgresql' or not (target.database or '').startswith('market_pilot_'):parser.error('Use an explicitly selected NEW market_pilot_* disposable database')
     output=Path(args.output)
     if output.exists():parser.error('Use a new output path; do not overwrite prior pilot evidence')
-    os.environ.update(DATABASE_URL=selected,DATA_MODE='live',DEPLOYMENT_MODE='local',PORTFOLIO_LLM_ENABLED='false',
+    os.environ.update(DATABASE_URL=selected,DATA_MODE='stored' if args.stage=='groq' else 'live',DEPLOYMENT_MODE='local',PORTFOLIO_LLM_ENABLED='false',
         RESEARCH_LLM_ENABLED='true' if args.stage=='groq' else 'false',NEWS_ENABLED='true' if args.stage=='tavily' else 'false',
         SEC_DAILY_REQUEST_LIMIT='30',RESEARCH_LLM_DAILY_LIMIT='20',NEWS_DAILY_SEARCH_LIMIT='6',RESEARCH_CHECKPOINTS_ENABLED='false')
     from backend.models import Base,FinancialCache,WatchlistEntry,Portfolio
@@ -155,13 +155,9 @@ def main():
                 run_documents(engine, tokenizer, output)
                 return
             elif args.stage=='groq':
-                from backend.agents.graph import run
-                from backend.agents.state import ResearchRequest,Limits
-                questions=['Analyze AAPL technical trend and momentum','Explain MSFT financial performance and profitability',
-                    'What business risks does NVDA disclose in its SEC filings?','Compare AAPL and MSFT financial and technical conditions',
-                    'What AAPL filing evidence should I inspect before selecting hypothetical DCF growth assumptions?',
-                    'Explain MSFT reported developments using stored news','Summarize NVDA historical volatility and benchmark-relative performance']
-                result=[run(engine,ResearchRequest(question=q,companies=[t for t in SYMBOLS if t in q]),limits=Limits(llm_calls=2,seconds=60)).model_dump(mode='json') for q in questions]
+                from scripts.groq_pilot import run_groq
+                run_groq(engine, output)
+                return
             else:
                 from scripts.news_pilot import run_news
                 run_news(engine, args.stage, output)

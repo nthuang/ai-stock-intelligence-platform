@@ -28,7 +28,16 @@ class CheckpointUnavailable(RuntimeError):
 
 
 def enabled():
-    return os.getenv('RESEARCH_CHECKPOINTS_ENABLED','false').lower()=='true' and os.getenv('DEPLOYMENT_MODE','local')!='public_demo'
+    return not replay_only() and os.getenv('RESEARCH_CHECKPOINTS_ENABLED','false').lower()=='true' and os.getenv('DEPLOYMENT_MODE','local')!='public_demo'
+
+
+def replay_only():
+    return (os.getenv('DATA_MODE')=='stored' and os.getenv('DEPLOYMENT_MODE','local')=='local'
+            and os.getenv('RESEARCH_REPLAY_ONLY','false').lower()=='true')
+
+
+def can_replay():
+    return enabled() or replay_only()
 
 
 def schema_name(value=None):
@@ -97,6 +106,8 @@ def execute(engine,request=None,*,thread_id=None,resume=False,limits=None,schema
     with execution_lock(engine,identifier),saver_for(engine,schema=schema) as saver:
         graph=build_graph(checkpointer=saver,interrupt_after=interrupt_after)
         snapshot=graph.get_state(config)
+        if replay_only() and (not resume or snapshot.next):
+            raise CheckpointUnavailable('Only completed research can be read in stored replay mode')
         if resume:
             if not snapshot.values:raise CheckpointUnavailable('Research execution not found')
             if snapshot.values.get('graph_version')!=GRAPH_VERSION:raise CheckpointUnavailable('Checkpoint methodology version differs')
@@ -153,7 +164,7 @@ def describe(engine,thread_id,*,schema=None):
         report=report_of(snapshot.values) if snapshot.values.get('report_state') else None
         is_expired=expired(snapshot,report)
         compatible=snapshot.values.get('graph_version')==GRAPH_VERSION
-        return {'research_id':identifier,'resumable':bool(snapshot.next) and compatible and not is_expired,
+        return {'research_id':identifier,'resumable':not replay_only() and bool(snapshot.next) and compatible and not is_expired,
                 'completed':not bool(snapshot.next),'expired':is_expired,'compatible':compatible}
 
 

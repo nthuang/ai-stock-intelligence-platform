@@ -56,10 +56,15 @@ def build_specialist(engine,state,registry,budget,domain,complete):
                     if earlier:selected.extend([earlier[0],earlier[len(earlier)//2]])
                 candidates=selected
             else:candidates.sort(key=lambda e:e.period,reverse=True)
+            if domain=='fundamental':
+                candidates.sort(key=lambda e:e.kind not in ('hypothetical','filing_disclosure')
+                                and e.metric not in ('revenue','revenue_growth_yoy','net_margin','current_ratio'))
+            elif domain=='news':
+                candidates.sort(key=lambda e:e.metric not in ('reported_event','sentiment_label','sentiment_coverage_articles','sentiment_unique_events'))
             for e in candidates[:40]:
                 item=e.model_dump(mode='json')
                 item['provenance']={k:v for k,v in item['provenance'].items() if k in
-                    ('content','coverage','published_date','observation_ids','currency','synthetic','window','sessions','benchmark','observed_at','assumptions','basis','methodology_version','section_heading','accession','form','filed')}
+                    ('content','headline','coverage','published_date','observation_ids','currency','synthetic','window','sessions','benchmark','observed_at','assumptions','basis','methodology_version','section_heading','accession','form','filed')}
                 compact.append(item)
         try:
             remaining=min(state.limits.agent_seconds-(monotonic()-started),budget.remaining())
@@ -112,7 +117,10 @@ def build_specialist(engine,state,registry,budget,domain,complete):
     def finish(branch):
         eligible=evidence_for([ToolResult.model_validate(r) for r in branch['results']])
         findings=[Finding.model_validate(f) for f in branch['findings']] or fallback(eligible,domain)
-        status='completed' if findings and branch['model_used'] and not branch['rejected'] and not branch['warnings'] else 'fallback' if findings else 'unavailable'
+        if branch['findings'] and branch['model_used']:
+            status='partial' if branch['rejected'] or branch['warnings'] else 'completed'
+        else:
+            status='fallback' if findings else 'unavailable'
         analyst=AnalystResult(domain=domain,status=status,findings=findings,rejected=branch['rejected'],warnings=branch['warnings'])
         return {'analyst':analyst.model_dump(mode='json')}
 

@@ -1,8 +1,8 @@
 # Live validation approval matrix
 
 December 19, 2026. Yahoo history, SEC facts and filings, equity snapshots and the news pilot are complete.
-See the [verified results and restart instructions](research-development-handoff.md#completed-news-and-sentiment-pilot).
-No further requests are approved. Keep the live API stopped because its
+See the [verified results and restart instructions](research-development-handoff.md#groq-verification).
+The bounded Groq pilot is closed. No new external requests are authorized. Keep the live API stopped because its
 startup refresh and some endpoints can request market data.
 
 | Provider / activity | Bounded proposed scope | Approval / result |
@@ -12,7 +12,7 @@ startup refresh and some endpoints can request market data.
 | SEC filing HTML | Six pinned primary documents across three issuers | Complete, 6 logical and 6 physical reads, 0 metadata reads, shared SEC count 7 → 13 of 30, approval spent |
 | Yahoo current snapshots | AAPL/MSFT/NVDA only, up to 3 logical profiles and 15 total physical dispatches | Complete, 3 logical, 5 physical, 0 retries, approval spent |
 | Independent NVDA check | Tiingo end-of-day, NVDA November 20 and 23 only | Proposed separately, no source contacted |
-| Groq | Seven questions, up to 14 logical completions and 14 total HTTP attempts, within existing daily cap 20 | Proposed separately, no calls made |
+| Groq | Seven questions, up to 14 logical completions and 14 total HTTP attempts, within existing daily cap 20 | Closed, 13 logical and 13 HTTP attempts, no retries, approval spent |
 | Tavily | Three exact searches, one cache-only repeat | Complete, 3 logical and 3 HTTP attempts, 0 additional for cache, approval spent |
 | Yahoo RSS | Three US English feeds | Complete, 3 logical and 3 HTTP attempts, approval spent |
 | Local sentiment | At most 100 eligible observations, pinned CPU model | Complete, 27 classified, second pass added 0, no downloads |
@@ -154,47 +154,25 @@ and [classification methodology](financial-sentiment.md#real-news-pilot-december
   container and verified against all four manifest hashes. No model download
   is required. Human review is outstanding.
 
-## Proposed Groq research pilot
+## Groq research pilot
 
-Separate permission required. Do not use the old Groq CLI as-is. First
-test the approved question allowlist, transport metering, zero-retry policy,
-and per-question budgets offline. The live-model feature gate currently
-requires live mode while the read-only headline adapter uses stored mode.
-Provide an explicit stored-evidence path for this CLI before dispatch.
-Do not enable live news, start the live API or permit extra provider
-requests. Preserve the existing LangGraph supervisor, specialist graphs,
-LangChain tools and configured model.
+**Closed December 19 Pacific. All seven workflows and the blocked cache repeat are spent.** See [workflow results, citations, checks and restart instructions](research-development-handoff.md#groq-verification). The configured and returned model was `openai/gpt-oss-120b`. No further model calls or cache repeats are authorized.
 
-| Question | Scope | Maximum completions |
-| --- | --- | ---: |
-| Analyze AAPL trend and momentum from closed sessions. Where do RSI and moving averages disagree? | Technical | 1 |
-| Analyze MSFT revenue growth and margins. Which fiscal periods support the comparison? | Fundamental | 1 |
-| Explain how a higher discount rate changes the supplied AAPL hypothetical FCFF example. Which inputs are assumptions? | Fundamental with explicit reviewed hypothetical fixture and deterministic DCF | 2 |
-| What supply-chain risks does Apple's annual filing describe? Cite the exact filing evidence. | Fundamental with pinned filing retrieval | 2 |
-| Analyze stored MSFT news and sentiment coverage. Which headlines have mixed implications? | News and sentiment | 2 |
-| Analyze NVDA historical volatility, beta and drawdown relative to SPY. Flag the unresolved November move. | Risk | 1 |
-| Analyze AAPL across technical conditions, reported earnings, stored news tone and historical risk. Identify evidence gaps. | All four specialists | 5 |
+| Stored question | Authorized maximum | Logical | Physical | Outcome |
+| --- | ---: | ---: | ---: | --- |
+| AAPL technical trend | 1 | 1 | 1 | Partial, two accepted and two rejected |
+| MSFT annual fundamentals | 1 | 1 | 1 | Partial, two accepted and two rejected |
+| NVDA hypothetical FCFF | 2 | 2 | 2 | Partial, one accepted and one rejected, validated ordering |
+| AAPL SEC supply-chain disclosures | 2 | 2 | 2 | Completed with three exact quotes, pinned recovery and validated ordering |
+| MSFT news and tone | 2 | 1 | 1 | Output limit, discarded and deterministic fallback only |
+| NVDA risk relative to SPY | 1 | 1 | 1 | Completed with four validated findings |
+| AAPL comprehensive | 5 | 5 | 5 | Partial, all four domains and validated synthesis, 13 accepted and two rejected |
+| Transport-blocked filing repeat | 0 | 0 | 0 | Cache miss, runtime timing defect fixed and verified offline only |
+| Total | 14 | 13 | 13 | Unused news allocation retired |
 
-Seven sequential workflows, ten first specialist turns plus at most four
-optional tool-follow-up completions in total. Each completion permits at
-most one HTTP POST. Hard ceiling 14 logical and 14 physical, shared UTC
-day cap 20 and existing monthly quota. No retries, redirects, probes,
-repair calls, tracing exports, personal portfolios, email or unrelated
-data access. Use the existing 2,000 output-token limit per call. Count
-before dispatch and stop on unexpected scope, failure or rate limiting.
+The approved CLI used stored evidence only and the original historical cutoff of 2026-12-19 16:24 UTC. Physical dispatch was limited to one POST per reserved model slot, no retries, redirects, capability probes, tracing exports, external tools or other providers. Per-case and aggregate gp1 counters persisted alongside execution slots, daily cap 20 and monthly accounting. No credential, portfolio or private decision in prompts.
 
-Freeze an aware cutoff after news classification, exact filing snapshot,
-market session, news/model identities and input fingerprints. Enforce
-historical unavailability of current-only valuation snapshots. Send only
-reviewed company evidence and explicit hypothetical inputs. Expose no
-private credentials, holdings, raw HTML or private review decisions.
-One cache-only repeat of a completed identical question may reuse the
-five-minute research cache. Block transport on miss. Interrupt and resume
-one workflow at a durable checkpoint within the same budget. Never replay
-an ambiguous dispatch. Verify citations, exact SEC spans, attribution,
-periods, deterministic numbers, missing evidence and unsupported claims.
-Record attempted, accepted and rejected findings separately. A deterministic
-fallback or partial result does not establish model quality.
+Preflight verified isolation, source totals, corpus pin, previous checksums, a restored pre-run backup, simulated responses, cache and durable failure recovery. The first five workflows used seven HTTP 200 responses. A length-limited news response closed that invocation. The final two previously untouched workflows used six HTTP 200s after matching the exact ledger and finished checkpoints. No retry or budget reset. A truncated 4,999-token response was reconciled once into both pilot usage periods. Total 28,435 tokens. 17.376 seconds cumulative HTTP time. All seven saved reports matched after PostgreSQL restore and dashboard replay. The completed audit and dumps are private. Do not run another Groq stage without new approval.
 
 Gmail delivery remains manual in the existing n8n editor: import a new inactive
 workflow, select the existing OAuth credential without exporting it, enter the

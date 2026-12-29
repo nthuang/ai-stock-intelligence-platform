@@ -1,6 +1,76 @@
 # Market Observatory development handoff
 
-Start with the [completed news pilot and restart instructions](#completed-news-and-sentiment-pilot) at the end of this file.
+## Groq verification
+
+**December 19 Pacific, December 20 UTC. Authorization spent.** All seven workflows ran on the existing isolated recovery database. Two completed with validated model findings, four were partial with validated model contributions and one used only deterministic fallback. Do not rerun the CLI, restore allowances, repeat the cache experiment or start the live API. The next work is the [private readiness plan](#private-readiness-plan--pending-separate-scope).
+
+### Evidence and quality
+
+The supervisor selected domains from natural-language questions with no forced domain list. All runs used an explicit company, annual periods, the same historical cutoff of 2026-12-19 16:24 UTC after classification, and stored revisions through the December 18 close. Historical requests exclude all three current-only valuation snapshots even before TTL expiry. No refresh or TTM substitution. Financial values came from the existing deterministic tools. The configured and returned identity was `openai/gpt-oss-120b` in all 13 responses.
+
+| Question and routed agent | Scoped tools | Calls / cap | Tokens | HTTP seconds | Accepted / rejected model findings | Result |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| AAPL technical | technical_summary | 1 / 1 | 2,766 | 1.389 | 2 / 2 | Partial. Mixed pivot structure and 8.727% above SMA200. No validated RSI interpretation. |
+| MSFT financial health, Fundamental | fundamental_summary, fundamental_history | 1 / 1 | 3,799 | 2.695 | 2 / 2 | Partial. Growth and free cash flow supported. Selection omitted the requested margin comparison. |
+| NVDA teaching DCF, Fundamental | fundamental_summary, valuation_dcf | 2 / 2 | 2,200 | 1.359 | 1 / 1 | Partial. Conditional $95 per share retained. Reference difference verified separately. |
+| AAPL disclosures, Fundamental | fundamental_summary, filing_search | 2 / 2 | 5,399 | 2.519 | 3 / 0 | Completed. Supplier concentration, pricing exposure and supply-chain dependence on IT. Exact passages are long and two overlap in topic. |
+| MSFT news, News | news_sentiment, financial_news | 1 / 2 | 4,999 | 3.816 | 0 / incomplete | Fallback only. Eight deterministic coverage, event and tone observations. No accepted model news summary. |
+| NVDA vs SPY, Risk | risk_metrics | 1 / 1 | 1,691 | 0.733 | 4 / 0 | Completed. Relative performance and risk figures supported. Standalone SPY volatility and drawdown calculated separately. |
+| AAPL comprehensive, Technical → Fundamental → Risk → News | technical_summary, fundamental_summary, filing_search, risk_metrics, news_sentiment, financial_news | 5 / 5 | 7,581 | 4.865 | 13 / 2 | Partial. All four agents and validated synthesis. Tone selected, no individual headline selected. |
+
+- 13 logical reservations, 13 physical POSTs, 13 HTTP 200 responses, no redirects, retries, probes, model switches or other provider requests. 19,533 input and 8,902 completion tokens, **28,435 total**. Transport time totaled 17.376 s, ranging from 0.466 to 3.816 s. Report execution times in table order were 2.30, 3.62, 2.21, 2.82 (resumed segment), 4.06, 1.14 and 67.95 seconds. These exclude inter-workflow waits. The last includes deliberate pacing.
+- Of 32 assessable selections, 25 survived. Six failed evidence predicates and one failed sentiment validation. The service retained rejection categories, not raw rejected text or private reasoning. Three single-call tasks used deterministic ordering of accepted model findings. The DCF, filing and comprehensive cases used a validated organizing call. No free-form model prices, forecasts, trades or scores. Truncated news output was discarded whole. The original SDK warning says APIConnectionError because the guard rejected the incomplete payload. The HTTP response actually reported finish reason length at 2,000 completion tokens.
+- The first invocation stopped at news. Its remaining slot was retired. The second verified the exact seven charged attempts, response identity, five finished reports and used repeat, then ran only the untouched risk and comprehensive cases with more compact evidence. No ambiguous replay. The truncated response bypassed SDK accounting. Reconciled the known 4,999 once against both exact pilot token counters. Daily and monthly model ledgers now each show 13 calls and 28,435 tokens. The immutable news checkpoint still shows zero SDK tokens. The guard now charges known incomplete usage before rejection.
+- Older saved analyst status may read fallback for a partial model contribution. Check finding origin and rejections. New executions distinguish mixed selections and empty output. Replay displays the original question, clears preceding event history and shows partial model contribution accurately. The preserved redesigned UI keeps evidence and diagnostics expandable.
+
+### Independent checks and sources
+
+- Recomputed Wilder RSI14 at 45.3614 and the 200-session price distance from AAPL stored closes (evidence `ev_a2d75b91db6562437f9114bd`). Mixed pivots and price above a long average can coexist. These dates describe historical sessions only.
+- [MSFT FY2026 filing index](https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/0001193125-26-323660-index.html) from stored source metadata. Sales of $331.839B vs $281.724B give 17.7887% growth. $133.749B net income gives 40.3054% margin vs 36.1460% in FY2025. Operating cash flow $182.935B less $115.948B capex gives $66.987B. These are fiscal years ended June 30.
+- NVDA example only, without real earnings or current pricing. Five flat years of $100 FCFF and zero terminal growth at 10% WACC imply a $1,000 perpetuity value. Add $20 cash, subtract $70 debt and divide by ten shares. $95 is 5% below the assumed $100 reference. All inputs are hypothetical.
+- [AAPL FY2026 10-K](https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm), accession 0000320193-26-000026, filed Nov 3. Items 1A and 8 include “certain components from single or limited sources”. All three quotations matched the corresponding original chunks in the pinned corpus. This verifies attribution and text, not independent truth. No source URL was opened.
+- MSFT stored classifications at cutoff were 3 positive, 4 neutral and 4 negative across 11 excerpts. AAPL had 5 positive and 4 neutral across 9. The Dec 19 AAPL signed index was 5/9. Tone describes excerpts and has no price implication.
+- Independently calculated sample volatility annualized over 60 returns and beta from aligned covariance and SPY variance. NVDA 89.1974%, beta 3.1056 (`ev_08a4f3ecc3ca2ecb1b245846`), SPY volatility 22.4651%. Over 21 sessions NVDA drawdown was −27.7673% vs SPY −6.8468%, relative return −6.0672 percentage points. **The Nov 23 NVDA observation remains independently unverified** and influences the window.
+- Comprehensive AAPL retained 2 technical, 4 fundamental, 4 risk and 3 tone findings. Checked all section IDs and dates against the shared evidence. FY ended Sep 26 revenue $478.834B vs $416.161B, growth 15.06%, net margin 27.60%, current ratio 1.023. Historical market cap was unavailable. Volatility 22.6602%, beta 0.5116, drawdown −8.9167%, relative return −3.7831 points. Growth and above-average price coexist with mixed pivots and recent relative weakness. Synthesis preserved these observations but its explicit conflict list was empty. No current valuation or forecast inferred.
+
+### Recovery, regression and restart
+
+- Verified the original stored counts, credential presence and model, then restored the checksummed pre-run dump to market_groq_dryrun. Offline mock runs included the full seven-route sequence with 14 simulated POSTs, a successful technical cache hit, pinned interruption, completed replay and a separate rehearsal of only the final two routes. An early endpoint check caught SDK path duplication without dispatch. The supervisor now recognizes SEC and monitored uppercase company names. Evidence compaction retains period comparisons, filings, DCF assumptions and sentiment labels. Stored news plus sentiment can use both local tools. Stored-mode model access requires the bounded CLI context. Ordinary navigation cannot install it.
+- Live filing execution interrupted after cache lookup and recovered on a fresh connection pool, same cutoff and corpus. All seven completed checkpoint replays were identical. The one permitted transport-blocked repeat **missed**, with no model or HTTP attempts. Direct inspection confirmed the original cached model report existed. The two gathered inputs differed only in filing diagnostics elapsed_ms and embedding_ms. The fix excludes only those volatile measurements from diagnostics in the key. Captured inputs now hash identically and an isolated in-memory cache returned the exact original report. Changed text, strategy and corpus still invalidate the key. No second pilot repeat was made. Live cache reuse therefore remains unproven.
+- Initial preflight passed 108 focused cases after correcting four incomplete mock bodies and narrowing the synthesis cap check. Final focused run 112 passed in 32.70s. Full pytest 591 passed in 96.35s, 0 failures or skips, one upstream warning, including the original 576. Counts overlap. Separate market_filing_tests with pgvector 0.8.2. Research, filing, sentiment, valuation and public Chromium harnesses passed. Backtest byte-identical to backtest-filing.json (123 sessions, 85 trades). No hosted CI run.
+- Private stored dashboard verified natural-language entry with provider-free SSE progress and seven completed checkpoint loads through the actual SSE route. All 33 displayed findings (25 model selections and 8 fallback) linked to their exact cards. Checked overview and detailed modes, direct answers, takeaways where available, domain panels, gaps, diagnostics and matching JSON. Zero page errors and zero external browser or server attempts. Provider progress was captured during the CLI run. The browser loaded saved outputs without live generation.
+- SHA-256 pre-groq.dump `773f9288fcd88e3b353cbd3e39720d3ec9b4238e945566714772ff34cb116dd8`, market-groq-verified.dump `414234a34fff6cfa672ba8b5474e40dca5a2bf1209ecab681f1ebea5b47cd0fe`. All ten checksums passed including eight originals. A fresh market_groq_post_restore matched the pilot counts, cache and embedding digests, usage ledger, 119 checkpoints over eight threads, and all seven reports. Independent checks passed on both databases.
+- Preserved market_pilot_20261218_recovery on the WSL peer-only socket, port 55491, with 2,505 prices, 10,102 SEC facts, 210 accessions, six primary documents, 106 sections, 930 chunks and embeddings, three valuation profiles and 27 news observations plus 27 classifications. Corpus `a78184f610a9659fb370805a3590089e5e494ef41170009f0e107341a18aaed9`. The pilot-only checkpoint schema is research_groq_pilot. Keep the original pilot name, private database, environment and volumes untouched.
+
+Reuse [the local dashboard](http://127.0.0.1:18093/dashboard) if running. When stopped, in Ubuntu WSL as nthuang from the repository root run
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/groq-stored.sh"
+python "$ROOT/local-dashboard.py"
+```
+
+This starts the existing cluster if necessary, verifies identity and read-only mode, enables local completed replay only and blocks external connections. Do not initialize any database. In a second Ubuntu shell list the private execution IDs and copy the local research key without printing it.
+
+```bash
+ROOT="$HOME/.local/share/market-observatory/pilot-20261218"
+python3 -c 'import json,sys; print(*[(w["name"],w["id"]) for w in json.load(open(sys.argv[1]))["workflows"]],sep="\n")' "$ROOT/groq-v1-continuation.json"
+clip.exe < "$ROOT/research-key.private"
+```
+
+Paste into Settings → Private access → Private research key, clear the clipboard, then open Research → diagnostics → Recover a private saved execution. Enter an ID, check the execution and load the saved report. Normal checkpoint retention is seven days from execution, independent of the five-minute report cache. After expiry inspect the private JSON artifacts without bypassing retention. The first five reports use groq-v1.NAME.json and the last two groq-v1-continuation.NAME.json. The continuation audit includes all 13 HTTP records. Keep these files private. For offline evidence verification in another repository shell source groq-stored.sh and run `python "$ROOT/verify-groq.py"`. Recheck the private dumps with `(cd "$ROOT" && for f in SHA256SUMS*; do sha256sum -c "$f"; done)`.
+
+Suggested commit message: `Verify bounded Groq research on stored evidence and fix filing cache identity and replay reporting`.
+
+### Private readiness plan — pending separate scope
+
+1. Review the rejected-output and length-limit cases offline using synthetic responses. Keep strict predicates, preserve exact quotations and validate mixed-origin presentation. Require separate approval for any new Groq run or cache repeat. Check the fixed filing key in a future authorized live pilot.
+2. Present expired quotes only in a clearly dated last-known section with provider, currency, price time, share basis, retrieval and expiry. Exclude expired values from current metrics, screens and historical calculations. Separate TTL from the latest fully closed exchange session. Test holidays, weekends, early closes, DST and missing closes.
+3. Reconstruct newer TTM earnings only from four compatible contiguous fiscal quarters with matching units, basis and cutoff eligibility. Verify any inferred Q4 against the annual and nine-month facts, revisions and accession lineage. Keep annual earnings labeled by fiscal year when reconciliation fails.
+4. On a fresh restore, dry-run the cached SEC interest-expense backfill. Compare IDs, exact tags, sign, context, units, accession, acceptance time and industry exclusions. Require a narrowly reviewed diff, backup, idempotent second pass and coverage-ratio replay before any approved persistent operation. No SEC requests needed. Verify complete debt components and PP&E cash purchases separately. Leave debt and capex unavailable when components are incomplete.
+5. Independently verify NVDA Nov 20 and 23 with the proposed two-date Tiingo comparison only after approval. Compare raw and adjusted OHLCV, corporate actions and session timing. Preserve the original observation and warn on affected metrics until resolved.
+6. Stage schedules disabled. Rehearse incremental jobs with calendar gates, per-provider daily and monthly reservations, physical dispatch caps, single flight, failure stops, stale-data warnings and no automatic replay of ambiguous attempts. Require individual provider and scheduler approval.
+7. Before any private stock-review upgrade, inventory versions, ownership, schemas, portfolios, volumes and active automation. Back up privately, checksum and restore separately. Rehearse the exact migration and rollback there, compare counts, financial provenance, portfolio isolation and backtest output, and seek explicit approval for a maintenance window. Keep the original volume.
+8. Finally, inspect an inactive n8n import, credential binding, allowlisted destinations, private headers, recipient, duplicate suppression, leases and acknowledgment handling. Only after separate Gmail approval send one manual test and verify delivery and no duplicate. Keep scheduling disabled until signed off.
 
 ## Earlier continuation: hosted CI durable-news failure — December 11, 2026
 
@@ -2433,10 +2503,7 @@ The sentiment tool still enforces separate classification cutoffs.
 
 ### Pending work requiring separate scope
 
-1. Review the private packet independently. For the proposed
-   [seven-question Groq pilot](live-provider-validation.md#proposed-groq-research-pilot)
-   first verify fixed physical bounds, stored-only evidence, no retries,
-   cache-only replay and durable interruption offline. Approval is pending.
+1. Review the private packet independently. The [Groq checkpoint](#groq-verification) supersedes the earlier proposal.
 2. Consider a separate dated last-known snapshot display after expiry.
    Show quote time, share context, retrieval time and expiry prominently.
    Keep expired fields out of current ratios, screening and historical

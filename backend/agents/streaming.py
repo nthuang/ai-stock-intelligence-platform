@@ -6,7 +6,7 @@ from threading import BoundedSemaphore,Event,Thread
 from uuid import uuid4
 from fastapi import HTTPException
 from fastapi.responses import StreamingResponse
-from backend.agents.checkpointing import enabled,execute
+from backend.agents.checkpointing import enabled,can_replay,execute
 from backend.agents.graph import run
 from backend.agents.events import ExecutionInterrupted
 
@@ -16,10 +16,10 @@ _slots=BoundedSemaphore(2)
 
 def response(engine,request=None,*,research_id=None,resume=False,runner=None):
     if runner is not None and resume:raise HTTPException(422,'Private snapshot streams are ephemeral')
-    if resume and not enabled():raise HTTPException(503,detail='Durable research is not enabled')
+    if resume and not can_replay():raise HTTPException(503,detail='Durable research is not enabled')
     if not _slots.acquire(blocking=False):raise HTTPException(429,detail='Research stream capacity reached')
     identifier=research_id or str(uuid4())
-    queue=Queue(maxsize=128);cancel=Event();done=Event();durable=enabled() and runner is None
+    queue=Queue(maxsize=128);cancel=Event();done=Event();durable=(can_replay() if resume else enabled()) and runner is None
 
     def send(event):
         if cancel.is_set():return

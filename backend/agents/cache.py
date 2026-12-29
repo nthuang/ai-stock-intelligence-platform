@@ -13,9 +13,13 @@ _locks=[Lock() for _ in range(64)]
 
 
 def key_for(state):
-    def stable(value):
+    def stable(value, field=None):
         if isinstance(value,dict):
-            return {k:stable(v) for k,v in value.items() if k not in ('analysis_cutoff','cache_hit','cache_expires_at')}
+            # Runtime timings vary on identical pinned retrievals. Preserve
+            # ranks, scores, exact excerpts, identities and all other diagnostics.
+            return {k:stable(v,k) for k,v in value.items()
+                    if k not in ('analysis_cutoff','cache_hit','cache_expires_at')
+                    and not (field=='diagnostics' and k in ('embedding_ms','elapsed_ms'))}
         if isinstance(value,list): return [stable(v) for v in value]
         return value
     return digest(['agent-report-langgraph-v1',VERSION,VALUATION_VERSION,ai_summary.GROQ_MODEL,state.request.model_dump(mode='json'),

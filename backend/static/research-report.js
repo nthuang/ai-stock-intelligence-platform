@@ -26,11 +26,12 @@ function presentReport(data) {
   }
   const first=findings[0],direct=data.direct_answer?.answer;
   const context=[...new Set(data.evidence.map(e=>e.company).filter(Boolean))].join(', ');
+  if(data.request?.question)report.append(uiNode('p',data.request.question));
   report.append(uiNode('h2','Direct answer'),uiNode('small',[context,'Evidence through '+data.analysis_cutoff.slice(0,10)].filter(Boolean).join(' · ')));
   const answer=uiNode('p',direct||(first?readable(first):'No validated findings were available for this question.'));
   for(const id of (direct?data.direct_answer.evidence_ids:first?.evidence_ids)||[])answer.append(citation(id));
   report.append(answer);
-  if(!direct&&data.plan.domains.includes('fundamental')){
+  if(!direct&&data.plan.domains.includes('fundamental')&&!data.request?.valuation&&first?.category!=='quotation'){
     const profitability=data.evidence.filter(e=>e.available&&['net_margin','operating_margin'].includes(e.metric));
     for(const e of profitability){
       const p=uiNode('p',e.company+' · '+humanLabel(e.metric)+' '+displayValue(e.value,e.unit)+' · '+String(e.period).replace('(ttm)','(trailing 12 months)'));

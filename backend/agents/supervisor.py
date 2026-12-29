@@ -29,7 +29,9 @@ def plan(engine, request: ResearchRequest) -> Plan:
     companies = request.companies or mentioned
     unknown = set(request.companies) - names.keys()
     symbols = re.findall(r'\$([A-Za-z]{1,8})\b|\b([A-Z]{2,8})\b',question)
-    unknown |= {(a or b).upper() for a,b in symbols} - set(names) - set(universe.BENCHMARKS) - ACRONYMS
+    unknown |= {(a or b).upper() for a,b in symbols} - set(names) - set(universe.BENCHMARKS) - ACRONYMS - {'SEC'} - {
+        names[t].split()[0].upper() for t in mentioned if names[t]
+    }
     base = dict(objective=question, companies=companies[:4])
     if request.companies and set(mentioned)-set(request.companies):
         return Plan(**base,route='clarification',reason='Question companies conflict with explicit company scope')

@@ -1,5 +1,6 @@
 """Only agent Groq boundary: persistent reservations, no SDK retries, bounded I/O."""
 import json
+from contextvars import ContextVar
 import os
 from datetime import datetime, timezone
 from sqlalchemy import select
@@ -14,8 +15,13 @@ from backend.news_cache import exclusive
 from backend.agents.budgets import BudgetExceeded
 
 
+# Only the bounded CLI installs this process-local transport in its graph context.
+pilot_transport = ContextVar('pilot_transport', default=None)
+
+
 def enabled():
-    return (os.getenv('DATA_MODE','live') == 'live' and
+    return ((os.getenv('DATA_MODE','live') == 'live' or
+             os.getenv('DATA_MODE') == 'stored' and pilot_transport.get() is not None) and
             os.getenv('DEPLOYMENT_MODE','local') != 'public_demo' and
             os.getenv('RESEARCH_LLM_ENABLED','false').lower() == 'true' and
             bool(os.getenv('GROQ_API_KEY')))
@@ -47,10 +53,15 @@ def account(engine, *, tokens=0):
 def complete(engine, budget, domain, system, context, *, seconds=20, slot=None):
     if not enabled():
         raise BudgetExceeded('Model generation disabled; using deterministic evidence')
+    pilot = pilot_transport.get()
+    if pilot:
+        system, context = pilot.prepare(system, context, domain, slot)
     encoded=json.dumps(context,sort_keys=True,default=str)
     if len(encoded)>120000:
         raise ValueError('Model context exceeds bounded input size')
     budget.reserve(domain,llm=True,slot=slot)
+    if pilot:
+        pilot.reserve(slot)
     account(engine)
     timeout = min(float(seconds),budget.remaining(),20.)
     if timeout<=0:
@@ -59,7 +70,7 @@ def complete(engine, budget, domain, system, context, *, seconds=20, slot=None):
     messages=ChatPromptTemplate.from_messages([('system','{system}'),('human','{context}')]).format_messages(
         system=system,context=encoded)
     model=ChatGroq(model=ai_summary.GROQ_MODEL,temperature=0,max_tokens=2000,
-                   max_retries=0,timeout=timeout)
+                   max_retries=0,timeout=timeout, **(pilot.options() if pilot else {}))
     # JSON mode is the compatibility path; application predicates still validate every claim.
     # No automatic capability probe or repair call spends another request.
     with tracing_context(enabled=False):
@@ -74,6 +85,8 @@ def complete(engine, budget, domain, system, context, *, seconds=20, slot=None):
         raise ValueError('Expected text JSON output')
     if len(content)>32000:
         raise ValueError('Model response too large')
+    if pilot:
+        json.loads(content)  # Never salvage an incomplete pilot response.
     data=JsonOutputParser().parse(content)
     if not isinstance(data,dict):
         raise ValueError('Expected a JSON object')

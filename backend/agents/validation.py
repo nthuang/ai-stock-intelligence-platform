@@ -56,7 +56,7 @@ def evidence_for(results):
                     if classification:
                         add('news',ticker,'sentiment_label',classification['label'],'classifier label',str(article['published_at']),
                             provenance={**provenance,'observation_id':article['id'],'classification_id':classification['id'],
-                                'url':article['canonical_url'],'analyzed_text':classification['analyzed_text'],'scores':classification['scores'],
+                                'url':article['canonical_url'],'headline':article.get('title'),'analyzed_text':classification['analyzed_text'],'scores':classification['scores'],
                                 'first_observed_at':article['first_observed_at'],'classified_at':classification['classified_at'],
                                 'scope':classification['scope'],'truncated':classification['truncated']},
                             definition='Classifier output on the displayed available text, not a reported fact about the company or calibrated probability.')

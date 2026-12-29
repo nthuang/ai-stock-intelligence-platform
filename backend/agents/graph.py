@@ -142,6 +142,9 @@ def evidence_node(domain):
             tools=scoped_tools(registry,domain)
             result=ToolResult.model_validate(tools[name].invoke({'companies':report.plan.companies}))
             results.append(result)
+            if (sentiment and os.getenv('DATA_MODE') == 'stored' and
+                    re.search(r'\b(news|headlines)\b', report.request.question, re.I)):
+                results.append(ToolResult.model_validate(tools['financial_news'].invoke({'companies':report.plan.companies})))
             if domain=='fundamental' and report.request.valuation is not None:
                 results.append(ToolResult.model_validate(tools['valuation_dcf'].invoke({'companies':report.plan.companies})))
             if domain=='fundamental':
