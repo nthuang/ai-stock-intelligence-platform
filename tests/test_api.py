@@ -693,3 +693,13 @@ def test_valuation_api_and_comparison_provider_free(client):
     assert [c['ticker'] for c in result.json()['companies']]==['AAPL','MSFT']
     assert not result.json()['periods_aligned']
     assert client.post('/compare',json={'companies':['AAPL','UNKNOWN']}).status_code==422
+
+
+def test_delivery_preflight_is_stored_only(client,monkeypatch):
+    monkeypatch.setenv('ALERT_EMAIL','allowed@example.invalid')
+    monkeypatch.setattr(main.market_refresh,'ensure',lambda:pytest.fail('Unexpected refresh'))
+    monkeypatch.setattr(main,'research',lambda *a,**kw:pytest.fail('Unexpected research'))
+    check=client.get('/ai-summary/latest?eligibility_only=true')
+    assert check.status_code==200 and 'signals' in check.json() and 'html' not in check.json()
+    denied=client.post('/notifications/claim',json={'recipient':'wrong@example.invalid','date':'2026-01-02'})
+    assert denied.status_code==403

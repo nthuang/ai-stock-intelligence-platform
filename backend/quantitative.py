@@ -71,6 +71,19 @@ def metrics(frame, tickers, benchmark, *, sessions=21, window=60, as_of=None):
                        'beta': beta, 'max_drawdown_pct': drawdown, 'relative_volume': relative_volume,
                        'volume_anomaly': relative_volume >= 2 if relative_volume is not None else None,
                        'return_zscore': zscore})
+    quality=[]
+    suspect=pd.Timestamp('2026-11-23')
+    if 'NVDA' in tickers and (suspect in risk.index or suspect in period.index) and pd.notna(close.at[suspect,'NVDA']):
+        note={'ticker':'NVDA','session':'2026-11-23',
+              'warning':'NVDA November 23, 2026 price movement remains independently unverified. Official metrics include the stored observations.'}
+        if suspect in risk.index and pd.notna(risk.at[suspect,'NVDA']):
+            pair=risk[['NVDA',benchmark]].drop(index=suspect)
+            if len(pair)>=2 and pair.notna().all().all():
+                note['sensitivity']={'omitted_return':'2026-11-23','n':len(pair),
+                    'annualized_volatility_pct':finite(pair['NVDA'].std(ddof=1)*np.sqrt(252)*100),
+                    'beta':finite(pair['NVDA'].cov(pair[benchmark])/pair[benchmark].var(ddof=1))
+                           if pair[benchmark].var(ddof=1)>1e-16 else None}
+        quality.append(note)
     correlations = {}
     for first in tickers:
         correlations[first] = {}
@@ -87,7 +100,7 @@ def metrics(frame, tickers, benchmark, *, sessions=21, window=60, as_of=None):
             'start': period.index[0].date().isoformat(), 'sessions': sessions, 'window': window,
             'benchmark': benchmark, 'benchmark_status': 'ok' if benchmark_total is not None else 'insufficient_history',
             'benchmark_return_pct': benchmark_total, 'benchmark_daily_return_pct': benchmark_daily,
-            'stocks': stocks, 'correlations': correlations, 'series': series,
+            'stocks': stocks, 'data_quality':quality, 'correlations': correlations, 'series': series,
             'methodology': 'Unadjusted Close price returns, not total returns. 252 sessions/year; sample standard deviation; Sharpe risk-free rate 0. No gap filling. Beta/correlation require the full common rolling window. Volume and Z-score baselines exclude today.'}
 
 

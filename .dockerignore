@@ -18,3 +18,8 @@ data/raw
 data/models
 dashboards/*.png
 automation/*.png
+
+# Local review artifacts never enter a build context.
+docs/review-packets/everyday-private/
+**/*.private.*
+**/*.dump

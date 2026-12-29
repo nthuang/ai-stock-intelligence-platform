@@ -16,7 +16,7 @@
 <div class="overview-grid"><section class="price-panel"><div class="price-head"><div><span class="symbol" id="overview-symbol">Company</span><h2 id="overview-company">Loading company…</h2></div><div class="range" aria-label="Price chart range"><button type="button" data-range="21" aria-pressed="false">1M</button><button type="button" data-range="63" aria-pressed="true">3M</button><button type="button" data-range="126" aria-pressed="false">6M</button><button type="button" data-range="252" aria-pressed="false">1Y</button><button type="button" data-range="0" aria-pressed="false">All</button></div></div>
 <div class="quote"><strong id="overview-price">—</strong><span id="overview-change"></span></div><p id="price-date" class="note" role="status">Reading stored prices…</p>
 <div class="chart" id="overview-chart"></div><output id="price-inspector" class="note"></output></section>
-<section class="snapshot"><h2>Key financials</h2><p class="note" id="overview-period"></p><dl id="overview-metrics"></dl></section></div>
+<section class="snapshot"><h2>Key financials</h2><p class="note" id="overview-period"></p><dl id="overview-metrics"></dl></section></div><div id="overview-quote"></div>
 <nav class="actions" aria-label="Company research actions"><a href="#research" data-question="Analyze the financial performance, technical trend and risks of">Analyze this company</a><a href="#research" data-question="Explain the available valuation metrics and their limitations for">Explain its valuation</a><a href="#research" data-question="What are the main business risks disclosed in the filings of">What are the main business risks?</a><a href="#compare" id="compare-current">Compare this company</a></nav>
 <section class="glance"><h2>Research at a glance</h2><div id="overview-glance"></div></section>
 
@@ -67,7 +67,7 @@
 <label>Period <select id="fundamental-period"><option value="annual">Annual</option><option value="quarterly">Quarterly</option><option value="ttm">Trailing twelve months</option></select></label>
 <details><summary>Historical research</summary><label>Use filings available by (UTC)<input id="fundamental-cutoff" type="datetime-local"></label></details>
 <button type="submit" id="fundamental-submit">Read financials</button></form>
-<p id="fundamental-status" role="status"></p><p id="fundamental-identity"></p>
+<p id="fundamental-status" role="status"></p><div id="fundamental-quote"></div><p id="fundamental-identity"></p>
 <div id="fundamental-cards" class="metrics"></div>
 <div class="financial-charts"><section><h3>Revenue and earnings</h3><div id="fundamental-income" class="chart"></div>
 </section><section><h3>Free cash flow</h3><div id="fundamental-fcf" class="chart"></div>
@@ -315,6 +315,10 @@ async function loadQuantitative(){
  try{const data=await get(`/analytics?benchmark=${el('benchmark').value}&sessions=${el('period').value}&window=${el('risk-window').value}`);if(request!==quantRequest)return;
   el('risk-rows').replaceChildren();el('relative-legend').replaceChildren();el('correlations').replaceChildren();
   el('quant-status').textContent=data.status==='unavailable'?'No analytical history available.':`${data.start} through ${data.as_of}. Benchmark: ${data.benchmark_status==='ok'?'available':'unavailable or insufficient history'}. Missing statistics are shown as —, not zero.`;
+  for(const q of data.data_quality||[]){
+   const d=q.sensitivity;
+   el('quant-status').textContent+=' '+q.warning+(d?' Diagnostic only, omitting the Nov 23 return from both series ('+d.n+' pairs) · volatility '+displayValue(d.annualized_volatility_pct,'%')+' · beta '+displayValue(d.beta,'ratio'):'');
+  }
   el('quant-methodology').textContent=data.methodology||'No data';
   ObservatoryOverview.risk(data);
   for(const row of data.stocks){const tr=document.createElement('tr');for(const field of ['ticker','cumulative_return_pct','relative_return_pp','annualized_volatility_pct','beta','sharpe_zero_rf','max_drawdown_pct','relative_volume','return_zscore']){const td=document.createElement('td');td.textContent=field==='ticker'?row[field]:number(row[field]);tr.append(td);}el('risk-rows').append(tr);}
@@ -550,6 +554,7 @@ function renderFundamentals(data){
  el('fundamental-status').textContent=`${data.ticker}: ${data.status}. Period ${data.period_start||'—'} to ${data.period_end||'—'}. ${data.market_snapshot?'':'No current valuation quote available.'}`;
  el('fundamental-meta').textContent=`Company identifier ${data.company?.cik||'unavailable'}. Retrieved ${data.retrieved_at||'unavailable'}. Refresh ${data.refresh?.status||'not attempted'}; last successful retrieval ${data.refresh?.last_success||'unavailable'}. ${data.market_snapshot?'Yahoo current quote time: '+new Date(data.market_snapshot.regularMarketTime*1000).toISOString():'No current valuation quote available.'}`;
  el('fundamental-limitations').textContent=(data.limitations||[]).join(' ');
+ showQuoteArchive('fundamental-quote',data);
  if(!data.company)return;
  const quote=data.market_snapshot;
  if(quote?.quote_utc && data.metrics.market_cap?.value!=null){

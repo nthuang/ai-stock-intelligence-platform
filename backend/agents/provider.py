@@ -85,8 +85,9 @@ def complete(engine, budget, domain, system, context, *, seconds=20, slot=None):
         raise ValueError('Expected text JSON output')
     if len(content)>32000:
         raise ValueError('Model response too large')
-    if pilot:
-        json.loads(content)  # Never salvage an incomplete pilot response.
+    if (response.response_metadata or {}).get('finish_reason')=='length':
+        raise ValueError('Incomplete response')
+    json.loads(content)  # The framework parser can otherwise salvage truncated JSON.
     data=JsonOutputParser().parse(content)
     if not isinstance(data,dict):
         raise ValueError('Expected a JSON object')

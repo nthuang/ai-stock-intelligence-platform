@@ -267,7 +267,15 @@ def get_top_movers():
 
 
 @app.get("/ai-summary/latest", response_model=SummaryResponse)
-def ai_summary():
+def ai_summary(eligibility_only: bool = False):
+    if eligibility_only:
+        rows=query_records(latest=True,limit=1000,refresh=False)
+        if not rows:return JSONResponse({'signals':[],'stale':True,'reason':'No stored observations'})
+        m=research_metadata(rows)
+        return JSONResponse({'signals':[r['ticker'] for r in m['signals']], 'date':m['date'],
+            'stale':m['stale'] or m['data_freshness']['session_status']!='closed'
+                    or m['date']!=market_state()['market_date'],
+            'session':m['data_freshness']['session_status']})
     rows = latest_records()
     result = research(engine, [StockRecord.model_validate(row).model_dump(by_alias=True, mode="json") for row in rows],
                       "Summarize the market and explain significant movements", summary=True, summarize=generate_summary)
@@ -422,7 +430,13 @@ def stock_news(request: StockNewsRequest):
 
 @app.post("/notifications/claim")
 def claim_alert(request: AlertClaimRequest):
-    rows = latest_records()
+    allowed=os.getenv('ALERT_EMAIL','').strip()
+    if (allowed or os.getenv('DATA_MODE')!='demo') and (
+            not re.fullmatch(r'[^@,;\s<>]+@[^@,;\s<>]+',allowed)
+            or request.recipient.casefold()!=allowed.casefold()):
+        raise HTTPException(status_code=403,detail='Recipient is not configured for delivery')
+    rows = query_records(latest=True,limit=1000,refresh=False)
+    if not rows:return {'allowed':False,'reason':'ineligible_snapshot'}
     metadata = research_metadata(rows)
     if (request.date != market_state()['market_date']
             or request.date != metadata["date"] or metadata["stale"] or not metadata["signals"]
@@ -432,8 +446,13 @@ def claim_alert(request: AlertClaimRequest):
         raise HTTPException(status_code=422, detail="A recipient address is required")
     claim = claim_delivery(engine, request.date, request.recipient)
     if claim["allowed"]:
-        result = research(engine, [StockRecord.model_validate(row).model_dump(by_alias=True, mode="json") for row in rows],
-                          "Summarize the market and explain significant movements", summary=True, summarize=generate_summary)
+        # Delivery is independent of model and news budgets. No implicit live work.
+        from backend.analysis import analyze_snapshot
+        performance=[StockRecord.model_validate(row).model_dump(by_alias=True,mode='json') for row in rows]
+        analysis=analyze_snapshot(performance)
+        result=dict(performance=performance,analysis=analysis,market_overview=analysis['overview'],
+                    news_status='Not requested for scheduled mail',llm_source='Stored calculations',
+                    model='none',generated_at=datetime.now(timezone.utc).isoformat())
         claim["html"] = render_report({**with_quantitative(result, rows), **metadata})
     return claim
 

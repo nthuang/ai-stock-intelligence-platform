@@ -1,4 +1,29 @@
 /* The overview reads the same stored observations as the detailed workspaces. */
+function showQuoteArchive(id,data){
+  const box=el(id);box.replaceChildren();
+  const s=data?.quote_status, old=data?.last_known;
+  if(!s)return;
+  const phase=s.phase==='open'?'Market open':'Market closed';
+  const eligible=s.eligible&&data.market_snapshot;
+  box.append(uiNode('p',[phase,'Latest completed session '+(s.expected||'unknown'),
+    eligible?'Current eligible quote':s.freshness==='unavailable'?'Quote unavailable':
+    s.freshness==='stale'?'Stale quote · Refresh required':'Refresh required',
+    s.expired?'24-hour cache expired':'',eligible?data.earnings_basis:''].filter(Boolean).join(' · '),'note'));
+  if(!old)return;
+  const panel=uiNode('section',null,'snapshot quote-archive');
+  const utc=value=>new Date(value).toISOString().slice(0,16).replace('T',' ')+' UTC';
+  panel.append(uiNode('h3','Last-known valuation · Historical reference only'),
+    uiNode('p',displayValue(old.price,old.currency)+' · Price observed '+utc(s.quote)),
+    uiNode('p',old.earnings_basis+' · '+old.period_start+' to '+old.period_end));
+  const list=uiNode('dl');
+  for(const [key,value] of Object.entries(old.values)){
+    list.append(uiNode('dt',key==='trailing_pe'?'P/E':key==='ev_revenue'?'EV / revenue':humanLabel(key)),
+                uiNode('dd',displayValue(value,key==='market_cap'?old.currency:'ratio')));
+  }
+  panel.append(list,uiNode('small','Yahoo Finance · Retrieved '+utc(s.retrieved)+
+    ' · '+Number(old.shares).toLocaleString('en-US')+' shares at retrieval. Excluded from current screening and valuation.'));
+  box.append(panel);
+}
 const ObservatoryOverview = (() => {
   let records=[], health={}, ticker='', sessions=63, risks=null;
   const financials=new Map(), technicals=new Map(), news=new Map();
@@ -42,7 +67,7 @@ const ObservatoryOverview = (() => {
     const change=last?.['Daily Return %'];
     el('overview-change').textContent=change==null?'Daily change unavailable':(change>=0?'+':'')+number(change)+'% last session';
     el('overview-change').className=change<0?'negative':'positive';
-    el('price-date').textContent=last?'Closing price · '+last.Date.slice(0,10)+(health.mode==='demo'?' · Offline data':health.stale?' · Stored data is stale':''):'No stored price history';
+    el('price-date').textContent=last?'Closing price · '+last.Date.slice(0,10)+(health.stale?' · Stored data is stale':health.mode==='demo'?' · Offline data':''):'No stored price history';
     const range=sessions?rows.slice(-sessions):rows;
     const chartKey=[ticker,sessions,rows.length,last?.Date,last?.Close].join('/');
     if(el('overview-chart').dataset.key!==chartKey){
@@ -52,6 +77,7 @@ const ObservatoryOverview = (() => {
       inspect(range);
     }
     el('overview-period').textContent=financial?.period_end?'Fiscal year ended '+financial.period_end+(financial.market_snapshot?.quote_utc?' · Valuation price dated '+financial.market_snapshot.quote_utc.slice(0,10):''):'Reporting period unavailable';
+    showQuoteArchive('overview-quote',financial);
     const list=el('overview-metrics');list.replaceChildren();
     for(const key of ['revenue','revenue_growth_yoy','net_margin','eps_diluted','free_cash_flow','roe','market_cap','trailing_pe']){
       if(['market_cap','trailing_pe'].includes(key)&&metric(key)?.value==null)continue;
@@ -68,9 +94,9 @@ const ObservatoryOverview = (() => {
     const observations=[
       ['technical','Technical conditions',humanLabel(tech?.analysis?.trend_structure||'Trend unavailable')+(tech?.latest?.date?' · '+tech.latest.date:'')],
       ['fundamental','Fundamental performance','Revenue growth '+read('revenue_growth_yoy')+' · Net margin '+read('net_margin')],
-      ['valuation','Valuation context',metric('trailing_pe')?.value==null?'P/E unavailable · Explore a hypothetical DCF':'Trailing P/E · '+read('trailing_pe')],
+      ['valuation','Valuation context',metric('trailing_pe')?.value==null?(financial?.last_known?.values?.trailing_pe!=null?'Last-known fiscal-year P/E · '+displayValue(financial.last_known.values.trailing_pe,'ratio')+' · Refresh required':'P/E unavailable · Explore a hypothetical DCF'):'P/E · '+read('trailing_pe')+' · '+(financial.earnings_basis||'Basis unavailable')],
       ['news','News and sentiment',headlines||'Inspect stored headline coverage'],
-      ['risk','Historical risk','Annualized volatility · '+displayValue(risk?.annualized_volatility_pct,'%')]
+      ['risk','Historical risk','Annualized volatility · '+displayValue(risk?.annualized_volatility_pct,'%')+' '+(risks?.data_quality?.find(q=>q.ticker===ticker)?.warning||'')]
     ];
     const glance=el('overview-glance');glance.replaceChildren();
     for (const [route,title,summary] of observations){const a=uiNode('a');a.href='#'+route;a.append(uiNode('strong',title),uiNode('span',summary),uiNode('i','↗'));glance.append(a);}

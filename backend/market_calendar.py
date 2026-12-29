@@ -47,3 +47,31 @@ def session_close(market_date):
     # No session: cutoff at local midnight excludes all same-day reports.
     return bounds[1] if bounds else datetime.combine(
         date.fromisoformat(market_date), time.min, MARKET_TIMEZONE).astimezone(timezone.utc)
+
+
+def quote_status(snapshot, now):
+    """TTL and missed exchange sessions are independent dimensions."""
+    state = market_state(now)
+    result = dict(phase=state['phase'], expected=state['latest_completed_session'],
+                  eligible=False, freshness='unavailable', expired=None)
+    if not snapshot:
+        return result
+    from backend.financial_data import utc
+    try:
+        payload = snapshot['payload']
+        quote = datetime.fromtimestamp(float(payload['regularMarketTime']), timezone.utc)
+        retrieved = utc(payload['retrieved_at'])
+        if quote > retrieved or retrieved > now:
+            return result
+        observed = quote.astimezone(MARKET_TIMEZONE).date().isoformat()
+        expected = result['expected']
+        expired = now.timestamp() >= snapshot['expires_at'] or now-retrieved >= timedelta(days=1)
+        # An intraday quote is no replacement for the close once that session ends.
+        behind = not expected or observed < expected or (
+            observed == expected and quote < session_close(expected))
+        result.update(observed=observed, quote=quote, retrieved=retrieved,
+                      expired=expired, eligible=not behind and not expired,
+                      freshness='stale' if behind else 'refresh required' if expired else 'current')
+    except (TypeError, KeyError, ValueError, OverflowError, OSError):
+        pass
+    return result

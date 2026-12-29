@@ -31,12 +31,37 @@ function presentReport(data) {
   const answer=uiNode('p',direct||(first?readable(first):'No validated findings were available for this question.'));
   for(const id of (direct?data.direct_answer.evidence_ids:first?.evidence_ids)||[])answer.append(citation(id));
   report.append(answer);
+  const shown=new Set();
   if(!direct&&data.plan.domains.includes('fundamental')&&!data.request?.valuation&&first?.category!=='quotation'){
-    const profitability=data.evidence.filter(e=>e.available&&['net_margin','operating_margin'].includes(e.metric));
-    for(const e of profitability){
-      const p=uiNode('p',e.company+' · '+humanLabel(e.metric)+' '+displayValue(e.value,e.unit)+' · '+String(e.period).replace('(ttm)','(trailing 12 months)'));
-      p.append(citation(e.id));report.append(p);
+    // Keep both comparable periods visible even when just one is already
+    // selected in a collapsed specialist section.
+    for(const company of data.plan.companies){
+      for(const metric of ['net_margin','operating_margin']){
+        const values=data.evidence.filter(e=>e.company===company&&e.available&&e.metric===metric)
+          .sort((a,b)=>a.period.localeCompare(b.period)).slice(-2);
+        if(!values.length)continue;
+        const p=uiNode('p',company+' · '+humanLabel(metric)+' ');
+        for(const e of values){
+          shown.add(e.id);
+          p.append(document.createTextNode(' · '+displayValue(e.value,e.unit)+' ('+e.period.replace('(ttm)','trailing 12 months')+') '),citation(e.id));
+        }
+        report.append(p);
+      }
     }
+  }
+  const verified=(data.report?.verified_details||[]).filter(f=>!shown.has(f.evidence_ids[0]));
+  if(verified.length){
+    report.append(uiNode('h3','Additional verified evidence'),uiNode('small','Selected by the application from the requested measures and sources.'));
+    for(const item of verified){
+      const row=uiNode('p',readable(item));
+      for(const id of item.evidence_ids)row.append(citation(id));
+      report.append(row);
+    }
+  }
+  for(const item of data.report?.mixed_observations||[]){
+    const row=uiNode('p',item.text);
+    for(const id of item.evidence_ids)row.append(citation(id));
+    report.append(row);
   }
   const takeaways=sections.map(([,items])=>items.find(f=>f!==first||direct)).filter(Boolean);
   if(takeaways.length){
@@ -52,7 +77,7 @@ function presentReport(data) {
     const body=uiNode('div');
     if(!items.length)body.append(uiNode('p','No validated findings available for this domain.'));
     for(const finding of items){
-      const p=uiNode('p',readable(finding));body.append(p);
+      const p=uiNode('p',(finding.origin==='groq'?'Model selection · ':'Rule-based · ')+readable(finding));body.append(p);
       for(const id of finding.evidence_ids)body.append(citation(id));
     }
     const section=disclosure(humanLabel(domain)+' analysis',body);

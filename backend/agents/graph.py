@@ -153,7 +153,7 @@ def evidence_node(domain):
                 if QUALITATIVE.search(report.request.question) and available_demo:
                     results.append(ToolResult.model_validate(tools['filing_search'].invoke({'companies':report.plan.companies})))
             if result.status=='ok' and domain in ('technical','fundamental') and re.search(
-                    r'history|historical|crossovers?|over time|statement trends',report.request.question,re.I):
+                    r'history|historical|crossovers?|over time|statement trends|margins?.*(?:change|compare)|(?:compare|change).*margins?',report.request.question,re.I):
                 results.append(ToolResult.model_validate(tools[domain+'_history'].invoke({'companies':report.plan.companies})))
         event=ExecutionEvent(domain=domain,action='evidence collection',status=results[-1].status,
                              elapsed_ms=round((monotonic()-started)*1000,2))
@@ -238,6 +238,9 @@ def final_report(state,runtime: Runtime[ExecutionContext]):
         report.status='completed' if statuses and all(s=='ok' for s in statuses) else 'partial' if 'ok' in statuses else 'unavailable'
         if any(a.status!='completed' for a in report.analysts) and report.status=='completed':report.status='partial'
         if not report.analysts:report.status='unavailable'
+        for result in report.results:
+            if result.name=='risk_metrics':
+                report.warnings.extend(q['warning'] for q in result.data.get('comparison',{}).get('data_quality',[]))
         report.warnings.extend([
             'Model-selected findings are predicate-validated and server-rendered; rejected claims are never displayed.',
             'Price history uses current stored revisions. Historical research excludes current valuations; current research uses only cached snapshots dated by the captured cutoff.',

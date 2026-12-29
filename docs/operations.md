@@ -120,5 +120,75 @@ on retry. Inspect executions and sent mail before retrying ambiguous failures.
 
 First test with Gmail disconnected/disabled and fixture API output. After separate
 explicit permission, perform one manual delivery to the approved recipient, inspect
-HTML/source links and completion record, repeat once to confirm suppression, then
-activate the reviewed schedule. No email/OAuth/schedule changes occurred this cycle.
+HTML/source links and completion record, check suppression without sending a second message. Activation requires
+a later, separate decision. No email/OAuth/schedule changes occurred this cycle.
+
+## December 28 operating procedure
+
+The following supersedes the earlier Gmail activation wording. The earlier example uses demo mode only in an isolated process for migrations. Never start the demo ingester or ordinary live API on a personal restore. Use DATA_MODE=stored, PYTHON_DOTENV_DISABLED=1, DEPLOYMENT_MODE=local and all provider flags off for read-only checks. No hosted job or scheduler has been registered.
+
+### Refresh plan
+
+Run `python -m scripts.refresh_plan` for a local preview. Every entry is disabled and missing budgets fail closed. The preview does not launch jobs. These are proposed maximums for the three-company pilot universe plus two benchmarks. Recompute caps and approve per provider before any activation.
+
+| Offset from actual NASDAQ close | Work | Batch ceiling, logical / HTTP |
+| --- | --- | --- |
+| +15 minutes | Incremental market sessions, bounded revision overlap, validate complete sessions and actions | 5 / 12 |
+| +30 | Refresh missing or expiring equity snapshots after market validation | 3 / 5 |
+| +60 | Check SEC submissions once per trading day. Refresh companyfacts only on change or weekly expiry. Reuse ticker mapping | 7 / 7 |
+| +75 | Eligible new primary filings only, one per issuer, index locally after exact hashing and pin verification | 3 / 3 |
+| +90 | One bounded news search and one RSS feed per issuer, deduplicate canonical URL and content hash | 6 / 6 |
+| +105 | Pinned local sentiment on new eligible IDs and changed model versions only | 0 / 0 |
+| +110 | Optional separately approved cached four-domain summary, only when evidence passes | 5 / 5 |
+
+Use New York exchange dates and actual early closes. Skip non-sessions. A missing session requires a reviewed catch-up plan before advancing the watermark. On closed days keep last-known data marked with cache and session age. Calendar gating belongs in the worker even if triggered by n8n. Do not run concurrent periodic scripts and API refreshes. Ordinary yfinance, SEC and legacy summary clients do not all enforce these physical caps today. Enabling the preview or an ordinary live stack is not an approved deployment path.
+
+For implementation, retain existing provider caches, single-flight advisory locks, durable ExecutionJournal reservations and unique observation IDs. Key work by session, provider, issuer, purpose and methodology. Reserve each logical operation and each physical attempt including cookies/crumbs before dispatch. Use the smaller of remaining batch and provider allowances. Share SEC counts across facts and filings, respect pacing and cooldowns. Respect snapshot cap 20/day, configured news daily/monthly quotas and model daily/monthly quotas. No retries or redirects by default. Validate timestamps, currency, completeness and exact filing or article identity before atomic publication. Commit counters independently of results. Recover completed keys from storage. Quarantine any reserved request without a definitive outcome for manual review. Record status, missing IDs, durations and last successful session without secrets. A failed source retains prior observations and warnings and blocks dependent summaries. Exercise every adapter with mocked failure, restart and overlap before enabling any provider.
+
+### Cached interest approval boundary
+
+The only executed rehearsal used a separate restore of market-groq-verified.dump. Verify `$ROOT/interest-20261228.private.json` privately. Proposed additions are 28 MSFT and 34 NVDA observations, exactly one tag InterestExpenseNonoperating under us-gaap, concept nonoperating_interest_expense, positive USD only. No replacement of InterestExpense, no new filings, no other records, and no SIC 6000–6999 issuer. The sorted ID array digest using financial_data.digest is `a36cf9bd2400e265133514c2b2bf8e349f6c4c40c18a65c22c02d2ba3f1777d2`.
+
+Only after explicit approval stop writers, source the WSL stored helper, verify the selected socket/database and create a unique backup. Keep the working shell read-only.
+
+```bash
+set -eu
+umask 077
+test "$(psql -XAtc 'select current_database()')" = market_pilot_20261218_recovery
+dir=$(mktemp -d "$ROOT/before-interest-XXXXXXXX")
+pg_dump --no-owner --no-acl -Fc -f "$dir/base.dump"
+(cd "$dir" && sha256sum base.dump > SHA256SUMS && sha256sum -c SHA256SUMS)
+target="interest_check_$(date -u +%Y%m%d%H%M%S)"
+PGOPTIONS='' createdb "$target"
+PGOPTIONS='' pg_restore --no-owner --no-acl --exit-on-error -d "$target" "$dir/base.dump"
+psql -XAt -d "$target" -c 'select count(*) from financial_observations'
+```
+
+Compare every original row hash and the SEC payload identities on source and restore. Abort unless 10,102 original rows, 62 exact candidates and matching IDs, values, units, accepted times, forms, periods, accessions and retrieval times. The rehearsal CLI cannot write to the pilot. A separately reviewed transaction must recheck conditions under a write lock and insert only missing allowlisted IDs with ON CONFLICT DO NOTHING. Roll back on any mismatch. Require 10,164 rows, all original records unchanged, historical exclusions before availability, zero additional rows on repeat and matching FY interest coverage. Take and restore another checksum-verified dump. Never delete replacement rows or restore over an original database.
+
+### Private inventory and cutover gates
+
+The declared project uses postgres, migrate, ingest, api and optional automation-profile n8n. Expected volumes are postgres_data and n8n_data, typically project-prefixed. The runtime inventory queries did not return. Treat actual project name, mount paths, versions and n8n storage type as unknown. Do not start Docker services for discovery. When the local daemon is responsive, record only non-secret metadata.
+
+```bash
+docker compose ls -a
+docker ps -a --filter label=com.docker.compose.project=stock-review --format '{{.Names}} {{.Image}} {{.Status}}'
+docker volume ls --filter label=com.docker.compose.project=stock-review
+docker compose -p stock-review --profile automation config --services
+docker compose -p stock-review --profile automation config --volumes
+psql service=stock_review_source -XAtc "select schemaname,tablename from pg_tables where schemaname not in ('pg_catalog','information_schema') order by 1,2"
+```
+
+Check actual mounts and image IDs with restricted inspect templates. Do not display the full environment. Inventory app revisions 1 baseline, 2 financial, 3 news and sentiment, 4 portfolios, checkpoint revision 2 in the actual separate schema, and optional filing ledgers. Verify owner IDs, portfolio transaction IDs, idempotency keys, timestamps, FIFO cost, cash, holdings and private authorization. Preserve n8n workflow IDs, active states, timezone, credential references, encryption key and consistent backing store as one restricted backup. Do not export OAuth tokens. Base postgres:17 alone does not ensure vector binaries. Use a separately provisioned compatible PG17/vector 0.8.2 target, never mount upgraded binaries over the private volume. Replace example passwords via managed secrets before release.
+
+Apply the preflight, custom dump, checksum and separate restoration instructions above. Stop writers first, including n8n and periodic jobs, without deleting volumes. On the candidate check identity before setting DATABASE_URL, migrate and verify twice, compare counts, ownership and sample calculations, test checkpoint replay with owned unexpired fixtures, unauthorized denial, and dump/restore the result again. No private data belongs on the public deployment. After explicit cutover approval, freeze writes again, reconcile any delta from the rehearsal backup, repeat on a fresh candidate and switch only the private application connection and reviewed image. Verify health, stale data, FIFO, roles and UI before re-enabling writes. Leave ingest and automation off. Roll back by stopping candidate writers, preserving post-switch deltas, restoring the original image/config and pointing at the untouched frozen source or a verified separate restore. Reconcile intervening writes before reopening. No down migrations or destructive volume commands.
+
+For data reconciliation, stage only selected public observations in a separate namespace. Match listing, ticker, currency, session, basis, cutoff, provider revision, SEC accession and tag, filing hashes, news hashes and sentiment model version. Require explicit review for collisions. Append only approved missing rows and regenerate dependent indexes locally. Never import pilot identities, portfolio records, execution IDs, watchlists, provider budgets, service credentials, caches or delivery leases over the private versions.
+
+### Manual mail test and later activation
+
+1. Import the JSON as a new inactive copy after approval. Keep schedules and Gmail disconnected during fixture review. Verify environment access is restricted to trusted operators. Set one exact ALERT_EMAIL on API and n8n, the same notification secret on both and a separate research key. Review the existing OAuth reference privately.
+2. Allow only GET http://api:8000/ai-summary/latest?eligibility_only=true with X-Research-Key, then POST /notifications/claim and /notifications/complete on the same origin with X-Notification-Key. No redirects. Check the imported HTTP options, timezone America/New_York and the 18:00 trigger. The eligibility query skips research generation. Stale, provisional, wrong-session or no-signal data cannot deliver. The claim uses stored calculations, session, price observations and benchmark context. A separate model summary would require its own budget.
+3. For a separately authorized Gmail test, use a genuine eligible closed session, inspect recipient, escaped HTML and freshness, bind the existing OAuth credential, then manually execute once. Verify one sent item, one received item and recorded acknowledgment. Repeat only the eligibility and claim steps to confirm already_sent. Never override the gate to force delivery.
+4. Keep Gmail retries disabled. Only the idempotent acknowledgment retries. The ten-minute lease can expire after an ambiguous send. On a failed node stop the workflow, note the failing node/status privately, inspect Sent and delivery state and reconcile before any manual retry. Do not send errors by email or persist full payloads. Failure reporting is through the failed execution and operator checks. No exactly-once guarantee.
+5. Activation is a separate approval after healthy refresh jobs, measured budgets, secret review and successful duplicate checks. Enable one reviewed workflow, observe the first close and disable on any unexpected dispatch or stale evidence.

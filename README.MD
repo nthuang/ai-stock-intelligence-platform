@@ -1,5 +1,11 @@
 # Market Observatory
 
+**Private readiness, December 28.** The default recommendation for reviewing existing observations is the [stored-only dashboard procedure](docs/research-development-handoff.md#december-28-offline-private-readiness). Do not run an ordinary Compose startup against an existing personal database. Ingestion and migration services can write data.
+
+Overview and Fundamental Analysis keep expired quotes in a separate dated, fiscal-year reference panel. The market calendar, quote TTL and statement dates are independent. Historical requests exclude current quotes. Four-quarter metrics require reconciled inputs. A missing or incompatible result stays unavailable. Research highlights requested measures independently of model selection. NVDA risk windows covering November 23 carry a data-quality warning and a separate sensitivity where possible.
+
+For operators, `python -m scripts.refresh_plan` prints a disabled schedule preview without dispatching jobs. See [release status](docs/release-readiness.md), [refresh, migration and mail procedures](docs/operations.md#december-28-operating-procedure) and [pending approvals](docs/live-provider-validation.md#december-28-separate-decisions--nothing-authorized). The n8n template is inactive and uses stored data. No automation, private cutover or external calls are approved by these instructions.
+
 A financial research platform built around **Technical Analysis** and **Fundamental Analysis**, with News and Sentiment and Quantitative Analysis and Risk as supporting domains. Python/FastAPI, PostgreSQL, and a framework-free dashboard connect deterministic financial calculations with a four-agent LangGraph research workflow and scoped LangChain tools.
 
 - Technical indicators, financial statements, profitability, liquidity and historical risk.

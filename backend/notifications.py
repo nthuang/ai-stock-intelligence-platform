@@ -31,6 +31,9 @@ def render_report(summary):
                               if item['title'].startswith('Benchmark context'))
     return ("<!doctype html><html><body style='font:15px Arial,sans-serif;color:#18232f;max-width:760px;margin:auto'>"
             f"<h1>Daily Market Intelligence</h1><p>Trading date: <strong>{e(summary['date'])}</strong></p>"
+            f"<p>Session {e(summary.get('data_freshness',{}).get('session_status'))} · "
+            f"Observed {e(summary.get('data_freshness',{}).get('snapshot_observed_at'))}</p>"
+            f"<p>{e(' '.join(q['warning'] for q in summary.get('quantitative_context',{}).get('data_quality',[])))}</p>"
             f"<h2>Market overview</h2><p>{e(summary['market_overview'])}</p>"
             f"<p>{e(benchmark_text)}</p>"
             f"<table style='border-collapse:collapse;width:100%'><tr><th>Stock</th><th>Close</th><th>Daily return</th><th>Signal</th></tr>{rows}</table>"

@@ -22,11 +22,23 @@
     },
     {
       "parameters": {
-        "url": "http://api:8000/ai-summary/latest",
+        "url": "http://api:8000/ai-summary/latest?eligibility_only=true",
         "sendHeaders": true,
-        "headerParameters": {"parameters": [{"name": "X-Research-Key", "value": "={{ $env.RESEARCH_API_KEY || $env.NOTIFICATION_API_KEY }}"}]},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Research-Key",
+              "value": "={{ $env.RESEARCH_API_KEY || $env.NOTIFICATION_API_KEY }}"
+            }
+          ]
+        },
         "options": {
-          "timeout": 240000
+          "timeout": 240000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
         }
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -84,7 +96,7 @@
     {
       "parameters": {
         "sendTo": "={{$env.ALERT_EMAIL}}",
-        "subject": "={{ \"Daily Market Intelligence ? \" + $(\"HTTP Request\").item.json.date }}",
+        "subject": "={{ \"Market Observatory | Daily close | \" + $(\"HTTP Request\").item.json.date }}",
         "message": "={{ $json.html }}",
         "options": {},
         "emailType": "html"
@@ -97,19 +109,32 @@
       ],
       "id": "f17f403c-2385-44cc-b12f-aa606d27ea6a",
       "name": "Send a message",
-      "webhookId": "ad7dc354-fc88-4851-b5d1-50eeb53a97bf"
+      "webhookId": "ad7dc354-fc88-4851-b5d1-50eeb53a97bf",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "method": "POST",
         "url": "http://api:8000/notifications/claim",
         "sendHeaders": true,
-        "headerParameters": {"parameters": [{"name": "X-Notification-Key", "value": "={{ $env.NOTIFICATION_API_KEY }}"}]},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Notification-Key",
+              "value": "={{ $env.NOTIFICATION_API_KEY }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({date: $json.date, recipient: $env.ALERT_EMAIL}) }}",
         "options": {
-          "timeout": 240000
+          "timeout": 240000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
         }
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -160,12 +185,24 @@
         "method": "POST",
         "url": "http://api:8000/notifications/complete",
         "sendHeaders": true,
-        "headerParameters": {"parameters": [{"name": "X-Notification-Key", "value": "={{ $env.NOTIFICATION_API_KEY }}"}]},
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Notification-Key",
+              "value": "={{ $env.NOTIFICATION_API_KEY }}"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({key: $(\"Claim delivery\").item.json.key, token: $(\"Claim delivery\").item.json.token}) }}",
         "options": {
-          "timeout": 15000
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
         }
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -257,7 +294,10 @@
     "executionOrder": "v1",
     "binaryMode": "separate",
     "availableInMCP": false,
-    "timezone": "America/New_York"
+    "timezone": "America/New_York",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
   },
   "tags": []
 }

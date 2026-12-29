@@ -195,11 +195,87 @@ def quarters(rows):
     return result
 
 
+def reconciled_quarters(observations, selected, quarterly, cutoff, unit):
+    """Trace an unamended SEC fiscal sequence, never splice restated comparatives."""
+    from collections import defaultdict
+    groups=defaultdict(lambda:defaultdict(list))
+    versions=defaultdict(set)
+    witnesses=defaultdict(dict)
+    blocked=set()
+    reported={(r['ticker'],r['concept'],r['tag'],r['start'],r['end']):r
+              for r in quarterly if r['unit']==unit}
+    for r in observations:
+        if (r.get('provider')!='sec' or r.get('synthetic') or r['unit']!=unit
+                or r['taxonomy']!='us-gaap' or not r['start'] or utc(r['available_at'])>cutoff
+                or r['end']>cutoff.date() or CONCEPTS[r['concept']][0]!='flow'):
+            continue
+        key=(r['ticker'],r['concept'],r['tag'])
+        versions[key+(r['start'],r['end'])].add(Decimal(str(r['value'])))
+        if r.get('accepted_at') and utc(r['accepted_at'])<=cutoff and r['form']=='10-Q':
+            witnesses[key+(r['start'],r['end'])][r['accession']]=r
+        fp=r.get('fiscal_period')
+        if fp not in ('Q1','Q2','Q3','FY') or not r.get('fiscal_year'):
+            continue
+        n=('Q1','Q2','Q3','FY').index(fp)+1
+        if (r['period_kind']!=('quarter','ytd','ytd','annual')[n-1]
+                or not 70*n <= (r['end']-r['start']).days+1 <= 105*n):
+            continue
+        groups[key+(r['fiscal_year'],r['start'])][n].append(r)
+    active={(r['ticker'],r['concept'],r['tag'],r['start'],r['end']) for r in selected if r['unit']==unit}
+    for (ticker,concept,tag,fy,start),periods in groups.items():
+        # Require a confirming comparative in another accepted accession.
+        # A single sequence of four filings alone cannot exclude recasts.
+        anchors=[(ticker,concept,tag,start,r['end']) for group in periods.values() for r in group]
+        confirmed=next((k for k in anchors if len(witnesses[k])>1 and len(versions[k])==1),None)
+        prior=None
+        for n in range(1,5):
+            if len(periods[n])!=1:break
+            row=periods[n][0]
+            key=(ticker,concept,tag,start,row['end'])
+            if (key not in active or len(versions[key])!=1 or not row.get('accepted_at')
+                    or utc(row['accepted_at'])>cutoff or row['form']!=('10-K' if n==4 else '10-Q')
+                    or not 0<=(row['filed']-row['end']).days<=100):
+                break
+            if prior:
+                if (prior['accession']==row['accession'] or utc(prior['available_at'])>=utc(row['available_at'])
+                        or not 70<=(row['end']-prior['end']).days<=105):
+                    break
+                q_start=prior['end']+timedelta(days=1)
+                q_key=(ticker,concept,tag,q_start,row['end'])
+                delta=Decimal(str(row['value']))-Decimal(str(prior['value']))
+                if (versions[q_key] and versions[q_key]!={delta}) or (concept=='capex' and delta<0):
+                    blocked.add(q_key)
+                    break
+                if q_key in reported:
+                    if reported[q_key]['value']!=delta:break
+                elif not versions[q_key]:
+                    # For a new interim sequence, verify the same prior-year
+                    # comparative in this accession against its original filing.
+                    anchor=confirmed or next((k for k in witnesses if
+                            k[:3]==(ticker,concept,tag) and len(witnesses[k])>1
+                            and row['accession'] in witnesses[k] and len(versions[k])==1
+                            and 350<=(start-k[3]).days<=380 and 350<=(row['end']-k[4]).days<=380
+                            ),None)
+                    if not anchor:break
+                    proof=list(witnesses[anchor].values())
+                    item={**row,'start':q_start,'value':delta,'period_kind':'quarter','derived':True,
+                          'observation_ids':[prior['id'],row['id']],
+                          'derived_from_accessions':[prior['accession'],row['accession']],
+                          'reconciliation_ids':[r['id'] for r in proof],
+                          'available_at':max(utc(r['available_at']) for r in [*proof,prior,row]),
+                          'retrieved_at':max(utc(prior['retrieved_at']),utc(row['retrieved_at']))}
+                    reported[q_key]=item
+                    quarterly.append(item)
+            prior=row
+    return blocked
+
+
 def period_rows(observations, cutoff, period, unit='USD'):
     selected = select_versions(observations, cutoff, unit)
     if period == 'annual':
         return [r for r in selected if r['period_kind'] in ('annual', 'instant')]
     quarterly = quarters(selected)
+    blocked = reconciled_quarters(observations,selected,quarterly,cutoff,unit)
     if period == 'quarterly':
         return quarterly + [r for r in selected if r['period_kind'] == 'instant']
     if period != 'ttm':
@@ -216,9 +292,13 @@ def period_rows(observations, cutoff, period, unit='USD'):
             if len(prior) != 1:
                 break
             chain.insert(0, prior[0])
+        if any((r['ticker'],r['concept'],r['tag'],r['start'],r['end']) in blocked for r in chain):
+            continue
         if len(chain) == 4 and 350 <= (last['end']-chain[0]['start']).days+1 <= 380:
             totals.append({**last, 'start': chain[0]['start'], 'value': sum(r['value'] for r in chain), 'period_kind': 'ttm',
-                           'observation_ids': [i for r in chain for i in r['observation_ids']],
+                           'observation_ids': list(dict.fromkeys(i for r in chain for i in r['observation_ids'])),
+                           'reconciliation_ids':sorted({i for r in chain for i in r.get('reconciliation_ids',[])}),
+                           'quarter_spans':[(r['start'],r['end']) for r in chain],
                            'available_at': max(utc(r['available_at']) for r in chain),
                            'retrieved_at': max(utc(r['retrieved_at']) for r in chain), 'derived': True})
     return totals + [r for r in selected if r['period_kind'] == 'instant']

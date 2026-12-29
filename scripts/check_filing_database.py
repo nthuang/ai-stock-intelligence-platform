@@ -93,7 +93,8 @@ def main():
             created.remove(names[1])
             connection.execute(text(f'CREATE DATABASE "{names[1]}" TEMPLATE template0 ENCODING \'UTF8\''))
             created.append(names[1])
-        credentials = {**os.environ, 'PGHOST':base.url.host or 'localhost', 'PGPORT':str(base.url.port or 5432),
+        credentials = {**os.environ, 'PGHOST':base.url.host or base.url.query.get('host') or os.getenv('PGHOST','localhost'),
+                       'PGPORT':str(base.url.port or base.url.query.get('port') or os.getenv('PGPORT',5432)),
             'PGUSER':base.url.username or '', 'PGPASSWORD':base.url.password or ''}
         credentials.pop('PGOPTIONS',None)
         with tempfile.TemporaryDirectory(prefix='rag-restore-') as directory:

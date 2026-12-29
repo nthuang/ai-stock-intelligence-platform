@@ -81,6 +81,7 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
         metrics[key] = asdict(Metric(float(value) if value is not None and value.is_finite() else None,
             unit, 'ok' if value is not None and value.is_finite() else 'unavailable',
             reason if value is None else None, DEFINITIONS.get(key, 'Reported financial observation.'), ids))
+        metrics[key]['reconciliation_ids'] = sorted({i for r in inputs for i in r.get('reconciliation_ids',[])})
         metrics[key]['input_periods'] = [dict(concept=r['concept'], start=r['start'], end=r['end'], unit=r['unit'], tag=r['tag'], observation_ids=r['observation_ids']) for r in inputs]
 
     def value(key):
@@ -91,7 +92,7 @@ def calculate(observations: list[dict], *, period: Period = 'ttm', cutoff: datet
         put(key, numerator / denominator * (100 if percent else 1) if valid else None, inputs,
             '%' if percent else 'ratio', None if valid else 'Missing compatible inputs or nonpositive denominator')
 
-    for key in ('revenue', 'gross_profit', 'operating_income', 'net_income', 'eps_diluted', 'cash', 'assets', 'liabilities', 'equity', 'shares_outstanding'):
+    for key in ('revenue', 'gross_profit', 'operating_income', 'net_income', 'operating_cash_flow', 'capex', 'eps_diluted', 'cash', 'assets', 'liabilities', 'equity', 'shares_outstanding'):
         put(key, value(key), [chosen.get(key)], 'shares' if key == 'shares_outstanding' else currency+'/share' if key == 'eps_diluted' else currency,
             'No compatible reported observation for the selected period')
     fcf = value('operating_cash_flow')-value('capex') if value('operating_cash_flow') is not None and value('capex') is not None and value('capex') >= 0 else None
@@ -208,9 +209,9 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
     selected = period_rows(observations,boundary,period,currency)
     ends=sorted({r['end'] for r in selected if r['start']},reverse=True)[:limit]
     industry = bool(company['sic'] and company['sic'].isdigit() and 6000<=int(company['sic'])<=6999)
-    market = snapshot['payload'] if snapshot and snapshot['expires_at']>now.timestamp() and cutoff is None else None
-    if market and market.get('retrieved_at') and utc(market['retrieved_at']) > boundary:
-        market = None
+    from backend.market_calendar import quote_status
+    status = quote_status(snapshot,now) if cutoff is None else {}
+    market = snapshot['payload'] if status.get('eligible') else None
     kwargs=dict(period=period,cutoff=boundary,currency=currency,financial_industry=industry)
     latest=calculate(observations,market=market,**kwargs)
     # Identify the exact income span behind P/E even when a newer quarter exists.
@@ -218,16 +219,35 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
     income_rows = [r for r in observations if r['id'] in income_ids]
     basis = None
     if income_rows:
-        kind = 'Reported fiscal year' if len(income_rows) == 1 and income_rows[0]['period_kind'] == 'annual' else 'Four quarters'
+        kind = 'Reported fiscal year' if len(income_rows) == 1 and income_rows[0]['period_kind'] == 'annual' else 'TTM · four quarters'
         basis = f"{kind} ending {latest['period_end']}"
         if any(r['concept']=='net_income' and r['end'] > latest['period_end'] for r in observations if r['unit']==currency):
             basis += ' (newer interim earnings excluded)'
     latest['earnings_basis'] = basis
+    # A display-only reconstruction at the original retrieval boundary. Never
+    # pass these values into metrics, screens, historical queries or model tools.
+    if cutoff is None:
+        latest['quote_status'] = status
+        if status.get('retrieved') and not market and not company['synthetic']:
+            old = snapshot['payload']
+            archived = calculate(observations,period='annual',cutoff=status['retrieved'],
+                                 market=old,currency=currency,financial_industry=industry)
+            m = archived['metrics']
+            if m['market_cap']['value'] is not None:
+                income = m['trailing_pe']['observation_ids']
+                latest['last_known'] = dict(price=old.get('regularMarketPrice') or old.get('currentPrice'),
+                    currency=currency,source=old.get('source') or 'Yahoo Finance',
+                    shares=old.get('sharesOutstanding'), snapshot_id=digest(old),
+                    period_end=archived['period_end'], period_start=archived['period_start'],
+                    earnings_basis=('Fiscal year' if len(income)==1 else 'TTM · four quarters' if income else 'Unavailable'),
+                    values={key:m[key]['value'] for key in ('market_cap','trailing_pe','price_to_sales',
+                        'price_to_book','price_to_free_cash_flow','ev_revenue','ev_ebitda')})
     history=[calculate(observations,period_end=end,**kwargs) for end in reversed(ends)]
     # Supply full audit rows used by displayed metrics; no provider text as executable content.
     ids={i for item in [latest,*history] for metric in item['metrics'].values() for i in metric['observation_ids']}
     statements=[{**r,'value':float(r['value'])} for r in selected if r['end'] in ends]
     ids.update(i for row in statements for i in row['observation_ids'])
+    ids.update(i for item in [latest,*history] for metric in item['metrics'].values() for i in metric['reconciliation_ids'])
     from backend.financial_ingestion import setting
     stale=not state or not state['last_success'] or now-utc(state['last_success'])>timedelta(hours=setting('FUNDAMENTALS_TTL_HOURS',24,1,168))
     return {'ticker':ticker,'status':'stale' if stale or (state and state['status']!='ok') else 'ok',
@@ -237,6 +257,6 @@ def report(engine, ticker: str, *, period: Period = 'ttm', cutoff: datetime | No
             **latest,'history':history,'statements':statements,
             'sources':[{**r,'value':float(r['value'])} for r in observations if r['id'] in ids],
             'limitations':([f'Earnings basis for valuation is {basis}.'] if market and basis else []) + ['SEC Company Facts contains standardized concepts, not complete rendered statements or footnotes.',
-                'Missing or incompatible accounting inputs remain unavailable. Quarter derivation requires compatible same-filing cumulative facts.',
+                'Missing or incompatible accounting inputs remain unavailable. Derived quarters use compatible same-filing facts or reconciled unamended SEC fiscal sequences. EPS is never subtracted.',
                 'Current price history is reconstructed, not vintage point-in-time data. Historical valuation is deliberately unavailable.',
                 'No single metric establishes investment quality. Financial institutions and industries require tailored accounting analysis.']}

@@ -1,5 +1,61 @@
 # Market Observatory development handoff
 
+## December 28 offline private readiness
+
+No provider authorizations remain. Use only stored artifacts and isolated test databases. The prior live checkpoint retention has elapsed. Read the private JSON for historical evaluation. Keep the live API, jobs and mail off.
+
+### 1. Research quality
+
+Revalidated all seven archived JSON reports in read-only mode and checked all ten dump checksums. Only rejection categories survived (six predicate mismatches, one unsupported sentiment, plus a separate length failure). Raw causes cannot be inferred. Added bounded question ranking, per-item valid interpretations, strict complete JSON parsing, scoped IDs and independent server-validated details. Offline evaluation added RSI, both MSFT margins, the DCF gap, two eligible MSFT headlines and one AAPL headline. Fiscal growth vs relative return is mixed evidence. Only contradictory like-period facts are flagged as conflicts. 103 focused tests passed before final ranking refinements. No model requests or live cache experiment.
+
+### 2. Last-known financial information
+
+111 focused checks passed. Overview and Fundamental now separate display-only retrieval-date reconstructions, current eligibility and NASDAQ session state. Original 24h TTL retained. Explicit cutoffs omit the archive entirely. Initial stored checks gave AAPL $337.76, MSFT $452.15 and NVDA $141.22 with no current market capitalization. Earnings bases are labeled independently. Tests cover the spring DST change, weekends, Thanksgiving, early close and an intraday observation missing that close.
+
+### 3. Fiscal reconstruction
+
+160 focused tests passed. Reconciled unamended 10-Q and 10-K series require compatible fiscal start, taxonomy, tag, unit, accepted chronology, period lengths, an independent matching comparative and no incompatible versions. Preserve both subtraction inputs and reconciliation IDs. Four contiguous quarters only. Cash flow and capex now explicit. EPS is unavailable for rolled quarters. Independent FY minus prior YTD plus new YTD confirmed MSFT Sep 30 2026 revenue $346.445B, net $142.631B, operating income $163.191B, OCF $195.878B, capex $135.921B and FCF $59.957B. NVDA Oct 25 2026 OCF $158.863B matched. Standalone NVDA revenue, net and operating income sums each differed from cumulative by $1M. Withhold newer TTM values and related multiples pending reconciliation. AAPL FY Sep 26 remains the latest full year. Archived multiples use the original fiscal-year basis only. No pilot writes.
+
+### 4. Interest rehearsal
+
+Restored market-groq-verified.dump into market_ready_interest_20261228. scripts/rehearse_interest.py refuses any other database. Original 10,102 row digests identical. 62 inserts and zero on replay. MSFT 28 (14 quarter, 8 YTD, 6 FY), NVDA 34 (16 quarter, 12 YTD, 6 FY). Only positive USD us-gaap InterestExpenseNonoperating, validated acceptance and availability. Exact rows in $ROOT/interest-20261228.private.json. Sorted ID digest a36cf9bd2400e265133514c2b2bf8e349f6c4c40c18a65c22c02d2ba3f1777d2. Independent FY operating income divided by same-accession interest agreed for MSFT 155237/3051 = 50.8807 and NVDA 130387/259 = 503.4247. AAPL commercial paper and current long-term debt do not establish full DebtCurrent. MSFT latest commercial paper precedes the current period. NVDA PP&E-only purchases end July 2020. Broader productive asset payments excluded. No persistent changes.
+
+### 5. NVDA warning
+
+56 risk and routing checks passed. Stored 60-session figures remain 89.1974% volatility and 3.1056 beta. Diagnostic only, omitting just the Nov 23 return pair yields 59.4779% and 2.2206 over 59 pairs. No row edits. See the separate two-date Tiingo approval proposal. An alternative is a user-supplied independent broker CSV with both session closes, currency, volumes, adjustment convention, and corporate action data for offline comparison. Its availability is unverified.
+
+### 6. Refresh preparation
+
+scripts.refresh_plan is a preview only. No registration, timer or provider invocation. 53 scheduling, mocked ingestion, market and news guard checks passed. Calendar offsets, cache hits, budgets, completed reservations and ambiguous slots are exercised. Existing ordinary ingestion still needs physical metering before unattended use.
+
+### 7. Upgrade preparation
+
+Synthetic PG17.10 / vector 0.8.2 setup, upgrade, repeat setup and fresh restore passed. Restored identity and corpus matched, cosine distance zero. The rehearsal now honors local socket host/port. No private source data used. Compose validated against .env.example. Actual private schema and credential state remain unverified.
+
+### 8. Inactive n8n rehearsal
+
+110 mail, access, private API, public isolation and everyday tests passed. The workflow now requests eligibility without triggering a live summary, and the claim renders stored deterministic data. Set the same single ALERT_EMAIL for API and n8n at approved cutover. Local/demo test credentials only. Redirects disabled, Gmail retry off, acknowledgment-only retry retained. No import, credential access, OAuth export, activation or delivery. Runtime n8n validation pending.
+
+### 9. Regression and release gates
+
+Final Python suite 613 passed, no skips or failures, one upstream warning in 118.06s on market_filing_tests. The earlier 591 remain included. Focused counts above overlap. All eight application browser harnesses, public fictional isolation, private checkpoint SSE recovery and stored desktop/mobile screenshots passed. Manual inspection caught a comparison where the current margin was hidden inside the specialist panel. The compact view now shows both 36.15% and 40.31% with independent citations. The stored browser harness verified it with no model or news calls. Lock checks covered 105 pinned and hashed entries. pip check passed. Existing backtest output byte-identical. Read-only count recheck 2,505 / 10,102 / 210 / 6 / 106 / 930 / 930 / 27 / 27, 119 checkpoints and original 13/13 call ledger. Original Groq IDs remain past normal retention. Do not bypass expiration. No hosted CI, private migration or online vulnerability scan.
+
+A second disposable synthetic test upgraded a restored v2 watchlist to v4, initialized checkpoint v2 twice, dumped and restored v4, then separately restored the v2 backup to a clean rollback database. All four identities matched. No personal records used. PG17 checksums for this additional test are in $ROOT/ready_2a4613d26e_*.sha256. The actual stock-review Docker daemon inventory timed out. Verify runtime mounts, owners and extension compatibility privately before any cutover. See [the operator checklist](operations.md#private-inventory-and-cutover-gates).
+
+### Resume from the offline build
+
+Use [the stored dashboard](http://127.0.0.1:18094/dashboard). The previous port 18093 process predates this work. Do not use it to assess the new server logic. For restart from the Windows repository root in Ubuntu WSL, only if 18094 is stopped, run
+
+```bash
+source "$HOME/.local/share/market-observatory/pilot-20261218/groq-stored.sh"
+export PYTHONPATH="$ROOT/ready-offline:$PWD" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+python "$ROOT/ready-dashboard.py"
+```
+
+This persistent helper binds 127.0.0.1 only, verifies the original recovery database and read-only option, and denies outbound connections. The private key instructions under Groq verification still apply. Some existing generic demo labels are used for offline mode. Stored mode on this port uses the real historical pilot. For another browser check, source the same helper in a second repository shell, set NODE_PATH=/tmp/market-browser/node_modules and PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright, use Node 20 and run `node scripts/check_stored_dashboard.cjs` only against that verified helper. Private images live in docs/review-packets/everyday-private and are ignored by Git and Docker. No external authorizations remain. Review [the separate decisions](live-provider-validation.md#december-28-separate-decisions--nothing-authorized) before any next stage.
+
+Suggested commit — `Improve stored research coverage, dated valuations, reconciled quarters and private operating safeguards`.
+
 ## Groq verification
 
 **December 19 Pacific, December 20 UTC. Authorization spent.** All seven workflows ran on the existing isolated recovery database. Two completed with validated model findings, four were partial with validated model contributions and one used only deterministic fallback. Do not rerun the CLI, restore allowances, repeat the cache experiment or start the live API. The next work is the [private readiness plan](#private-readiness-plan--pending-separate-scope).

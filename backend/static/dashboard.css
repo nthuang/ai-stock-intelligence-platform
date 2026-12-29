@@ -115,3 +115,11 @@ details{border-top:1px solid var(--border);margin:8px 0;padding:2px 0}details su
  #screen-results td:last-child::before,#portfolio-holdings td:last-child::before{flex-basis:100%}
  #screen-results td details{min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+
+.quote-archive{border-left:3px solid #d2b888;margin:8px 0 16px;padding:16px 20px}
+.quote-archive h3{margin:0 0 6px}.quote-archive p,.quote-archive small{display:block;color:var(--muted);font-size:13px;margin:4px 0}
+.quote-archive dl{margin-bottom:10px}
+@media(min-width:1024px){
+ .quote-archive dl{grid-template-columns:repeat(2,minmax(0,1fr) auto);column-gap:12px}
+ .quote-archive dd:nth-child(4n+2){margin-right:32px}
+}

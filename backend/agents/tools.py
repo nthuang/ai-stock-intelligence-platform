@@ -172,6 +172,7 @@ class ToolRegistry:
             else:
                 data = quantitative.report(self.engine,request.benchmark,request.sessions,request.window,
                                            as_of=closed_session(cutoff))
+            data['data_quality'] = [q for q in data.get('data_quality',[]) if q['ticker'] in call.companies]
             data['stocks'] = [row for row in data.get('stocks',[]) if row['ticker'] in call.companies]
             data['correlations'] = {ticker:{other:value for other,value in values.items() if other in call.companies}
                                     for ticker,values in data.get('correlations',{}).items() if ticker in call.companies}
