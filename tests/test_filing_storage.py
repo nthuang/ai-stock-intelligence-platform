@@ -200,3 +200,21 @@ def test_future_and_unknown_acceptance_metadata():
 def test_source_url_rejects_untrusted_paths(filename):
     with pytest.raises(ValueError):
         ingestion.primary_url('0000000001','0000000001-26-000001',filename)
+
+
+def test_daily_queue_uses_only_pinned_new_accession(corpus_engine,monkeypatch):
+    engine,schema=corpus_engine
+    monkeypatch.setenv('DATA_MODE','live')
+    monkeypatch.setenv('DEPLOYMENT_MODE','local')
+    monkeypatch.setenv('SEC_USER_AGENT','Filing fixture fixture@example.invalid')
+    calls=[]
+    accession='0000000001-26-000002'
+    url=ingestion.primary_url('0000000001', accession, 'demo-a.htm')
+    kwargs=dict(approved=True,schema=schema,now=NOW,limit=8,queued=True,
+                approved_documents={accession:('10-K/A',url)},fetch=fake_fetch(calls),sleep=lambda _:None)
+    first=ingestion.refresh_filings(engine,'AAPL',FixtureTokenizer(),**kwargs)
+    assert [r['status'] for r in first['filings']]==['indexed']
+    assert [u for u in calls if '/Archives/' in u]==[url]
+    second=ingestion.refresh_filings(engine,'AAPL',FixtureTokenizer(),**kwargs)
+    assert [r['status'] for r in second['filings']]==['unchanged']
+    assert [u for u in calls if '/Archives/' in u]==[url]

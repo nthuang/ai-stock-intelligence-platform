@@ -65,6 +65,11 @@ def derive(rows, *, preserve_initial_signal=False):
     return rows
 
 
+def benchmark_allowed(symbol):
+    import os
+    return symbol not in ('SPY', 'QQQ') or os.getenv('BENCHMARKS_VERIFIED', 'yes') == 'yes'
+
+
 def closes():
     from sqlalchemy import select
     from backend.models import StockPrice, StockObservation

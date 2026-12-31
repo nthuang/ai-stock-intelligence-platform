@@ -11,6 +11,13 @@ from backend.financial_data import digest, normalize, cik_for, utc
 from backend.news_cache import exclusive
 
 
+def sec_contact():
+    if os.getenv('SEC_CONTACT_FILE') == '/srv/keys/sec-contact':
+        from pathlib import Path
+        return Path('/srv/keys/sec-contact').read_text().strip()
+    return os.getenv('SEC_USER_AGENT','')
+
+
 def setting(name, default, minimum, maximum):
     try:
         return max(minimum, min(maximum, int(os.getenv(name, str(default)))))
@@ -53,20 +60,24 @@ def transport(url, headers):
     raise RuntimeError('Use the metered SEC refresh')
 
 
-def cached_sec(connection, url, user_agent, now, fetch=transport, sleep=time.sleep):
+def cached_sec(connection, url, user_agent, now, fetch=transport, sleep=time.sleep, *, daily=False):
     key = digest(url)
     cache = FinancialCache.__table__
     row = connection.execute(select(cache).where(cache.c.key == key)).mappings().first()
     if fetch is transport:
         from backend.refresh_accounting import Meter
         fetch = SecFetch(Meter(connection.engine), 'statements')
+    # The ordinary SEC cache lasts 24 hours. A prior day's run can have
+    # finished a little later than today's scheduled start, including DST.
+    ttl = setting('FUNDAMENTALS_TTL_HOURS', 24, 1, 168) * 3600
+    hit = bool(row and row['expires_at'] > now.timestamp() + (max(0,ttl-12*3600) if daily else 0))
     if isinstance(fetch, SecFetch):
-        fetch.meter.logical(fetch.source, bool(row and row['expires_at'] > now.timestamp()))
-    if row and row['expires_at'] > now.timestamp():
+        fetch.meter.logical(fetch.source, hit)
+    if hit:
         return row['payload']
     budget = FinancialBudget.__table__
     daily_key = now.strftime('sec:%Y-%m-%d')
-    for attempt in range(3):
+    for attempt in range(1 if isinstance(fetch, SecFetch) else 3):
         used = connection.execute(select(budget).where(budget.c.key == daily_key)).mappings().first()
         pace = connection.execute(select(budget).where(budget.c.key == 'sec:pace')).mappings().first()
         if used and used['requests'] >= setting('SEC_DAILY_REQUEST_LIMIT', 60, 1, 500):
@@ -81,7 +92,6 @@ def cached_sec(connection, url, user_agent, now, fetch=transport, sleep=time.sle
             payload = fetch(url, {'User-Agent': user_agent, 'Accept-Encoding': 'gzip, deflate', 'Accept': 'application/json'})
             if not isinstance(payload, dict):
                 raise ValueError('Invalid SEC payload')
-            ttl = setting('FUNDAMENTALS_TTL_HOURS', 24, 1, 168) * 3600
             upsert(connection, cache, [dict(key=key, payload=payload, expires_at=now.timestamp()+ttl)], ['key'])
             connection.commit()
             return payload
@@ -91,27 +101,28 @@ def cached_sec(connection, url, user_agent, now, fetch=transport, sleep=time.sle
                 upsert(connection, budget, [dict(key='sec:blocked', requests=0, last_request=time.time()+600)], ['key'])
                 connection.commit()
                 raise RuntimeError('SEC access limited; retry after cooldown') from None
-            if exc.response.status_code < 500 or attempt == 2:
+            if isinstance(fetch, SecFetch) or exc.response.status_code < 500 or attempt == 2:
                 raise RuntimeError('SEC request failed') from None
         except (httpx.TimeoutException, httpx.NetworkError):
-            if attempt == 2:
+            if isinstance(fetch, SecFetch) or attempt == 2:
                 raise RuntimeError('SEC provider unavailable') from None
         sleep(2**attempt)
     raise RuntimeError('SEC provider unavailable')
 
 
-def persist(connection, company, filings, observations):
+def persist(connection, company, filings, observations, *, existing_company=False):
     """One caller-owned transaction, append-only source versions."""
     if not observations:
         raise ValueError('No supported financial observations; previous data preserved')
     if len(observations) > 100_000:
         raise ValueError('Too many financial observations')
-    upsert(connection, FinancialCompany.__table__, [company], ['ticker'])
+    if not existing_company:
+        upsert(connection, FinancialCompany.__table__, [company], ['ticker'])
     upsert(connection, FinancialFiling.__table__, filings, ['id'], update=False)
     upsert(connection, FinancialObservation.__table__, observations, ['id'], update=False)
 
 
-def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sleep):
+def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sleep, daily=False):
     """Agent-ready explicit refresh service. Read APIs never spend provider credits."""
     now = now or datetime.now(timezone.utc)
     if (os.getenv('DATA_MODE', 'live') != 'live' and not isinstance(fetch, SecFetch)) or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
@@ -120,7 +131,7 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
         return {'status': 'not_applicable'}
     if not re.fullmatch(r'[A-Z]{1,5}(?:-[A-Z])?', ticker):
         return {'status': 'unsupported'}
-    user_agent = os.getenv('SEC_USER_AGENT', '')
+    user_agent = sec_contact()
     if not re.search(r'\S+@\S+\.\S+', user_agent) or len(user_agent) < 12:
         return {'status': 'configuration_required', 'message': 'Set SEC_USER_AGENT to your application name and real contact email'}
     with exclusive(engine, 'fundamentals-provider') as connection:
@@ -128,7 +139,7 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
             return {'status': 'busy'}
         state = FinancialRefresh.__table__
         previous = connection.execute(select(state).where(state.c.ticker == ticker)).mappings().first()
-        if previous and utc(previous['next_attempt']) > now:
+        if not daily and previous and utc(previous['next_attempt']) > now:
             if isinstance(fetch, SecFetch):
                 fetch.meter.logical(fetch.source, True)
             return {'status': previous['status'], 'cache_hit': True}
@@ -136,16 +147,40 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
         if block and block > time.time():
             return {'status': 'rate_limited'}
         try:
-            mapping = cached_sec(connection, 'https://www.sec.gov/files/company_tickers.json', user_agent, now, fetch, sleep)
-            cik = cik_for(ticker, mapping)
+            if daily:
+                # Use the already verified mapping, never infer a company from a symbol.
+                from backend.filings.ingestion import candidates
+                from backend.financial_data import FORMS
+                from backend.refresh_accounting import read, save
+                cik = connection.scalar(select(FinancialCompany.cik).where(
+                    FinancialCompany.ticker == ticker, FinancialCompany.synthetic.is_(False)))
+                if not cik or not isinstance(fetch, SecFetch):
+                    raise ValueError('Missing verified company')
+                submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json',
+                                         user_agent, now, fetch, sleep, daily=True)
+                latest = candidates(ticker, cik, submissions, FORMS, 8, now)
+                if not latest:
+                    raise ValueError('No eligible submissions')
+                known = set(connection.scalars(select(FinancialFiling.accession).where(FinancialFiling.ticker==ticker)))
+                additions = [(f,url) for f,url in latest if f['accession'] not in known]
+                if not additions:
+                    upsert(connection, state, [dict(ticker=ticker, last_success=now, last_attempt=now,
+                           next_attempt=now+timedelta(hours=22), status='ok',error=None)], ['ticker'])
+                    connection.commit()
+                    return dict(status='ok', new_filings=0)
+            else:
+                mapping = cached_sec(connection, 'https://www.sec.gov/files/company_tickers.json', user_agent, now, fetch, sleep)
+                cik = cik_for(ticker, mapping)
             if not cik:
                 upsert(connection, state, [dict(ticker=ticker, last_success=previous['last_success'] if previous else None,
                     last_attempt=now, next_attempt=now+timedelta(days=1), status='unsupported',
                     error='No SEC ticker-to-CIK mapping found')], ['ticker'])
                 connection.commit()
                 return {'status': 'unsupported'}
-            facts = cached_sec(connection, f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json', user_agent, now, fetch, sleep)
-            submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', user_agent, now, fetch, sleep)
+            facts = cached_sec(connection, f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json',
+                               user_agent, now, fetch, sleep, daily=daily)
+            if not daily:
+                submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', user_agent, now, fetch, sleep)
             if isinstance(fetch, SecFetch):
                 existing = connection.execute(select(FinancialCompany.cik, FinancialCompany.synthetic)
                     .where(FinancialCompany.ticker == ticker)).first()
@@ -153,7 +188,18 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
                     raise ValueError('Unexpected SEC identity')
                 now = fetch.meter.clock()
             company, filings, observations = normalize(ticker, cik, facts, submissions, now)
-            persist(connection, company, filings, observations)
+            if daily:
+                # A newly filed report can precede its structured facts. Leave
+                # its accession uncommitted until the SEC publishes both.
+                reported = {o['accession'] for o in observations}
+                if any(f['form'] in ('10-K','10-Q') and f['accession'] not in reported for f,_ in additions):
+                    raise ValueError('Awaiting corresponding company facts')
+                queue = read(connection, ['new-documents',ticker])
+                for f,url in additions:
+                    if f['accepted_at'] and f['report_date']:
+                        queue[f['accession']] = [f['form'],url]
+                save(connection, ['new-documents',ticker], queue)
+            persist(connection, company, filings, observations, existing_company=daily)
             result = dict(ticker=ticker, last_success=now, last_attempt=now,
                           next_attempt=now+timedelta(hours=setting('FUNDAMENTALS_TTL_HOURS', 24, 1, 168)), status='ok', error=None)
             upsert(connection, state, [result], ['ticker'])
@@ -170,7 +216,7 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
             return {'status': result['status'], 'message': result['error']}
 
 
-def refresh_market_snapshot(engine, ticker, *, now=None, meter=None, cookies=None):
+def refresh_market_snapshot(engine, ticker, *, now=None, meter=None, cookies=None, session=None):
     """Optional Yahoo current profile, never used at a historical cutoff."""
     from backend.refresh_accounting import Meter
     from backend.refresh_market import equities, snapshot
@@ -184,11 +230,19 @@ def refresh_market_snapshot(engine, ticker, *, now=None, meter=None, cookies=Non
         cache = FinancialCache.__table__
         previous = connection.execute(select(cache).where(cache.c.key == key)).mappings().first()
         meter = meter or Meter(engine)
-        meter.logical('snapshots', bool(previous and previous['expires_at'] > now.timestamp()))
-        if previous and previous['expires_at'] > now.timestamp():
+        from backend.market_calendar import quote_status
+        hit = bool(previous and previous['expires_at'] > now.timestamp())
+        if session:
+            hit = hit and quote_status(previous,now)['eligible']
+        meter.logical('snapshots', hit)
+        if hit:
             return {'status': 'cached'}
         try:
             payload = snapshot(meter, ticker, cookies if cookies is not None else httpx.Cookies())
+            if session:
+                status = quote_status(dict(payload=payload,expires_at=now.timestamp()+86400),meter.clock())
+                if not status['eligible'] or status['observed'] != session:
+                    raise ValueError('Quote does not match completed session')
             upsert(connection, cache, [dict(key=key, payload=payload, expires_at=now.timestamp()+86400)], ['key'])
             connection.commit()
             return {'status': 'ok'}

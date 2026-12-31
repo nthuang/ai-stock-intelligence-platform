@@ -8,7 +8,7 @@ import time
 import httpx
 from sqlalchemy import select
 from backend.financial_data import FORMS, cik_for, digest, filing_time
-from backend.financial_ingestion import cached_sec, SecFetch, upsert
+from backend.financial_ingestion import cached_sec, SecFetch, upsert, sec_contact
 from backend.models import FinancialCompany, FinancialFiling, FinancialBudget
 from backend.news_cache import exclusive
 from backend.filings import storage
@@ -61,7 +61,7 @@ def candidates(ticker, cik, submissions, forms, limit, now):
 
 def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K','10-Q','10-K/A','10-Q/A'),
                     limit=4, schema='sec_corpus', now=None, fetch=sec_transport, sleep=time.sleep,
-                    approved_documents=None):
+                    approved_documents=None, queued=False):
     if not approved:
         return {'status':'approval_required','message':'Explicit operator approval required for live SEC requests'}
     if (os.getenv('DATA_MODE','live') != 'live' and not isinstance(fetch, SecFetch)) or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
@@ -74,7 +74,7 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
         return {'status':'unsupported'}
     if not 1 <= limit <= 8 or not forms or not set(forms) <= FORMS:
         raise ValueError('Request 1–8 filings of supported forms')
-    identity = os.getenv('SEC_USER_AGENT','')
+    identity = sec_contact()
     if not re.search(r'\S+@\S+\.\S+', identity) or len(identity) < 12:
         return {'status':'configuration_required'}
     now = now or datetime.now(timezone.utc)
@@ -101,6 +101,10 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
                 return {'status':'unsupported'}
             submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', identity, now, fetch, sleep)
             selected = candidates(ticker, cik, submissions, forms, limit, now)
+            if queued:
+                if not approved_documents:
+                    raise ValueError('Missing approved accessions')
+                selected = [(f,url) for f,url in selected if f['accession'] in approved_documents]
             if approved_documents is not None:
                 actual = {f['accession']:(f['form'],url) for f,url in selected}
                 if len(selected) != len(approved_documents) or actual != approved_documents:
@@ -127,6 +131,9 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
             stored = connection.scalar(select(documents.c.id).where(documents.c.filing_id == filing['id']))
             if stored or job and job['status'] == 'indexed':
                 results.append({'accession':filing['accession'],'status':'unchanged'})
+                continue
+            if queued and job:
+                results.append({'accession':filing['accession'],'status':'review_required'})
                 continue
             if job and job['next_attempt'] > now:
                 results.append({'accession':filing['accession'],'status':'cooldown'})

@@ -82,13 +82,30 @@ def usage(c, now):
             result[provider][period] = {kind: counts.get(prefix+kind, 0)
                                          for kind in ('logical', 'http', 'responses', 'hits')}
             result[provider][period]['limit'] = max(0, min(maximum, limit))
+            if provider == 'sec':
+                result[provider][period].update(documents=counts.get(prefix+'documents',0),
+                                               document_limit=3 if period=='daily' else 12)
+            if provider == 'tavily':
+                # Before depth accounting every metered search was basic.
+                row = result[provider][period]
+                advanced = counts.get(prefix+'advanced', 0)
+                row.update(basic=row['http']-advanced, advanced=advanced,
+                           credits=row['http']+advanced)
+                if period == 'monthly':
+                    row['credit_limit'] = min(900, max(0, int(os.getenv('TAVILY_MONTHLY_CREDITS',900))))
     return result
 
 
 def charge(c, provider, now, *kinds):
     periods = usage(c, now)[provider]
     rows = []
+    if provider == 'tavily' and 'http' in kinds:
+        month = periods['monthly']
+        if month['credits'] + (2 if 'advanced' in kinds else 1) > month['credit_limit']:
+            raise Stopped('Monthly Tavily credit limit reached')
     for period, stamp in zip(periods.values(), (now.strftime('%Y-%m-%d'), now.strftime('%Y-%m'))):
+        if 'documents' in kinds and period['documents'] >= period['document_limit']:
+            raise Stopped('SEC document allowance exhausted')
         if 'http' in kinds and period['http'] >= period['limit']:
             raise Stopped(provider + ' request limit reached')
         for kind in kinds:
@@ -166,7 +183,15 @@ class Meter:
                 raise Stopped('Run allowance exhausted')
             if read(c, ['cooldown', provider]).get('until', 0) > now.timestamp():
                 raise Stopped(provider + ' cooldown')
-            charge(c, provider, now, 'http')
+            depth = data.get('search_depth','basic') if source == 'search' else None
+            if source == 'search' and (depth not in ('basic','advanced') or data.get('auto_parameters')):
+                raise Stopped('Unapproved search depth')
+            kinds = ['http']
+            if depth == 'advanced':
+                kinds.append('advanced')
+            if source == 'filings' and '/Archives/' in url:
+                kinds.append('documents')
+            charge(c, provider, now, *kinds)
             pending = dict(provider=provider, source=source, started=now.isoformat(),
                            endpoint=hashlib.sha256(url.encode()).hexdigest())
             save(c, ['pending',provider], pending)

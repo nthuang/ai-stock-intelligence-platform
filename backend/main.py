@@ -390,7 +390,7 @@ from backend.agents.state import ResearchRequest, ResearchState
 
 @app.post('/research/analyze', response_model=ResearchState)
 def analyze_research(request: ResearchRequest):
-    from backend.agents.graph import run
+    from backend.agents.ondemand import analyze as run
     from backend.agents.checkpointing import CheckpointUnavailable
     try:return run(engine,request)
     except CheckpointUnavailable as exc:raise HTTPException(503,detail=str(exc)) from None

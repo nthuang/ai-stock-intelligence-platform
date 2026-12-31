@@ -113,6 +113,7 @@ def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None, *, marke
         as_of = min(pd.Timestamp(as_of).date(), end) if as_of else end
     from backend.public_demo import active
     if active():benchmark={'SPY':'DEMO_BENCH','QQQ':'EDU_BENCH'}.get(benchmark,benchmark)
+    from backend.market_history import benchmark_allowed
     tickers = list(names(engine))
     table = StockPrice.__table__
     with engine.connect() as connection:
@@ -123,7 +124,7 @@ def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None, *, marke
         rows = connection.execute(select(table.c.date, table.c.ticker, table.c.close, table.c.volume,
             StockObservation.observed_at).outerjoin(StockObservation.__table__,
             (StockObservation.date == table.c.date) & (StockObservation.ticker == table.c.ticker)).where(
-            table.c.ticker.in_([*tickers, benchmark]), table.c.date <= latest,
+            table.c.ticker.in_([*tickers, benchmark] if benchmark_allowed(benchmark) else tickers), table.c.date <= latest,
             table.c.date >= latest - timedelta(days=400))).mappings().all()
     rows = eligible(rows, market_mode, cutoff)
     result = metrics(pd.DataFrame(rows), tickers, benchmark, sessions=sessions, window=window, as_of=latest)

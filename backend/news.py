@@ -81,6 +81,17 @@ def analysis_cutoff(market_date: str) -> datetime:
     return min(session_close(market_date), datetime.now(timezone.utc))
 
 
+def refresh_key():
+    if os.getenv('TAVILY_KEY_FILE') == '/srv/keys/tavily':
+        from pathlib import Path
+        return Path('/srv/keys/tavily').read_text().strip()
+    return os.getenv('TAVILY_API_KEY')
+
+
+def search_depth():
+    return os.getenv('TAVILY_SEARCH_DEPTH','basic')
+
+
 def candidate_limit(display_limit: int) -> int:
     # A single bounded search needs room for candidates rejected by date policy.
     return min(20, max(10, display_limit * 2))
@@ -128,14 +139,24 @@ def safe_url(value) -> str | None:
         return None
 
 
-def is_article(url, title):
+def is_article(url, title, excerpt=''):
     """Quote/overview pages can contain old headlines under a fresh page date."""
     link = urlsplit(url)
     host = (link.hostname or '').lower()
-    return not (host in ('youtu.be','youtube.com') or host.endswith('.youtube.com')
+    return not (re.search(r'\bimmigration\s*$', title, re.I) and ' - ' in title
+                or any(host == site or host.endswith('.'+site) for site in
+                    ('youtu.be','youtube.com','instagram.com','tiktok.com','stockalpha.ai','siagentnews.com','pages.dev','247wallst.com'))
+                or re.search(r'/(?:events?|webinars?|sponsored|promotions?|register)(?:/|$)', link.path, re.I)
+                or re.search(r'\b(?:sponsored (?:investment|article|content)|paid (?:post|promotion|advertisement)|'
+                             r'partner content|register (?:now|today)|sign up for (?:our|this) webinar)\b', excerpt[:450], re.I)
+                or re.search(r'\b(?:event listing|upcoming events|microsoft events|webinar|earnings call transcript|'
+                             r'investment opportunity|accelerates (?:the )?ai revolution|advertorial|stock picks)\b', title, re.I)
+                or re.search(r'\b(?:could be a \$[\d,.]+ stock|price target|analyst upside|'
+                             r'potential turning point|earnings\s*[-|]\s*investing\.com|'
+                             r'why i.m (?:still )?buying|turned \$[\d,]+ into)\b', title, re.I)
                 or re.search(r'/(?:quote|videos?|profile|technical-analysis|price-prediction)(?:/|$)', link.path, re.I)
                 or re.search(r'\b(?:price predictions?|stock predictions?|technical (?:analysis|indicators)|'
-                             r'company profile|sponsored (?:content|post)|buy now|stocks? to buy|'
+                             r'company profile|sponsored (?:content|post)|buy now|'
                              r'stock price (?:today|history|forecast)|investor (?:alert|notice)|'
                              r'could soar|millionaire maker|sees? \d+% upside)\b', title, re.I)
                 or re.search(r'stock price, news(?:, quote| & analysis)|stock quote.*history|news today\s*\|.*(?:stock news|why did)', title, re.I))
@@ -150,7 +171,8 @@ def publisher_priority(article):
     host = urlsplit(article['url']).hostname or ''
     return any(host == d or host.endswith('.' + d) for d in (
         'reuters.com','bloomberg.com','apnews.com','wsj.com','ft.com','cnbc.com',
-        'barrons.com','apple.com','microsoft.com','nvidia.com'))
+        'barrons.com','finance.yahoo.com','nasdaq.com','techcrunch.com','theverge.com',
+        'tomshardware.com','indiatoday.in','tradingview.com','apple.com','microsoft.com','nvidia.com'))
 
 
 def article_relevance(ticker, title, content):
@@ -221,27 +243,28 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
     intent = normalize_intent(question)
     query = f"{company_name(ticker)} {ticker} stock news"
     if recent is not None:
-        query = {'AAPL': 'Apple Inc iPhone business developments announcements',
-                 'MSFT': 'Microsoft cloud AI business developments announcements',
-                 'NVDA': 'Nvidia AI chips business developments announcements'}.get(
+        query = {'AAPL': 'Apple Inc latest company business news iPhone earnings deals',
+                 'MSFT': 'Microsoft latest company business news Azure earnings AI deals',
+                 'NVDA': 'Nvidia latest company business news AI chip earnings deals'}.get(
                      ticker, f'{company_name(ticker)} business developments earnings announcements')
     if intent != 'market catalysts':
         query += ' ' + intent
-    candidates_requested = 20 if recent is not None else candidate_limit(max_results)
+    depth = search_depth() if recent is not None else 'basic'
+    candidates_requested = min(10, max_results) if depth == 'advanced' else candidate_limit(max_results)
     timeout = reserve_provider('tavily', setting('NEWS_TIMEOUT_SECONDS', 15, 1, 30))
     try:
         if recent is not None:
-            execute = TavilyClient(os.environ['TAVILY_API_KEY'], recent).search
+            execute = TavilyClient(refresh_key(), recent).search
         else:
             execute = search or TavilyClient(api_key=os.environ["TAVILY_API_KEY"]).search
         response = execute(
             query=query,
-            topic="news", search_depth="basic", start_date=start_date.isoformat(),
+            topic="news", search_depth=depth, start_date=start_date.isoformat(),
             end_date=(date.fromisoformat(market_date) + timedelta(days=1)).isoformat(), max_results=candidates_requested,
             include_answer=False, include_raw_content=False, auto_parameters=False,
             include_published_date=True, filter_by_published_date=True,
             timeout=timeout,
-            **({'exclude_domains':['marketbeat.com','youtube.com','stockscan.io','coincodex.com']} if recent is not None else {}),
+            **({'exclude_domains':['marketbeat.com','youtube.com','stockscan.io','coincodex.com','instagram.com','stockalpha.ai','siagentnews.com','pages.dev','247wallst.com','tickertrends.io']} if recent is not None else {}),
         )
         if (not isinstance(response, dict) or not isinstance(response.get("results"), list)
                 or recent is not None and len(response['results']) > candidates_requested):
@@ -289,6 +312,9 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
         title, content = result.get("title"), result.get("content")
         if not isinstance(title, str) or not title.strip() or not isinstance(content, str):
             excluded["invalid_record"] += 1
+            continue
+        if not is_article(url, title, content):
+            excluded['non_article'] += 1
             continue
         relevance = article_relevance(ticker, title, content)
         if recent is not None and (relevance['priority'] < 3 or not content.strip()):

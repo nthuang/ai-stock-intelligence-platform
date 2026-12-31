@@ -80,7 +80,7 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_o
                   "intent": news.normalize_intent(question), "depth": "basic",
                   "results": display_limit, "candidate_limit": news.candidate_limit(display_limit)})
     if recent is not None:
-        key = digest(['recent-company-v2',ticker,display_limit])
+        key = digest(['recent-company-v3',ticker,display_limit,news.search_depth()])
     if cutoff is not None:
         key = digest([key, cutoff.isoformat()])
     table = NewsCache.__table__
@@ -101,7 +101,7 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_o
             cached = read_cache(connection, table, key, time.time())
             if cached:
                 return {**cached, "cache_hit": True}
-            now = datetime.now(timezone.utc)
+            now = recent.clock() if recent is not None else datetime.now(timezone.utc)
             limits = [(now.strftime("day:%Y-%m-%d"), news.setting("NEWS_DAILY_SEARCH_LIMIT", 20)),
                       (now.strftime("month:%Y-%m"), news.setting("NEWS_MONTHLY_SEARCH_LIMIT", 500, 0, 900))]
             usage = NewsUsage.__table__

@@ -84,7 +84,7 @@ def _report(engine,portfolio_id,*,cutoff,start,window,benchmark,owner,market_mod
     if len(prices)>15000:raise ValueError('Price query bound exceeded')
     prices=market_history.eligible(prices,market_mode,cutoff)
     quotes={(pd.Timestamp(r['date']).date(),r['ticker']):Decimal(str(r['close'])) for r in prices if math.isfinite(r['close']) and r['close']>0}
-    if account['currency']!='USD':quotes={key:value for key,value in quotes.items() if key[1]!=benchmark}
+    if account['currency']!='USD' or not market_history.benchmark_allowed(benchmark):quotes={key:value for key,value in quotes.items() if key[1]!=benchmark}
     def ledger_at(stamp):return portfolio.book([e['payload'] for e in entries if utc(e['occurred_at'])<=stamp])
     def value_at(ledger,day):
         if account['currency']!='USD' and ledger['positions']:return None

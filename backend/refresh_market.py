@@ -70,8 +70,11 @@ def parse_chart(raw, ticker, start, end, previous, stored=None):
     identity = dict(symbol=ticker, exchangeName=listings()[ticker], currency='USD',
                     instrumentType='EQUITY' if ticker in equities() else 'ETF',
                     exchangeTimezoneName=str(MARKET_TIMEZONE))
-    if any(result['meta'].get(k) != v for k, v in identity.items()):
-        raise Stopped('Listing, instrument, timezone or currency mismatch')
+    for k, expected in identity.items():
+        actual = result['meta'].get(k)
+        if actual != expected:
+            value = actual if isinstance(actual, str) and re.fullmatch(r'[A-Za-z0-9._/-]{1,40}',actual) else 'unknown'
+            raise Stopped(f'Listing mismatch: {k} expected {expected}, received {value}')
     days = [d.date() for year in range(start.year, end.year+1) for d in year_schedule(year).index
             if start <= d.date() <= end]
     expected = days
@@ -147,11 +150,12 @@ def prices(meter, progress):
             if sum(watch.values()) >= limit():
                 raise Stopped('Watchlist full')
             new_entry = dict(ticker=extra[0], name=extra[2], active=True)
+    failures = []
     for ticker in listings():
         progress('prices', ticker)
         with meter.engine.connect() as c:
             history = [dict(r) for r in c.execute(select(StockPrice.__table__).where(
-                StockPrice.ticker == ticker).order_by(StockPrice.date.desc()).limit(130)).mappings()]
+                StockPrice.ticker == ticker).order_by(StockPrice.date.desc()).limit(400)).mappings()]
             verified = read(c, ['listing', ticker])
         previous = history[0] if history else None
         if (not previous and ticker in EQUITIES) or (previous and ticker not in equities() and
@@ -173,14 +177,22 @@ def prices(meter, progress):
                         period2=midnight(end+timedelta(days=1)), interval='1d',
                         events='div,splits,capitalGains', includeAdjustedClose='true'))
         observed = meter.clock()
-        rows, proof = parse_chart(raw, ticker, start, end, previous,
-                                  {r['date'].date(): r for r in history})
+        try:
+            rows, proof = parse_chart(raw, ticker, start, end, previous,
+                                      {r['date'].date(): r for r in history})
+        except (Stopped, ValueError, KeyError, IndexError, TypeError, OverflowError, AttributeError) as exc:
+            reason = str(exc) if isinstance(exc, Stopped) else 'Malformed chart'
+            failures.append(ticker + ' ' + reason)
+            with meter.engine.begin() as c:
+                save(c, ['chart-review', ticker, sha256(raw).hexdigest()],
+                     dict(received=observed.isoformat(), reason=reason))
+            continue
         proof.update(received=observed.isoformat(), url=url)
         derive(history + rows)
         pending[ticker] = rows, proof, observed
     with meter.engine.begin() as c:
         meter.check(c)
-        if new_entry:
+        if new_entry and new_entry['ticker'] in pending:
             c.execute(WatchlistEntry.__table__.insert(), new_entry)
         for ticker, (rows, proof, observed) in pending.items():
             c.execute(StockPrice.__table__.insert(), rows)
@@ -193,7 +205,9 @@ def prices(meter, progress):
                                              retry_from=proof['retry_from']))
             if proof['issues']:
                 save(c, ['chart-review', ticker, proof['sha256']], proof)
-    issues = [t + ' ' + issue for t, (_, proof, _) in pending.items() for issue in proof['issues']]
+    if failures and not pending:
+        raise Stopped(' / '.join(failures))
+    issues = failures + [t + ' ' + issue for t, (_, proof, _) in pending.items() for issue in proof['issues']]
     return dict(through=min((str(v[0][-1]['date'].date()) for v in pending.values()), default=str(end)),
                 issues=issues, added=sum(len(x[0]) for x in pending.values()))
 

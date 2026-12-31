@@ -48,6 +48,13 @@ def build_specialist(engine,state,registry,budget,domain,complete):
                 item['allowed']=choices(e)
                 item['provenance']={k:v for k,v in item['provenance'].items() if k in
                     ('content','headline','currency','window','sessions','benchmark','assumptions','section_heading','accession','form','filed')}
+                if provider.dashboard() and e.metric == 'reported_event':
+                    from backend.agents.coverage import headline
+                    selection = headline(e)
+                    if not selection:
+                        continue
+                    item['selection'] = selection
+                    item['provenance']['content'] = selection['evidence_quote']
                 compact.append(item)
         try:
             remaining=min(state.limits.agent_seconds-(monotonic()-started),budget.remaining())
@@ -74,6 +81,15 @@ def build_specialist(engine,state,registry,budget,domain,complete):
                 raise TimeoutError('Specialist response exceeded deadline')
             if set(payload)-{'findings','tool_calls'}: raise ValueError('Unsupported specialist output fields')
             offered={row['id'] for row in compact}
+            # Resolve an ID-only selection from this exact stored article. Explicit
+            # model quotes still pass unchanged through topic and excerpt validation.
+            if provider.dashboard() and domain == 'news':
+                choices_by_id = {r['id']:r['selection'] for r in compact if 'selection' in r}
+                for claim in payload.get('findings', []):
+                    if (isinstance(claim, dict) and claim.get('interpretation') == 'news_context'
+                            and claim.get('evidence_id') in choices_by_id
+                            and 'evidence_quote' not in claim and 'topic' not in claim):
+                        claim.update(choices_by_id[claim['evidence_id']])
             accepted,invalid=validate_findings(payload.get('findings',[]),[e for e in eligible if e.id in offered],domain,'groq')
             findings.extend(f.model_dump(mode='json') for f in accepted if f.id not in {old['id'] for old in findings})
             rejected.extend(invalid);update['model_used']=True

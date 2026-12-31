@@ -1,5 +1,7 @@
 """Authenticated refresh jobs. The serving engine remains read-only."""
-from datetime import timedelta
+from datetime import timedelta, timezone
+from zoneinfo import ZoneInfo
+from math import ceil
 from functools import lru_cache
 import os
 from typing import Literal
@@ -10,9 +12,9 @@ from sqlalchemy import create_engine, select, func
 
 from backend.db import engine
 from backend.financial_ingestion import SecFetch, refresh_company, refresh_market_snapshot
-from backend.market_calendar import MARKET_TIMEZONE
+from backend.market_calendar import MARKET_TIMEZONE, session_bounds
 from backend.models import NewsObservation, StockPrice, FinancialObservation, FinancialFiling
-from backend.news import safe_url, is_article, story_key
+from backend.news import safe_url, is_article, story_key, publisher_priority, refresh_key
 from backend.news_cache import exclusive, get_news
 from backend.refresh_accounting import Meter, Stopped, enabled, ledger, read, save, sources, usage, utcnow
 from backend.refresh_market import equities, prices
@@ -36,7 +38,7 @@ def recent_news(ticker: str):
         seen, articles = set(), []
         for row in rows:
             url = safe_url(row['canonical_url'])
-            if not url or not is_article(url, row['title']) or story_key(row["title"]) in seen or url in seen or row['event_group'] in seen:
+            if not url or not is_article(url, row['title'], row['excerpt'] or '') or story_key(row["title"]) in seen or url in seen or row['event_group'] in seen:
                 continue
             seen.update([url, story_key(row['title']), row['event_group']])
             articles.append(dict(title=row['title'], excerpt=row['excerpt'], publisher=row['publisher'],
@@ -44,11 +46,17 @@ def recent_news(ticker: str):
                 provider=row['provenance'].get('retrieval_provider', 'stored')))
             if len(articles) == 15:
                 break
+    # Prefer established reporting within the same two-day publication window.
+    articles.sort(key=lambda a: (a['published_at'].date().toordinal()//2,
+                                 publisher_priority(a), a['published_at']), reverse=True)
     return {'articles': articles}
 
 
 @lru_cache(maxsize=1)
 def writer():
+    if os.getenv('REFRESH_ROLE') == 'observatory_refresh' and os.getenv('DEPLOYMENT_MODE') == 'local':
+        return create_engine(engine.url, pool_pre_ping=True, hide_parameters=True,
+                             connect_args={'options': '-c role=observatory_refresh -c default_transaction_read_only=off'})
     url = os.getenv('REFRESH_DATABASE_URL')
     if not url or os.getenv('DEPLOYMENT_MODE', 'local') != 'local':
         return None
@@ -65,16 +73,89 @@ def schedule_allowed():
     return enabled() and os.getenv('REFRESH_SCHEDULE') == 'enabled'
 
 
-def next_run(now):
-    at = now.replace(hour=22, minute=15, second=0, microsecond=0)
+PACIFIC = ZoneInfo('America/Los_Angeles')
+
+
+def next_run(now, group='market'):
+    hour, minute = {'market':(15,15),'valuation':(17,0),'sec':(18,0)}[group]
+    at = now.astimezone(PACIFIC).replace(hour=hour, minute=minute, second=0, microsecond=0)
     if at <= now:
         at += timedelta(days=1)
-    while at.weekday() >= 5:
+    while group != 'sec' and not session_bounds(at.date().isoformat()):
         at += timedelta(days=1)
-    return at.isoformat()
+    return at.astimezone(timezone.utc).isoformat()
+
+
+def news_symbols(c):
+    from backend.models import WatchlistEntry
+    from backend.universe import limit
+    if os.getenv('NEWS_FOLLOW_WATCHLIST') != 'enabled':
+        return equities()
+    rows = c.execute(select(WatchlistEntry.ticker, WatchlistEntry.active).order_by(WatchlistEntry.ticker)).all()
+    # An empty, unseeded table has five legacy UI defaults, only three approved.
+    if not rows:
+        return equities()
+    active = tuple(t for t, enabled in rows if enabled and t not in ('SPY','QQQ'))
+    if not active or len(active) > limit():
+        raise Stopped('Check active news watchlist')
+    return active
+
+
+def next_news(now, count, monthly, *, reserving=False):
+    from backend.news import search_depth
+    cost = count * (2 if search_depth() == 'advanced' else 1)
+    capacity = monthly['credit_limit']
+    left = capacity - monthly['credits'] - (cost if reserving else 0)
+    month_end = (now.replace(day=28) + timedelta(days=4)).replace(day=1,hour=0,minute=0,second=0,microsecond=0)
+    # Space whole batches across even the longest month. Manual use also
+    # reduces the number of remaining slots. Never compress below six hours.
+    slots = max(1, capacity // cost)
+    seconds = max(21600, ceil(31 * 86400 / slots))
+    if left < cost:
+        return max(now + timedelta(seconds=seconds), month_end).isoformat()
+    seconds = max(seconds, ceil((month_end-now).total_seconds() / (left//cost + 1)))
+    return (now + timedelta(seconds=seconds)).isoformat()
+
+
+def plan(c, now, previous=None):
+    due = {}
+    ready = []
+    available_sources = selected('scheduled')
+    groups = {'market':('prices',), 'valuation':('snapshots',),
+              'sec':('statements','filings'), 'news':('news','sentiment')}
+    for group, allowed in groups.items():
+        jobs = [s for s in available_sources if s in allowed]
+        if not jobs:
+            continue
+        old = (previous or {}).get('due', {}).get(group)
+        if old and old > now.isoformat():
+            due[group] = old
+            continue
+        if group != 'news':
+            due[group] = next_run(now,group)
+            day = now.astimezone(PACIFIC)
+            eligible = group == 'sec' or (session_bounds(day.date().isoformat()) and
+                                          (day.hour,day.minute) >= ((17,0) if group=='valuation' else (15,15)))
+            if previous and eligible and (old or not previous.get('due')):
+                ready.extend(jobs)
+        else:
+            symbols = news_symbols(c)
+            month = usage(c,now)['tavily']['monthly']
+            due[group] = next_news(now,len(symbols),month,reserving=bool(previous))
+            if previous:
+                ready.extend(jobs)
+    if not due:
+        raise Stopped('No scheduled sources')
+    return dict(due=due, next=min(due.values())), tuple(ready)
+
+
+def refresh_meter(db):
+    return Meter(db, approved=True, clock=utcnow, caps={'yahoo':8, 'tavily':20, 'sec':9})
 
 
 def selected(action):
+    if action == 'data' and os.getenv('REFRESH_ROLE') == 'observatory_refresh':
+        return tuple(s for s in sources() if s == 'prices')
     return tuple(s for s in sources() if action == 'scheduled' or
                  (s in ('news', 'sentiment')) == (action == 'news'))
 
@@ -119,15 +200,58 @@ def status():
         return dict(enabled=data or news, data=data, news=news, killed=killed, writer=writer() is not None,
                     auto=auto, scheduling=ready and schedule_allowed() and writer() is not None,
                     next=control.get('next') if auto else None, usage=usage(c, utcnow()),
-                    running=running, last_success=state.get('last_success'),
+                    running=running, status=state.get('status'),
+                    last_completed=state.get('completed'), last_success=state.get('last_success'),
                     freshness=freshness, progress=state.get('progress') if running else None,
                     error=error, errors=state.get('errors', {}))
 
 
 def require_ok(result):
-    if result['status'] not in ('ok','cached','no_results') or any(
-            f['status'] not in ('indexed','unchanged') for f in result.get('filings', [])):
+    # Statements return a count. Document ingestion returns individual statuses.
+    filings = result.get('filings', [])
+    if type(filings) is int and filings >= 0:
+        filings = []
+    if result['status'] not in ('ok','cached','no_results') or not isinstance(filings,list) or any(
+            f['status'] not in ('indexed','unchanged') for f in filings):
         raise Stopped('Source unavailable. Check configuration, limits and saved data.')
+
+
+def queued_filings(meter, progress):
+    from backend.filings.ingestion import refresh_filings
+    from backend.filings.parsing import PinnedTokenizer
+    from backend.filings.embeddings import LocalEmbedder
+    from backend.filings.indexing import index_corpus
+    db = meter.engine
+    folder = os.environ['FILING_MODEL_DIRECTORY']
+    processed = {}
+    tokenizer = None
+    for ticker in equities():
+        with db.connect() as c:
+            queue = read(c, ['new-documents',ticker])
+            if not queue:
+                continue
+            if any(p['documents'] >= p['document_limit'] for p in usage(c,meter.clock())['sec'].values()):
+                raise Stopped('SEC document allowance exhausted')
+        # One previously unseen report per company per daily check.
+        accession = next(iter(queue))
+        progress('filings',ticker)
+        tokenizer = tokenizer or PinnedTokenizer(folder)
+        result = refresh_filings(db,ticker,tokenizer,approved=True,limit=8,now=meter.clock(),
+                                 fetch=SecFetch(meter,'filings'),queued=True,
+                                 approved_documents={accession:tuple(queue[accession])})
+        require_ok(result)
+        if len(result.get('filings',[])) != 1:
+            raise Stopped('Unexpected filing selection')
+        processed[ticker] = accession
+    if processed:
+        progress('filings','index')
+        require_ok(index_corpus(db,LocalEmbedder(folder),max_chunks=10000))
+        with db.begin() as c:
+            for ticker, accession in processed.items():
+                queue = read(c,['new-documents',ticker])
+                queue.pop(accession)
+                save(c,['new-documents',ticker],queue)
+    return {'status':'ok'} if processed else {'status':'unchanged'}
 
 
 def refresh_source(meter, source, progress):
@@ -137,7 +261,11 @@ def refresh_source(meter, source, progress):
     if source == 'sentiment':
         from backend.sentiment.inference import LocalSentiment
         from backend.sentiment.service import classify
-        return require_ok(classify(db, LocalSentiment(os.environ['SENTIMENT_MODEL_DIRECTORY']), tickers=equities()))
+        with db.connect() as c:
+            symbols = news_symbols(c)
+        return require_ok(classify(db, LocalSentiment(os.environ['SENTIMENT_MODEL_DIRECTORY']), tickers=symbols, limit=200))
+    if source == 'filings' and getattr(meter,'scheduled',False):
+        return queued_filings(meter,progress)
     if source == 'filings':
         from backend.filings.ingestion import refresh_filings
         from backend.filings.parsing import PinnedTokenizer
@@ -145,12 +273,15 @@ def refresh_source(meter, source, progress):
         from backend.filings.indexing import index_corpus
         folder = os.environ['FILING_MODEL_DIRECTORY']
         tokenizer = PinnedTokenizer(folder)
+    skipped = []
     cookies = httpx.Cookies()
-    for ticker in equities():
+    with db.connect() as c:
+        symbols = news_symbols(c) if source == 'news' else equities()
+    for ticker in symbols:
         progress(source, ticker)
         now = meter.clock()
         if source == 'news':
-            if not os.getenv('TAVILY_API_KEY'):
+            if not refresh_key():
                 raise Stopped('News key unavailable')
             from backend import news, universe
             companies = universe.names(db)
@@ -161,19 +292,32 @@ def refresh_source(meter, source, progress):
                 result = get_news(db, ticker, now.astimezone(MARKET_TIMEZONE).date().isoformat(), recent=meter)
             finally:
                 news.company_context.reset(token)
+            if result['status'] in ('daily_limit','monthly_limit'):
+                raise Stopped('News search limit reached')
             if (result.get('observation_storage', {}).get('status') != 'ok'
                     or result.get('diagnostics', {}).get('rss_fallback') == 'error'):
                 raise Stopped('News refresh incomplete')
         elif source == 'statements':
-            result = refresh_company(db, ticker, now=now, fetch=SecFetch(meter, source))
+            result = refresh_company(db, ticker, now=now, fetch=SecFetch(meter, source),
+                                     daily=getattr(meter,'scheduled',False))
         elif source == 'filings':
             result = refresh_filings(db, ticker, tokenizer, approved=True, limit=2, now=now,
                                      fetch=SecFetch(meter, source))
         elif source == 'snapshots':
-            result = refresh_market_snapshot(db, ticker, now=now, meter=meter, cookies=cookies)
+            session = None
+            if getattr(meter,'scheduled',False):
+                session = now.astimezone(PACIFIC).date().isoformat()
+                with db.connect() as c:
+                    latest = c.scalar(select(func.max(StockPrice.date)).where(StockPrice.ticker==ticker))
+                if not latest or latest.date().isoformat() != session:
+                    skipped.append(ticker+' has no validated close')
+                    continue
+            result = refresh_market_snapshot(db, ticker, now=now, meter=meter, cookies=cookies,session=session)
         else:
             raise Stopped('Unknown source')
         require_ok(result)
+    if skipped:
+        return dict(issues=skipped)
     if source == 'filings':
         progress(source, 'index')
         require_ok(index_corpus(db, LocalEmbedder(folder), max_chunks=10000))
@@ -181,6 +325,7 @@ def refresh_source(meter, source, progress):
 
 def run(meter, action, batch):
     """Session lock spans commits. A crashed one-time approval cannot be reused."""
+    meter.scheduled = action == 'scheduled'
     db = meter.engine
     with exclusive(db, 'ordinary-refresh-job') as lease:
         if lease is None:
@@ -195,7 +340,10 @@ def run(meter, action, batch):
                     control = read(c, 'control')
                     if not schedule_allowed() or not control.get('auto') or control['next'] > now.isoformat():
                         return
-                    save(c, 'control', dict(control, next=next_run(now)))
+                    schedule, batch = plan(c, now, control)
+                    save(c, 'control', dict(control, **schedule))
+                    if not batch:
+                        return
                 elif not available(c, action):
                     raise Stopped('No approval remaining')
                 elif not schedule_allowed():
@@ -209,30 +357,43 @@ def run(meter, action, batch):
                 meter.check(c)
                 state['progress'] = (source+' '+label).strip()
                 save(c, 'job', state)
+        outcomes = {}
         try:
             errors = state.setdefault('errors', {})
             failed = set()
             completed = 0
             partial = False
             for source in batch:
+                if source == 'sentiment' and 'news' in batch:
+                    with db.connect() as c:
+                        latest = c.scalar(select(func.max(NewsObservation.first_observed_at)))
+                    if latest is not None and latest.tzinfo is None:
+                        latest = latest.replace(tzinfo=now.tzinfo)
+                    if latest is None or latest < now:
+                        continue
                 family = {'news':'tavily','statements':'sec','filings':'sec','sentiment':'local'}.get(source,'yahoo')
                 if family in failed:
                     continue
                 progress(source)
+                outcomes[source] = 'failed'
                 try:
+                    if meter.scheduled and source in ('prices','snapshots'):
+                        meter.remaining['yahoo'] = 3 if source=='prices' else 5
                     result = refresh_source(meter, source, progress)
                 except Exception as exc:
                     failed.add(family)
                     errors[source] = state['progress']+' · '+(str(exc) if isinstance(exc, Stopped) else 'Refresh failed')
                     continue
+                outcomes[source] = 'partial' if (result or {}).get('issues') else (result or {}).get('status','ok')
                 completed += 1
                 errors.pop(source, None)
                 if (result or {}).get('issues'):
                     partial = True
                     errors[source] = ' / '.join(result['issues'])
                 if source == 'prices':
-                    state['prices_added'] = result['added']
-                state.setdefault('freshness', {})[source] = (result or {}).get('through', meter.clock().isoformat())
+                    state['prices_added'] = (result or {}).get('added', 0)
+                if (result or {}).get('status') != 'unchanged' and not (result or {}).get('issues'):
+                    state.setdefault('freshness', {})[source] = (result or {}).get('through', meter.clock().isoformat())
             state['error'] = ' / '.join(errors.values()) or None
             state['batch_ok'] = not failed and not partial
             state['status'] = 'success' if state['batch_ok'] else 'partial' if completed else 'failed'
@@ -243,9 +404,13 @@ def run(meter, action, batch):
             state['batch_ok'] = False
             state['error'] = state['progress']+' · '+(str(exc) if isinstance(exc, Stopped) else 'Refresh failed')
         finally:
-            state.update(running=False, progress=None)
+            state.update(running=False, progress=None, completed=meter.clock().isoformat())
             with db.begin() as c:
                 save(c, 'job', state)
+                if meter.scheduled:
+                    for source in outcomes:
+                        save(c, ['last-scheduled', source], dict(started=state['started'],
+                             completed=state['completed'],status=outcomes[source],error=state.get('errors',{}).get(source)))
         return state
 
 
@@ -256,15 +421,17 @@ def update(action: Literal['data','news','enable','disable','stop','reset']):
         raise HTTPException(409, 'Updates disabled')
     try:
         if action in ('data','news'):
-            state = run(Meter(db, approved=True), action, selected(action))
+            state = run(refresh_meter(db), action, selected(action))
             return {'ok': state['batch_ok']}
         else:
             with ledger(db) as c:
                 control = read(c, 'control')
                 if action == 'enable':
-                    if not schedule_allowed() or control.get('killed') or any(Meter.pending(c,p) for p in ('yahoo','sec','tavily')):
+                    if not schedule_allowed() or control.get('killed'):
                         raise Stopped('Automatic updates disabled')
-                    control.update(auto=True, next=next_run(utcnow()))
+                    if not control.get('auto'):
+                        schedule, _ = plan(c, utcnow())
+                        control.update(auto=True, **schedule)
                 else:
                     control.update(auto=False, next=None)
                     if action in ('stop','reset'):
@@ -281,4 +448,4 @@ def tick():
             control = read(c, 'control')
             if not control.get('auto') or control['next'] > utcnow().isoformat():
                 return
-        run(Meter(writer(), approved=True), 'scheduled', selected('scheduled'))
+        run(refresh_meter(writer()), 'scheduled', selected('scheduled'))

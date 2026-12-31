@@ -180,7 +180,11 @@ def cache_lookup(state,runtime: Runtime[ExecutionContext]):
     if provider.enabled():
         try:
             ctx.cache_key=cache.key_for(report)
-            ctx.cache_lease=cache.singleflight(ctx.engine,ctx.cache_key)
+            guard = provider.dashboard()
+            if guard:
+                from backend.news_cache import digest
+                ctx.cache_key = digest(['private-ask-v1', ctx.cache_key])
+            ctx.cache_lease=cache.singleflight(guard.db if guard else ctx.engine,ctx.cache_key)
             ctx.cache_connection=ctx.cache_lease.__enter__()
             if ctx.cache_connection is None:
                 status='busy';report.warnings.append('Equivalent research is in progress; retry to use its cache')

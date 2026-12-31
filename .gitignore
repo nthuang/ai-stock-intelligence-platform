@@ -42,7 +42,27 @@ dist/
 *.log
 Thumbs.db
 
-# Local provider excerpts for private human review
-/docs/review-packets/news-real-v1.private.html
+# Retained public regression input
+!data/processed/stocks_processed.csv
 
-/docs/review-packets/everyday-private/
+# Local deployments, operational notes and confidential exports
+/.local-review/
+/deploy/private/
+/docs/review-packets/
+/docs/ux-review/
+/.codex/
+/.agents/
+/.aws/
+node_modules/
+*.private
+*.private.*
+*.gcm
+*.key
+*.pem
+*.dump
+*.db
+*.sqlite*
+/data/processed/fictional_*.json
+/data/processed/release_*.json
+/data/processed/*_acceptance.json
+/data/processed/*_dependency_audit.json

@@ -15,11 +15,19 @@ from backend.news_cache import exclusive
 from backend.agents.budgets import BudgetExceeded
 
 
-# Only the bounded CLI installs this process-local transport in its graph context.
+# Only the bounded CLI or authenticated dashboard installs a transport for this graph.
 pilot_transport = ContextVar('pilot_transport', default=None)
 
 
+def dashboard():
+    from backend.agents.ondemand import Dashboard
+    guard = pilot_transport.get()
+    return guard if isinstance(guard, Dashboard) else None
+
+
 def enabled():
+    if dashboard():
+        return True
     return ((os.getenv('DATA_MODE','live') == 'live' or
              os.getenv('DATA_MODE') == 'stored' and pilot_transport.get() is not None) and
             os.getenv('DEPLOYMENT_MODE','local') != 'public_demo' and
@@ -61,6 +69,8 @@ def account(engine, *, tokens=0):
 def complete(engine, budget, domain, system, context, *, seconds=20, slot=None):
     if not enabled():
         raise BudgetExceeded('Model generation disabled; using deterministic evidence')
+    if guard := dashboard():
+        return guard.complete(budget, domain, system, context, seconds, slot)
     pilot = pilot_transport.get()
     if pilot:
         system, context = pilot.prepare(system, context, domain, slot)
