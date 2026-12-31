@@ -1,6 +1,7 @@
 /* Daily company view. No provider requests on navigation. */
 (()=>{
   const link=(text,url)=>{
+    if(isPublic)return uiNode('span',text);
     const a=uiNode('a',text);
     try{
       const u=new URL(url);
@@ -19,11 +20,11 @@
       const {articles}=await get('/news/recent/'+encodeURIComponent(symbol));
       if(id!==selection)return;
       if(!articles.length){
-        small.textContent=list.textContent='No saved headlines for '+symbol+'.';
+        small.textContent=list.textContent=isPublic?'Select DEMO for fictional news.':'No saved headlines for '+symbol+'.';
         return;
       }
       for(const [i,item] of articles.entries()){
-        const meta=[item.publisher,item.published_at.slice(0,10),item.provider].join(' · ');
+        const meta=isPublic?'Fictional news · '+item.published_at.slice(0,10):[item.publisher,item.published_at.slice(0,10),item.provider].join(' · ');
         const card=uiNode('article');
         // Avoid repeating a markdown headline at the start of a provider excerpt.
         const raw=(item.excerpt||'').replace(/^#+\s*/, '');
@@ -99,7 +100,7 @@
       const answer=data.direct_answer?.answer||readable(findings[0]);
       output.replaceChildren(uiNode('p',answer||'No verified answer is available.'),
         uiNode('small',selectedCompany+' · '+data.analysis_cutoff.slice(0,10)+
-          (data.cache_hit?' · Cached answer':data.generation_mode==='groq_selected_server_rendered'?' · Groq':' · Stored evidence')));
+          (isPublic?' · Offline fictional evidence':data.cache_hit?' · Cached answer':data.generation_mode==='groq_selected_server_rendered'?' · Groq':' · Stored evidence')));
       const cited=new Set(data.direct_answer?.evidence_ids||findings[0]?.evidence_ids||[]);
       for(const f of findings.filter(f=>readable(f)!==answer).slice(0,3)){
         output.append(uiNode('p',readable(f)));for(const ref of f.evidence_ids)cited.add(ref);
@@ -113,9 +114,11 @@
         }
       }
       const gaps=[...(data.warnings||[]).filter(w=>/^(AI request|Live AI|Previous AI)/.test(w)),stale?'Stored financial statements are stale. Check the reporting period.':'',
-        missingNews?'No news interpretation passed validation. Review the dated sources in News.':'',
+        missingNews&&!isPublic?'No news interpretation passed validation. Review the dated sources in News.':'',
         ...(data.warnings||[]).filter(w=>!/^(Model-selected|Deadline checks|AI request|Live AI|Previous AI)/.test(w)),
-        ...data.analysts.flatMap(a=>a.warnings)].filter(Boolean);
+        ...data.analysts.flatMap(a=>a.warnings)].filter(Boolean).map(w=>
+          isPublic&&w==='Specialist generation unavailable (BudgetExceeded); deterministic fallback used'
+            ?'Offline demo uses calculated findings with no live model calls.':w);
       if(gaps.length||data.status==='partial')output.append(uiNode('p','Limitations · '+(gaps.slice(0,2).join(' ')||'Partial coverage.')));
       for(const e of data.evidence.filter(e=>cited.has(e.id))){
         const card=disclosure(humanLabel(e.metric)+' · '+e.period,uiNode('p',e.definition));

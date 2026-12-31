@@ -46,7 +46,7 @@ def main():
         with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
         key=secrets.token_urlsafe(24);portfolio_key=secrets.token_urlsafe(24)
         env={**os.environ,'DATABASE_URL':url.render_as_string(hide_password=False),'DEPLOYMENT_MODE':'public_demo' if args.public_demo else 'local',
-            'RESEARCH_API_KEY':key,'PORTFOLIO_API_KEY':portfolio_key,'PORTFOLIO_LLM_ENABLED':'false','RESEARCH_CHECKPOINTS_ENABLED':'false'}
+            'RESEARCH_API_KEY':'' if args.public_demo else key,'PORTFOLIO_API_KEY':'' if args.public_demo else portfolio_key,'PORTFOLIO_LLM_ENABLED':'false','RESEARCH_CHECKPOINTS_ENABLED':'false'}
         with tempfile.TemporaryFile() as log:
             process=subprocess.Popen([sys.executable,'-m','uvicorn','backend.main:app','--host','127.0.0.1','--port',str(port)],env=env,stdout=log,stderr=log)
             address=f'http://127.0.0.1:{port}';deadline=time.monotonic()+90
@@ -62,7 +62,7 @@ def main():
                     subprocess.run([sys.executable,'-m','scripts.smoke_test','--base-url',address],env=env,check=True,timeout=90)
                 for harness in ([] if args.http_only else args.harness or ['technical','fundamental','valuation','research','filing','screening','sentiment','portfolio']):
                     print('Running browser:', harness, flush=True)
-                    subprocess.run(['node','scripts/check_'+harness+'_dashboard.cjs'],env={**env,'TEST_BASE_URL':address,'TEST_RESEARCH_KEY':key,'TEST_PORTFOLIO_KEY':portfolio_key},check=True,timeout=120)
+                    subprocess.run(['node','scripts/check_'+harness+'_dashboard.cjs'],env={**env,'TEST_BASE_URL':address,'TEST_RESEARCH_KEY':key,'TEST_PORTFOLIO_KEY':portfolio_key},check=True,timeout=210 if harness=="public" else 120)
                 print('All requested isolated offline browser harnesses passed')
             except Exception:
                 print('Isolated browser failed. See the harness diagnostics above.', flush=True)

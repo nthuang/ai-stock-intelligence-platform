@@ -49,7 +49,7 @@ def test_postgres_upsert_is_idempotent_and_updates(monkeypatch):
             assert row["ma_30"] is None
             observed = connection.execute(select(StockObservation.__table__)).mappings().one()
             assert observed['ticker'] == 'TEST'
-            assert observed['observed_at'].hour == 16
+            assert observed['observed_at'] == pd.Timestamp('2026-01-01T16:00:00Z')
     finally:
         engine.dispose()
         with base.begin() as connection:
@@ -129,7 +129,7 @@ def test_postgres_watchlist_admission_ingests_and_removal_keeps_prices(postgres_
     assert 'AMD' in universe.names(engine)
     with engine.connect() as connection:
         assert connection.scalar(select(StockPrice.ticker)) == 'AMD'
-        assert connection.scalar(select(StockObservation.observed_at)).hour == 21
+        assert connection.scalar(select(StockObservation.observed_at)) == pd.Timestamp('2026-01-02T21:30:00Z')
     universe.change(engine, 'AMD', remove=True)
     assert 'AMD' not in universe.names(engine)
     with engine.connect() as connection:
@@ -157,7 +157,7 @@ def test_postgres_concurrent_batches_keep_newest_observation(postgres_news_engin
         list(pool.map(write, [14, 15]))
     with postgres_news_engine.connect() as connection:
         assert connection.scalar(select(StockPrice.close)) == 105.0
-        assert connection.scalar(select(StockObservation.observed_at)).hour == 15
+        assert connection.scalar(select(StockObservation.observed_at)) == pd.Timestamp('2026-01-02T15:00:00Z')
 
 
 def test_history_upgrade_atomic_state_and_context_preservation(postgres_news_engine, monkeypatch):
@@ -189,7 +189,7 @@ def test_history_upgrade_atomic_state_and_context_preservation(postgres_news_eng
         assert c.scalar(select(func.count()).select_from(StockPrice))==2
         assert c.scalar(select(StockPrice.close).order_by(StockPrice.date))==101.
         assert c.scalar(select(PriceHistoryState.coverage_start))==datetime(2026,1,2)
-        assert c.scalar(select(StockObservation.observed_at).order_by(StockObservation.date)).day==6
+        assert c.scalar(select(StockObservation.observed_at).order_by(StockObservation.date)) == datetime(2026,1,6,tzinfo=timezone.utc)
 
 
 def test_versioned_financial_migration_baseline_and_drift(postgres_news_engine):
@@ -673,7 +673,7 @@ def test_market_pilot_incremental_and_scalar_checks(postgres_news_engine, monkey
             'Adj Close':close-.5, 'Dividends':0., 'Stock Splits':0., 'Volume':1000})
         return frame.loc[kwargs.get('start'):]
 
-    monkeypatch.setattr(fetch_data.yf, 'download', download)
+    monkeypatch.setattr('scripts.market_pilot.yf.download', download)
     for phase in ('initial','repeat'):
         path = tmp_path/(phase+'.json')
         run_market(engine,symbols,path)

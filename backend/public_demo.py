@@ -4,7 +4,7 @@ import os
 import numpy as np
 import pandas as pd
 from sqlalchemy import select,func
-from backend.models import Base,StockPrice,StockObservation,WatchlistEntry,FinancialCache,FinancialCompany,FinancialObservation,Portfolio,PortfolioTransaction
+from backend.models import NewsObservation,NewsSentiment,Base,StockPrice,StockObservation,WatchlistEntry,FinancialCache,FinancialCompany,FinancialObservation,Portfolio,PortfolioTransaction
 from backend.news_cache import digest
 
 VERSION='fictional-public-v1'
@@ -45,6 +45,10 @@ def verify(engine):
             (FinancialCompany.synthetic.is_(False))|(~FinancialCompany.ticker.in_(COMPANIES))))
         invalid+=connection.scalar(select(func.count()).select_from(FinancialObservation).where(
             (FinancialObservation.synthetic.is_(False))|(~FinancialObservation.ticker.in_(COMPANIES))))
+        for table in (NewsObservation, NewsSentiment):
+            invalid += connection.scalar(select(func.count()).select_from(table).where(table.synthetic.is_not(True)))
+        invalid += connection.scalar(select(func.count()).select_from(NewsObservation).where(
+            (NewsObservation.ticker != 'DEMO') | (~NewsObservation.canonical_url.startswith('https://example.invalid/fictional/'))))
         private=sum(connection.scalar(select(func.count()).select_from(t)) for t in (Portfolio,PortfolioTransaction))
         if marker!={'version':VERSION} or symbols!=allowed or watched!=set(COMPANIES) or invalid or private:
             raise RuntimeError('Public demo requires an isolated verified fictional database; existing data was not sanitized')

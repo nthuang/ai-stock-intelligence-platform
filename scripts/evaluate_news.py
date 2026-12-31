@@ -23,8 +23,9 @@ def evaluate():
             for case in fixtures['retrieval']:
                 article = {key: case[key].replace('{company}', company) for key in ('title', 'content', 'published_date')}
                 article['url'] = case.get('url', 'https://example.com' + case.get('path', '/' + case['id']))
-                with patch.object(news.TavilyClient, 'search', return_value={'results': [article]}):
-                    result = news.search_stock_news(ticker, '2026-01-02')
+                # Inject the response before constructing a transport or database ledger.
+                result = news.search_stock_news(
+                    ticker, '2026-01-02', search=lambda **kwargs: {'results': [article]})
                 accepted = bool(result['articles'])
                 coverage = result['articles'][0]['coverage'] if accepted else None
                 retrieval.append({'id': ticker + ':' + case['id'], 'expected': case['expected'], 'accepted': accepted,

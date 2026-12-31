@@ -1,127 +1,32 @@
-# Offline demonstration deployment plan
+# Run the fictional application
 
-No hosted service, paid infrastructure or public deployment was created. Local
-Docker runtime and fictional content acceptance now passed; see
-[December 11 verification](fictional-public-demo.md). Public data is independently
-generated, with three fictional equities and two fictional benchmarks. Existing
-historical regression CSVs remain separate and unchanged. This demonstration must
-not be described as validated real-company financial research.
+Use Docker with Compose v2.24.4 or newer for the override tags. Use a clean checkout on a separate machine or VM for public hosting. Run these commands from the repository root. No personal environment file, provider key, model download or brokerage account is needed.
 
-Use the existing Docker/Compose architecture on a single Linux host. Start with
-a provisional 2 vCPU/4 GiB memory budget and persistent storage sized from actual
-DB/backups; this is a planning allowance, not a measured minimum. Optional local
-models need additional memory/headroom, explicitly provisioned assets and the
-hash-locked optional inference image. They are unnecessary for fixture demo use.
-Choose a host only after measuring the built images and representative load.
-
-## Rebuild the existing fictional demo
-
-The December 11 project `market-fictional-20261211` is the dedicated fictional
-environment. From the repository root with Docker Desktop running and port
-18002 available, use the same project name and both Compose files.
-
-```powershell
-docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
-docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
-docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml ps
+```sh
+docker compose -p observatory-fictional --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
+docker compose -p observatory-fictional --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
 ```
 
-Open [Market Observatory](http://127.0.0.1:18002/dashboard#overview). The
-migrate and ingest dependencies operate only on this Compose project's database.
-A repeat ingest verifies the fictional marker. Stop if the marker fails. Keep
-the volume intact and inspect the project name. Never point these commands at
-a private database or reuse a private volume. Stop this demo without deleting
-its data with `docker compose -p market-fictional-20261211 --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml stop`.
+Open [the dashboard](http://127.0.0.1:18002/dashboard) and [API explorer](http://127.0.0.1:18002/docs). The first build downloads base images and pinned dependencies. Subsequent application use is offline.
 
-See the [dashboard guide](dashboard.md) for workflows and the
-[verification notes](fictional-public-demo.md) for local smoke and browser checks.
+## Verify the boundary
 
-## Isolated build and initialization
+- Use the [demo override](../docker-compose.demo.yml) on every command. Running the base file alone can select live mode. The override replaces application environment maps, removes the database port, assigns a dedicated volume and publishes the API to loopback. Leave the automation profile off.
+- Migrations initialize a new database. The [fixture generator](../backend/public_demo.py) refuses a nonempty unmarked database and verifies fixture identities and generated market history. Never supply an existing database, alternate DSN, host data directory or personal key mount. The startup checks are defense in depth, not a data sanitizer.
+- Check `/health` for `fictional-public-v1`. Only DEMO, DEMOL and EDUCO should appear in the company picker. Select DEMO for news and Ask AI. Financial statements and benchmark series are synthetic. Missing valuation inputs stay visibly unavailable.
+- With Python installed run `python -m scripts.smoke_test --base-url http://127.0.0.1:18002`. For the browser check, wait for the next minute to avoid the public quota, then run `TEST_BASE_URL=http://127.0.0.1:18002 node scripts/check_public_dashboard.cjs` from a shell with Playwright installed. See [evaluation](evaluation.md).
+- Private writes and durable research are unavailable. Example portfolio analysis uses fictional inputs. The demo has no live credentials, paid model, news search, scheduled transport or mail delivery.
 
-Use a NEW project name and dedicated database volume/network. Never mount private
-stock-review/n8n volumes or supply private DB/provider credentials. Inspect merged
-configuration before starting; use `.env.example`, never the private .env:
+To stop the services while preserving the volume, run
 
-```bash
-docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
-docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml build api
-docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up -d --wait api
-python -m scripts.smoke_test --base-url http://127.0.0.1:18002
-docker compose -p market-public-rehearsal --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml images
+```sh
+docker compose -p observatory-fictional --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml stop
 ```
 
-These runtime commands were verified with a new isolated project on December 11.
-For each release, record image IDs/sizes,
-wall time to healthy, `docker stats --no-stream`, HTTP/browser results and all
-optional-feature unavailable states before approving hosting. Reuse the eight
-browser harnesses with TEST_BASE_URL and NODE_PATH; allow rate windows between
-public harnesses as CI does. The isolated native helper covers these workflows
-but does not substitute for container verification.
+## Hosting choices
 
-Explicit migrate/ingest one-shot dependencies initialize this **new demo** DB;
-API startup only verifies schemas. Preserve application revisions 1–4. Private
-checkpoint access is disabled in public mode. Test optional RAG and sentiment
-overlays separately with read-only asset paths and explicit schema/model setup,
-following financial-rag.md and financial-sentiment.md. Missing optional assets
-must not trigger downloads or provider fallback. Do not add those overlays to
-the first public fixture deployment without a demonstrated need.
+**No hosting bill.** Share the repository with screenshots and a local Compose walkthrough. A static site can serve the presentation, but interactive research needs the API and database.
 
-## Hosting controls
+**Small dedicated VM.** Use a clean host with Docker and persistent storage. Build the same isolated project with the automation profile off. Replace the sample database password in both database and application settings with a unique host-managed secret. Keep the database internal. Expose only an HTTPS reverse proxy to the loopback API, disable response buffering for event streams, apply request size and rate limits, and deny outbound provider traffic at runtime. Keep the demo on one API process if relying on its process-local request limiter. Monitor health, disk capacity and memory. Verify all workflows and denied writes before sharing a URL.
 
-Keep DATA_MODE=demo, DEPLOYMENT_MODE=public_demo; omit all provider, portfolio,
-notification and private research keys. Do not connect the public service to a
-personal DB. The health endpoint checks DB reachability/data state; HTTP success
-does not prove fresh/live financial acceptance. Inspect status/degraded fields.
-
-Terminate HTTPS at an existing reverse proxy, forward only the API port on an
-internal network and keep DB ports private. Preserve SSE buffering-off and long
-enough read timeouts. Trust forwarding headers only from the configured proxy;
-do not trust arbitrary X-Forwarded-For clients. App demo quotas are per process:
-30 requests/client/minute and 600 total/minute. Behind an untrusted proxy all
-clients intentionally share its address. Add proxy body/time/concurrency limits
-and confirm static/dashboard loading under those limits; do not blindly increase
-quotas. Keep one API worker unless aggregate quota behavior is separately reviewed.
-
-No restart policy is currently configured by Compose: the operator must explicitly
-choose/test `unless-stopped` or host service supervision for long-lived services,
-leaving migration/ingestion one-shots unsupervised. Test crash/restart recovery
-before claiming operational reliability. Keep structured logs free of request
-bodies, tokens, DSNs and private ledger data; configure retention/rotation and
-observe health/errors/resource use. Do not enable external tracing for private data.
-
-Back up the demo database/configuration and retain a reproducible fixture seed.
-Private deployments additionally require verified DB and n8n encrypted-credential
-backups, restricted network access and the operator-controlled upgrade procedure.
-Rollback switches to a matched previous image/database pair; never delete volumes.
-
-## Git and hosted CI
-
-The current Git tree was clean before this release cycle; completed feature work
-was already recorded in history. Do not rewrite it. Suggested new commits after
-review: (1) legacy live authorization plus dashboard/n8n callers and regression
-tests; (2) review exports/benchmark tooling and artifacts; (3) operational runbooks
-and presentation. Inspect before staging:
-
-```bash
-git status --short
-git diff --check
-git diff -- backend/access.py tests/test_access.py tests/test_api.py automation/n8n_workflow.json
-git add -p
-git diff --cached --stat
-# Commit/push only when explicitly chosen by the operator.
-```
-
-After an authorized push/PR, inspect Actions in GitHub or use:
-
-```bash
-gh run list --workflow ci.yml --limit 5
-gh run view RUN_ID
-gh run view RUN_ID --log-failed
-```
-
-No hosted run was triggered/observed here. CI already defines locks, PG/pgvector,
-migrations, tests, Docker/smoke, browsers/recovery, backtest/news, real optional
-models, retrieval integrity and dependency audit. Human relevance acceptance
-remains a separate deliberate `evaluate_filings_v2 --check` gate, never inferred
-from engineering CI success. Before hosting, record the actual run URL/revision
-and inspect artifacts and each job; no skipped failing checks count as acceptance.
+Avoid combining the fictional profile with live, sentiment-model or filing-model overrides. A separate optional local research environment can use the pinned model manifests and pgvector. See [architecture](architecture.md).

@@ -39,7 +39,7 @@ async function runBrowser(test){
   const requests=[], errors=[];
   let browser,page;
   try {
-    browser=await require('playwright').chromium.launch({headless:true});
+    browser=await require('playwright').chromium.launch({headless:true,executablePath:process.env.TEST_CHROMIUM_PATH});
     const viewport=name==='check_research_resume'?{width:390,height:844}:{width:1280,height:900};
     page=await browser.newPage({viewport});
     if(trace)await page.context().tracing.start({screenshots:true,snapshots:true});

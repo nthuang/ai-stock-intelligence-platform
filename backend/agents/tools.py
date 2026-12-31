@@ -123,13 +123,14 @@ class ToolRegistry:
             return {ticker:valuation.dcf(request.valuation).model_dump(mode='json') for ticker in call.companies}
         if call.name == 'financial_news':
             from backend import news, news_cache, universe
-            if os.getenv('DATA_MODE') == 'stored':
+            from backend.public_demo import active
+            if active() or os.getenv('DATA_MODE') == 'stored':
                 # Local research never falls back to providers, even on an empty window.
                 from backend.sentiment.service import report
                 output = {}
                 for ticker in call.companies:
                     stored = report(self.engine, [ticker], start=cutoff-timedelta(days=30),
-                                    cutoff=cutoff, strict=True)
+                                    cutoff=cutoff, strict=True, synthetic=active())
                     items = sorted(stored.get('articles', []),
                                    key=lambda a: (a['published_at'], a['id']), reverse=True)
                     articles = [dict(ticker=ticker, title=a['title'], content=a['excerpt'],

@@ -1,5 +1,7 @@
 # Use a separate project/volume: docker compose -p portfolio-demo -f docker-compose.yml -f docker-compose.demo.yml up --build -d api
+name: observatory-fictional
 x-demo-env: &demo-env
+  DATABASE_URL: postgresql://stock_user:stock_password@postgres:5432/stock_db
   DATA_MODE: demo
   DEPLOYMENT_MODE: public_demo
   SEC_USER_AGENT: ""
@@ -16,12 +18,20 @@ x-demo-env: &demo-env
 
 services:
   migrate:
-    environment: *demo-env
+    environment: !override
+      <<: *demo-env
   api:
-    environment: *demo-env
+    environment: !override
+      <<: *demo-env
     ports: !override
       - "127.0.0.1:18002:8000"
   ingest:
-    environment: *demo-env
+    environment: !override
+      <<: *demo-env
   postgres:
     ports: !reset []
+    volumes: !override
+      - fictional_data:/var/lib/postgresql/data
+
+volumes:
+  fictional_data:

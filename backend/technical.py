@@ -1,4 +1,4 @@
-"""Causal daily technical indicators; see docs/technical-analysis.md for conventions."""
+"""Causal daily technical indicators; see docs/financial-methodology.md for conventions."""
 from datetime import datetime, timezone
 import os
 import numpy as np

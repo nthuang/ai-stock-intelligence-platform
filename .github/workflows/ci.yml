@@ -78,6 +78,8 @@ jobs:
           docker compose --env-file .env.example --profile automation config --quiet
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml config --quiet
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.sentiment.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.rag.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.rag-test.yml config --quiet
       - name: Start offline demo
         run: docker compose -p ci-demo --env-file .env.example -f docker-compose.yml -f docker-compose.demo.yml up --build -d --wait api
       - name: Verify demo over HTTP
@@ -87,6 +89,7 @@ jobs:
           node-version: '20'
       - name: Verify fictional-only public container and all existing private workspaces
         run: |
+          for file in backend/static/*.js scripts/*.cjs; do node --check "$file"; done
           npm install --prefix /tmp/market-browser playwright@1.65.1
           node /tmp/market-browser/node_modules/playwright/cli.js install --with-deps chromium
           sleep 65 # preserve public rate window after HTTP smoke

@@ -5,19 +5,40 @@ runBrowser(async page=>{
  const errors=[],external=[],limited=[];
  page.on('response',r=>{if(r.status()===429)limited.push(429);});
  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(process.env.TEST_BASE_URL))external.push(r.url());});
+ const snap=async name=>{
+   if(!process.env.PUBLIC_SCREENSHOTS)return;
+   assert.equal(await page.locator('body').getAttribute('data-public'),'true');
+   await page.evaluate(()=>scrollTo(0,0));
+   await page.screenshot({path:process.env.PUBLIC_SCREENSHOTS+'/'+name+'.png',animations:'disabled'});
+ };
  await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'overview');
  await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('DEMO: ok'));
  await page.waitForFunction(()=>document.querySelector('#research-companies').options.length>=3);
  assert.deepEqual(await page.locator('#navigation a').allTextContents(),['Overview','Technical Analysis','Fundamental Analysis','News','Settings']);
  const text=await page.locator('body').innerText();assert.doesNotMatch(text,/\b(AAPL|MSFT|NVDA|AMZN|TSLA|SPY|QQQ)\b/);
  assert.doesNotMatch(await page.locator('#portfolio-targets').inputValue(),/AAPL|MSFT|NVDA/);
+ await page.waitForSelector('#quick-news div');
+ await snap('overview');
+ await page.locator('#quick-question').fill('Explain its technical trend');
+ await page.locator('#quick-form button').click();
+ await page.waitForSelector('#quick-answer details');
+ assert.match(await page.locator('#quick-answer').innerText(),/Offline fictional evidence/);
+ assert.doesNotMatch(await page.locator('#quick-answer').innerText(),/BudgetExceeded/);
+ await page.locator('#quick-answer details summary').first().click();
+ if(process.env.PUBLIC_SCREENSHOTS)await page.locator('.quick-ask').screenshot({path:process.env.PUBLIC_SCREENSHOTS+'/ask.png'});
+ await visit(page,'news');
+ assert.equal(await page.locator('#headline-list article').count(),5);
+ assert.equal(await page.locator('#headline-list a').count(),0);
+ await snap('news');
+ await visit(page,'overview');
+ await page.waitForTimeout(61000); // Separate dashboard and API checks under the real demo quota.
  const get=async path=>{const r=await page.request.get(process.env.TEST_BASE_URL+path);assert.equal(r.status(),200,path);return r.json();};
  assert.deepEqual((await get('/tickers')).tickers,['DEMO','DEMOL','EDUCO']);
  const stocks=await get('/stocks?limit=1000');assert.ok(stocks.length>100);assert.ok(stocks.every(s=>['DEMO','DEMOL','EDUCO'].includes(s.Ticker)));
  const benchmark=await get('/benchmarks');assert.deepEqual(benchmark.benchmarks.map(b=>b.ticker),['DEMO_BENCH','EDU_BENCH']);
  assert.equal((await get('/analytics')).benchmark,'DEMO_BENCH');
  const financial=await get('/fundamentals/DEMOL?period=annual');assert.equal(financial.synthetic,true);assert.equal(financial.metrics.net_margin.value,20);
- const screen=await page.request.post(process.env.TEST_BASE_URL+'/screening/search',{data:{columns:['technical.rsi_14'],universe:'watchlist'}});assert.equal(screen.status(),200);
+ const screen=await page.request.post(process.env.TEST_BASE_URL+'/screening/search',{data:{columns:['technical.rsi_14'],universe:'watchlist'}});assert.equal(screen.status(),200,'screen HTTP '+screen.status());
  await page.waitForTimeout(61000); // Preserve public 30/minute quota across workflow phases.
  assert.equal(await page.locator('#page-title').innerText(),'Overview');
  assert.match(await page.locator('#overview-price').innerText(),/^\$[\d,.]+$/);
@@ -34,7 +55,9 @@ runBrowser(async page=>{
  await page.locator('#company-search').fill('DEMOL');await page.locator('#company-search').press('Tab');
  await page.waitForFunction(()=>document.querySelector('#overview-symbol').textContent==='DEMOL');
  await visit(page,'technical');await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('DEMOL: ok'));
+ await snap('technical');
  await visit(page,'fundamental');await page.waitForFunction(()=>document.querySelector('#fundamental-status').textContent.includes('DEMOL: stale') && document.querySelector('#fundamental-cards').textContent.includes('20%'));
+ await snap('fundamental');
  await visit(page,'compare');await chooseCompanies(page,'compare-companies',['DEMO','DEMOL']);await page.locator('#compare-run').click();
  await page.waitForSelector('#compare-result table');assert.match(await page.locator('#compare-result').innerText(),/DEMOL/);
  await page.locator('#company-search').fill('DEMO');await page.locator('#company-search').press('Tab');
@@ -53,7 +76,8 @@ runBrowser(async page=>{
  assert.equal(await page.locator('#research-advanced').getAttribute('open'),null);
  await page.locator('#research-report .citation').first().click();assert.ok(await page.locator('#research-evidence details[open]').count()>0);
  await expand(page,'#research-diagnostics');assert.match(await page.locator('#research-stats').innerText(),/0 model attempt reservations.*0 news requests/);
- await visit(page,'settings');assert.equal(await page.locator('#private-access').isVisible(),false);await visit(page,'overview');
+ await visit(page,'settings');assert.equal(await page.locator('#updates').isVisible(),false);assert.equal(await page.locator('#private-access').isVisible(),false);await visit(page,'overview');
+ assert.equal((await page.request.post(process.env.TEST_BASE_URL+'/updates/enable')).status(),403);
  assert.equal((await page.request.post(process.env.TEST_BASE_URL+'/portfolios',{data:{name:'Forbidden'}})).status(),403);
  if(process.env.TEST_DESKTOP_SCREENSHOT){await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:process.env.TEST_DESKTOP_SCREENSHOT});}
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),JSON.stringify(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).display!=='none').slice(0,15).map(e=>({id:e.id,tag:e.tagName,width:e.getBoundingClientRect().width,text:e.textContent.slice(0,70)})))));

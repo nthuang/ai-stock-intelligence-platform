@@ -39,6 +39,15 @@ def test_public_verification_rejects_renamed_or_changed_market_history(database)
     with pytest.raises(RuntimeError,match='history changed'):public_demo.verify(database)
 
 
+def test_public_verification_refuses_nonfictional_news(database):
+    from backend.models import NewsObservation
+    public_demo.seed(database)
+    with database.begin() as connection:
+        assert connection.execute(NewsObservation.__table__.update().values(synthetic=False)).rowcount == 5
+    with pytest.raises(RuntimeError, match='isolated'):
+        public_demo.verify(database)
+
+
 def test_public_portfolio_and_market_benchmark_use_identical_closes(database):
     from backend.portfolio_demo import database as portfolio_database
     example=portfolio_database()

@@ -70,11 +70,11 @@ def reconcile(source, target, raw, approved_digest, target_oid, *, apply=False):
         setup(dst)
         require(identity(src) == plan['source'], 'Wrong source')
         actual = identity(dst)
-        # Keep the earlier fictional sandbox intact. The real proposal may
-        # address only its dedicated isolated restore, never a fixture.
-        sandbox = ('reconcile_sandbox_20261230' if plan['source'][0] == 'pilot_compare'
-                   else 'reconcile_sandbox')
-        require(actual == [sandbox, target_oid, *plan['target'][2:]]
+        # Compare the approved restore by fingerprint, keeping its local name private.
+        expected = ('c1d640125e5df6691f776bf93385d4667d37bb25f672d94df70dfee8c97272bf'
+                    if plan['source'][0] == 'pilot_compare' else digest(b'reconcile_sandbox'))
+        require(digest(actual[0].encode()) == expected
+                and actual[1:] == [target_oid, *plan['target'][2:]]
                 and actual[4] is None and target_oid not in (plan['target'][1], plan['source'][1]),
                 'Wrong sandbox')
         require(set(tables(dst)) == set(before), 'Unexpected tables')

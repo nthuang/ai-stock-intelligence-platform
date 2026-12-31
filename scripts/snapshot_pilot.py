@@ -43,8 +43,10 @@ def verify_target(c):
         (select count(*) from financial_rag_v3.sec_chunk_embeddings),
         (select count(*) from financial_rag_v3.corpus_members where corpus_id=:id),
         (select id from financial_rag_v3.corpus_versions where complete)"""), {'id': CORPUS}).one()
-    if tuple(identity) != ('market_pilot_20261218_recovery', '55491', None, 'public',
-                           2505, 10102, 210, 6, 106, 930, 930, 930, CORPUS):
+    # Keep the original fail-closed target check without publishing local connection details.
+    expected_target = '0288d872d9fdf94db675c6c5f4abd891c3678678cc41adf5f009304f5b436d7c'
+    if digest(list(identity[:2])) != expected_target or tuple(identity[2:]) != (
+            None, 'public', 2505, 10102, 210, 6, 106, 930, 930, 930, CORPUS):
         raise RuntimeError('Unexpected pilot or source state')
 
 
