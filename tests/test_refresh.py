@@ -95,7 +95,7 @@ def test_incomplete_universe_does_not_write(monkeypatch):
     monkeypatch.setattr(fetch_data, 'fetch_ticker_data', fetch)
     monkeypatch.setattr(fetch_data, 'upsert_to_postgres', lambda _: pytest.fail('Partial write'))
     with pytest.raises(ValueError, match='No data'):
-        refresh.fetch_and_store()
+        refresh.assemble_legacy_batch()
 
 
 def test_benchmarks_ingested_separately_and_failure_does_not_block_equities(monkeypatch):
@@ -111,6 +111,6 @@ def test_benchmarks_ingested_separately_and_failure_does_not_block_equities(monk
         return pd.DataFrame({'Ticker': [ticker], 'Date': [pd.Timestamp('2026-01-02')], 'Close': [100.0]})
     monkeypatch.setattr(fetch_data, 'fetch_ticker_data', fetch)
     monkeypatch.setattr(fetch_data, 'upsert_to_postgres', lambda frame: stored.extend(frame.Ticker))
-    refresh.fetch_and_store()
+    refresh.assemble_legacy_batch()
     assert calls == ['AMD', 'SPY', 'QQQ']
     assert stored == ['AMD', 'SPY']

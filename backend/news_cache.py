@@ -67,18 +67,20 @@ def read_cache(connection, table, key, now):
 
 
 def write_cache(connection, table, key, payload, expires):
-    connection.execute(table.delete().where(table.c.key == key))
-    connection.execute(table.insert().values(key=key, payload=payload, expires_at=expires))
+    from backend.financial_ingestion import upsert
+    upsert(connection, table, [dict(key=key, payload=payload, expires_at=expires)], ['key'])
     connection.commit()
 
 
-def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_only=False, search=None):
-    if status := news.availability():
+def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_only=False, search=None, recent=None):
+    if recent is None and (status := news.availability()):
         return {"status": status, "articles": [], "cache_hit": False}
     display_limit = news.setting("NEWS_MAX_RESULTS", 5, 1, 20)
     key = digest({"version": 10, "company": news.company_name(ticker), "date_policy": "same-session-exchange-close", "ticker": ticker.upper(), "date": market_date,
                   "intent": news.normalize_intent(question), "depth": "basic",
                   "results": display_limit, "candidate_limit": news.candidate_limit(display_limit)})
+    if recent is not None:
+        key = digest(['recent-company-v2',ticker,display_limit])
     if cutoff is not None:
         key = digest([key, cutoff.isoformat()])
     table = NewsCache.__table__
@@ -86,6 +88,8 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_o
         with engine.connect() as connection:
             cached = read_cache(connection, table, key, time.time())
         if cached:
+            if recent is not None:
+                recent.logical('search', True)
             record('news_cache_hit')
             return {**cached, "cache_hit": True}
         if cache_only:
@@ -116,8 +120,11 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_o
             options = {'cutoff': cutoff} if cutoff else {}
             if search is not None:
                 options.update(search=search, allow_rss=False)
+            if recent is not None:
+                import os
+                options.update(recent=recent, allow_rss=os.getenv('REFRESH_RSS') == 'enabled')
             result = news.search_stock_news(ticker, market_date, question, **options)
-            retrieved_at = datetime.now(timezone.utc)
+            retrieved_at = recent.clock() if recent is not None else datetime.now(timezone.utc)
             result["retrieved_at"] = retrieved_at.isoformat()
             # Journal only this newly retrieved, validated excerpt batch. Cache hits
             # never fabricate an earlier first-observed time or refill old history.
@@ -126,7 +133,7 @@ def get_news(engine, ticker, market_date, question=None, *, cutoff=None, cache_o
             ttl = news.setting("NEWS_CACHE_TTL_SECONDS", 21600, 1)
             if result["status"] not in {"ok", "no_results"}:
                 ttl = min(ttl, 60)  # Cooldown, with no automatic credit-consuming retry.
-            elif result["status"] == "no_results" or retrieved_at < news.session_close(market_date):
+            elif result["status"] == "no_results" or (recent is None and retrieved_at < news.session_close(market_date)):
                 # New reports can become eligible while the session develops.
                 # Only a later explicit request retries, using the same budgets.
                 ttl = min(ttl, 900)

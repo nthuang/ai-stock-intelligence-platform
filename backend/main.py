@@ -16,6 +16,7 @@ from backend.ai_summary import generate_summary
 from backend.db import engine
 from backend.models import StockPrice, StockObservation
 from backend.refresh import market_refresh
+from backend import updates
 from backend.schemas import AskRequest, AskResponse, HealthResponse, MoversResponse, StockRecord, SummaryResponse
 from backend.research import research
 from backend.market_history import MarketMode, eligible, derive
@@ -36,9 +37,9 @@ logger = logging.getLogger(__name__)
 async def refresh_loop():
     while True:
         try:
-            await asyncio.to_thread(market_refresh.ensure)
-        except HTTPException:
-            pass  # State is reported through /health; requests receive 503.
+            await asyncio.to_thread(updates.tick)
+        except Exception as exc:
+            logger.warning('Scheduled refresh stopped (%s)', type(exc).__name__)
         # Recheck the calendar promptly when a closed market opens.
         await asyncio.sleep(30)
 
@@ -51,7 +52,7 @@ async def lifespan(app):
     require_current(engine)
     from backend.public_demo import active,verify
     if active():verify(engine)
-    task = asyncio.create_task(refresh_loop()) if market_refresh.live else None
+    task = asyncio.create_task(refresh_loop()) if updates.schedule_allowed() else None
     try:
         yield
     finally:
@@ -92,7 +93,7 @@ def dashboard_styles():
 
 
 @app.get('/modules/{module}.js', include_in_schema=False)
-def terminal_module(module: Literal['terminal', 'presentation', 'overview', 'research-report']):
+def terminal_module(module: Literal['terminal', 'presentation', 'overview', 'research-report', 'everyday']):
     return FileResponse(Path(__file__).parent / 'static' / f'{module}.js', media_type='application/javascript')
 
 
@@ -611,6 +612,7 @@ def financial_statements(ticker: str, period: Literal['annual','quarterly','ttm'
 
 # Deterministic financial services: no provider access or schema changes.
 from backend.valuation_api import router as valuation_router
+app.include_router(updates.router)
 app.include_router(valuation_router)
 from backend.filings.api import router as filing_router
 app.include_router(filing_router)

@@ -34,7 +34,7 @@
    opened=true;
    for(const option of el('fundamental-ticker').options)el('filing-company').append(option.cloneNode(true));
    el('filing-company').value=selectedCompany||el('fundamental-ticker').value;
-   load();
+   if(!el('filing-search').disabled)load();
  }
  el('filing-workspace').addEventListener('toggle',openCatalog);
  new MutationObserver(openCatalog).observe(el('fundamental-ticker'),{childList:true});

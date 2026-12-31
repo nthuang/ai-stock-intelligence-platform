@@ -40,7 +40,7 @@ function refreshWorkspace(route){
     if(route==='fundamental'&&el('fundamental-ticker').value===symbol)loadFundamentals();
     if(route==='filings'&&el('filing-company').value===symbol){needsLoad.delete(route);el('filing-load').click();}
   }
-  if(!initialNews&&(route==='news'||(isPublic||isStored)&&route==='overview'))loadNewsRange();
+  if(!initialNews&&route==='news'&&el('tone-details').open)loadNewsRange();
 }
 
 function selectCompany(symbol,{refresh=true}={}) {
@@ -80,6 +80,7 @@ function selectCompany(symbol,{refresh=true}={}) {
   }
   for(const update of pickers.values())update();
   ObservatoryOverview.select(symbol);
+  if(previous!==symbol)document.dispatchEvent(new Event('stock-selected'));
 }
 function marketReady(){
   const options=[...new Map([...el('ticker').options,...el('fundamental-ticker').options].map(o=>[o.value,o])).values()];
@@ -90,7 +91,7 @@ function marketReady(){
   el('app-mode').textContent=isPublic?'Fictional market · Offline':'Market research';
   if(isPublic)el('provider-status').textContent='Fictional dataset. External market, news and model providers are disabled.';
   if(!el('sentiment-cutoff').value)setNewsDates();
-  if(!initialNews&&(document.body.dataset.route==='news'||(isPublic||isStored)&&document.body.dataset.route==='overview'))loadNewsRange();
+  if(!initialNews&&el('tone-details').open)loadNewsRange();
 }
 document.addEventListener('market-ready',marketReady);
 
@@ -151,12 +152,12 @@ function showWorkspace(target){
   for(const view of document.querySelectorAll('[data-view]'))view.hidden=view!==pane;
   document.body.dataset.route=route;
   const stock=researchRoutes.includes(route);
-  el('research-tabs').hidden=!stock;
-  for(const a of document.querySelectorAll('#navigation a,#research-tabs a')){
-    const active=a.hash==='#'+(stock&&a.closest('#navigation')?'technical':route);
+
+  for(const a of document.querySelectorAll('#navigation a,#advanced-tools a')){
+    const active=a.hash==='#'+route;
     if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
-  const nav=document.querySelector((stock?'#research-tabs':'#navigation')+' a[href="#'+route+'"]');
+  const nav=document.querySelector('nav a[href="#'+route+'"]');
   el('page-title').textContent=nav?.textContent||'Overview';
   document.title=el('page-title').textContent+' · Market Observatory';
   for(const id of ['valuation-workspace','filing-workspace','comparison-workspace']){
@@ -169,8 +170,10 @@ function showWorkspace(target){
 }
 function configure(){
   el('view-portfolio').append(el('portfolio-workspace'));
-  el('view-news').prepend(el('sentiment-workspace'));
+  el('view-news').append(disclosure('Headline tone and historical coverage',el('sentiment-workspace')));
   el('view-news').append(disclosure('News behind a price move',el('stock-news-panel')));
+  el('sentiment-workspace').parentElement.id='tone-details';
+  el('tone-details').ontoggle=()=>{if(!initialNews&&el('tone-details').open)loadNewsRange();};
   el('access-fields').append(...labels(['research-key','filing-key','portfolio-key','watchlist-key']));
   el('default-fields').append(...['research-benchmark','research-period'].map(id=>{
     const label=el(id).closest('label').cloneNode(true),copy=label.querySelector('select'),source=el(id);
@@ -184,6 +187,7 @@ function configure(){
   el('research-evidence').previousElementSibling.textContent='Supporting evidence';
   el('tech-settings').querySelector('div').append(el('technical-synthetic').closest('label'));
   const overlays=disclosure('Chart overlays and annotations',el('technical-overlays'),el('technical-annotations'));el('technical-form').after(overlays);
+  const structure=el('technical-structure');structure.before(disclosure('Chart patterns and confirmed pivots'));structure.previousElementSibling.append(structure);
   const values=el('technical-values'), readings=disclosure('Indicator readings');values.before(readings);readings.append(values);
   groupControls('Advanced search options',labels(['filing-strategy','filing-top-k','filing-cutoff']),el('filing-form'));
   groupControls('Valuation period and historical cutoff',labels(['val-period','val-cutoff']),el('val-company').closest('.legend'));
@@ -236,7 +240,7 @@ function configure(){
   el('sentiment-status').after(el('sentiment-articles'));
   const distribution=el('sentiment-distribution');distribution.before(disclosure('Daily coverage and tone counts'));distribution.previousElementSibling.append(distribution);
   el('sentiment-trend').before(uiNode('h3','Historical headline tone'));
-  el('view-news').querySelector('h2').textContent='Recent headlines';
+  el('sentiment-workspace').querySelector('h2').textContent='Recent headlines';
   for(const [id,title] of [['research-companies','Research companies'],['sentiment-companies','News companies'],['compare-companies','Compare companies']])makePicker(id,title);
   const privateNodes=[el('private-access'),el('research-recover').closest('details'),el('watchlist-form'),el('portfolio-create'),el('portfolio-load').parentElement,el('portfolio-tx').closest('details'),el('portfolio-targets').closest('details'),el('portfolio-lock'),el('portfolio-unlock')];
   if(isPublic){for(const node of privateNodes)node.hidden=true;el('portfolio-status').textContent='Opening fictional sample account…';}

@@ -86,9 +86,11 @@ def test_failure_is_not_activated_and_attempt_is_persistently_reserved(database,
 
 
 def test_provider_validation_rejects_etfs_non_us_and_unavailable(monkeypatch):
-    import yfinance as yf
+    from backend.refresh_accounting import Meter
+    import json
     search = Mock(return_value=SimpleNamespace(quotes=[{'symbol': 'AMD', 'quoteType': 'EQUITY', 'exchange': 'NMS', 'shortname': 'AMD'}]))
-    monkeypatch.setattr(yf, 'Search', search)
+    monkeypatch.setattr(Meter, 'logical', lambda *a: None)
+    monkeypatch.setattr(Meter, 'get', lambda *a, **kw: json.dumps({'quotes': search(**kw).quotes}))
     assert universe.validate_provider('AMD') == 'AMD'
     assert search.call_args.kwargs['timeout'] == 10
     for quote in [{'symbol': 'AMD', 'quoteType': 'ETF', 'exchange': 'PCX'}, {'symbol': 'AMD', 'quoteType': 'EQUITY', 'exchange': 'LSE'}, {}]:

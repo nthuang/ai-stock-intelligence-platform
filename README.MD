@@ -1,10 +1,16 @@
 # Market Observatory
 
-**Private readiness, December 28.** The default recommendation for reviewing existing observations is the [stored-only dashboard procedure](docs/research-development-handoff.md#december-28-offline-private-readiness). Do not run an ordinary Compose startup against an existing personal database. Ingestion and migration services can write data.
+**[Open the private dashboard](http://127.0.0.1:18001/dashboard)** after starting Docker Desktop manually. Use the [private operating guide](deploy/private/README.md) for this installation. The root Compose project is separate and can write data.
+
+Choose a ticker or search by company on Overview. The price chart, financial highlights, company headlines and Ask AI follow that selection. Technical Analysis opens with candles, volume and trend indicators. Fundamental Analysis has annual, quarterly and trailing twelve-month results, valuation ratios, Business and Risks, and optional valuation models. News shows saved articles with publisher links. Recent headlines span calendar days. News Behind the Move keeps its stricter trading-session rules.
+
+Settings holds the private key field, refresh controls and Advanced Tools. Open Advanced Tools for Screener, Compare, Portfolio, risk, filings and the full four-agent research interface. The short question box uses the same supervisor and validated evidence. In stored mode it answers from available evidence with live generation disabled. No key is saved by the app between page loads.
+
+**Refresh is off by default.** A dedicated database writer, explicit provider scope and separate approval are required. The stored API cannot enable outbound calls on its own. See the [first refresh scope](deploy/private/README.md#first-controlled-refresh).
 
 Overview and Fundamental Analysis keep expired quotes in a separate dated, fiscal-year reference panel. The market calendar, quote TTL and statement dates are independent. Historical requests exclude current quotes. Four-quarter metrics require reconciled inputs. A missing or incompatible result stays unavailable. Research highlights requested measures independently of model selection. NVDA risk windows covering November 23 carry a data-quality warning and a separate sensitivity where possible.
 
-For operators, `python -m scripts.refresh_plan` prints a disabled schedule preview without dispatching jobs. See [release status](docs/release-readiness.md), [refresh, migration and mail procedures](docs/operations.md#december-28-operating-procedure) and [pending approvals](docs/live-provider-validation.md#december-28-separate-decisions--nothing-authorized). The n8n template is inactive and uses stored data. No automation, private cutover or external calls are approved by these instructions.
+The [development handoff](docs/research-development-handoff.md) records current checks and remaining approvals. Historical procedures and the separate n8n template do not enable schedules or authorize provider access.
 
 A financial research platform built around **Technical Analysis** and **Fundamental Analysis**, with News and Sentiment and Quantitative Analysis and Risk as supporting domains. Python/FastAPI, PostgreSQL, and a framework-free dashboard connect deterministic financial calculations with a four-agent LangGraph research workflow and scoped LangChain tools.
 
@@ -22,9 +28,9 @@ A financial research platform built around **Technical Analysis** and **Fundamen
 
 Open [Overview](http://127.0.0.1:18002/dashboard#overview) in the isolated demo. Select a company by ticker or name. Read the closing date and reporting period separately. Point at the chart or focus it and use the arrow keys to inspect a session. The fictional June 2026 prices are historical examples.
 
-- **Stock Research** opens Technical Analysis. Switch tabs for fundamentals, valuation, filing excerpts, news or historical risk. In Valuation, start with the labeled hypothetical example or enter every assumption explicitly. Stored candidates never silently become forecasts.
+- **Technical Analysis**, **Fundamental Analysis** and **News** share the selected company. Open Business and Risks or Advanced Valuation from Fundamental Analysis. Find historical risk, comparisons and the other advanced tools in Settings. In Valuation, start with the labeled hypothetical example or enter every assumption explicitly. Stored candidates never silently become forecasts.
 - **Screener** finds matches in stored observations. Add a match to **Compare** to see up to four companies side by side. Changing the header company keeps the comparison intact.
-- **AI Research** accepts a question and chooses domains automatically. Review the answer, open a numbered source, then expand Developer details for exact evidence. Use advanced settings for an explicit cutoff, period, benchmark or domains. A valuation transfer attaches the supplied assumptions to the next submission.
+- **Ask AI** on Overview accepts a question and chooses domains automatically. For the full report, open **Settings → Advanced Tools → AI Research Terminal**. Review the answer, open a numbered source, then expand Developer details for exact evidence. Use advanced settings for an explicit cutoff, period, benchmark or domains. A valuation transfer attaches the supplied assumptions to the next submission.
 - **Portfolio** shows a fictional read-only account in public mode. Private access keys belong in **Settings** on a separate private instance.
 
 See the [dashboard guide](docs/dashboard.md) for company selection, historical research and keyboard controls.

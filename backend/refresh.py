@@ -13,6 +13,14 @@ logger = logging.getLogger(__name__)
 
 
 def fetch_and_store() -> None:
+    from backend.updates import update
+    result = update('data')
+    if not result.get('ok'):
+        raise RuntimeError('Refresh failed')
+
+
+def assemble_legacy_batch() -> None:
+    # Offline fixture adapter only. There is no default network downloader.
     from scripts.fetch_data import add_indicators, fetch_ticker_data, upsert_to_postgres
     from backend.db import engine
     from backend.universe import ingestion_tickers, BENCHMARKS
@@ -61,7 +69,7 @@ class MarketRefresh:
                 'provider_failures_since_start': self.failures}
 
     def ensure(self):
-        if not self.live:
+        if not self.live or self is market_refresh:
             return
         with self.lock:
             now = time.monotonic()

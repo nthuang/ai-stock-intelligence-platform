@@ -6,13 +6,26 @@ import os
 import re
 import html
 from xml.etree import ElementTree
-import httpx
 from datetime import date, datetime, time, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import unquote_plus, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
-from tavily import TavilyClient
+# Ordinary search uses one bounded REST call instead of implicit SDK retries.
+class TavilyClient:
+    def __init__(self, api_key, meter=None):
+        if meter is None:
+            from backend.db import engine
+            from backend.refresh_accounting import Meter
+            meter = Meter(engine)
+        self.key, self.meter = api_key, meter
+
+    def search(self, *, timeout=10, **params):
+        from backend.refresh_accounting import decode
+        self.meter.logical('search')
+        return decode(self.meter.get('search', 'https://api.tavily.com/search', data=params,
+            timeout=timeout, headers={'Authorization': 'Bearer '+self.key}))
+
 from backend.market_calendar import session_close, session_bounds
 
 logger = logging.getLogger(__name__)
@@ -117,8 +130,27 @@ def safe_url(value) -> str | None:
 
 def is_article(url, title):
     """Quote/overview pages can contain old headlines under a fresh page date."""
-    return not (re.search(r'/quote(?:/|$)', urlsplit(url).path, re.I)
-                or re.search(r'stock price, news, quote|stock quote.*history', title, re.I))
+    link = urlsplit(url)
+    host = (link.hostname or '').lower()
+    return not (host in ('youtu.be','youtube.com') or host.endswith('.youtube.com')
+                or re.search(r'/(?:quote|videos?|profile|technical-analysis|price-prediction)(?:/|$)', link.path, re.I)
+                or re.search(r'\b(?:price predictions?|stock predictions?|technical (?:analysis|indicators)|'
+                             r'company profile|sponsored (?:content|post)|buy now|stocks? to buy|'
+                             r'stock price (?:today|history|forecast)|investor (?:alert|notice)|'
+                             r'could soar|millionaire maker|sees? \d+% upside)\b', title, re.I)
+                or re.search(r'stock price, news(?:, quote| & analysis)|stock quote.*history|news today\s*\|.*(?:stock news|why did)', title, re.I))
+
+
+def story_key(title):
+    # Strip publisher attribution from syndicated copies.
+    return re.sub(r'[\W_]+', '', re.split(r'\s[-|–—]\s', title)[0].casefold())
+
+
+def publisher_priority(article):
+    host = urlsplit(article['url']).hostname or ''
+    return any(host == d or host.endswith('.' + d) for d in (
+        'reuters.com','bloomberg.com','apnews.com','wsj.com','ft.com','cnbc.com',
+        'barrons.com','apple.com','microsoft.com','nvidia.com'))
 
 
 def article_relevance(ticker, title, content):
@@ -137,25 +169,19 @@ def article_relevance(ticker, title, content):
     return {'priority': 3, 'coverage': 'Company coverage'}
 
 
-def rss_candidates(ticker):
-    """One bounded public feed request, never a request to an article URL."""
+def rss_candidates(ticker, meter=None):
     timeout = reserve_provider('yahoo_rss', 8)
     try:
-        with httpx.Client(timeout=timeout, follow_redirects=False) as client:
-            with client.stream('GET', 'https://feeds.finance.yahoo.com/rss/2.0/headline',
-                               params={'s': ticker, 'region': 'US', 'lang': 'en-US'},
-                               headers={'User-Agent': 'Mozilla/5.0',
-                                        'Accept': 'application/rss+xml, application/xml, text/xml'}) as response:
-                response.raise_for_status()
-                body = bytearray()
-                for chunk in response.iter_bytes():
-                    body.extend(chunk)
-                    if len(body) > 512_000:
-                        raise ValueError('Feed exceeds size limit')
+        if meter is None:
+            from backend.db import engine
+            from backend.refresh_accounting import Meter
+            meter = Meter(engine)
+        meter.logical('news')
+        body = meter.get('news', 'https://feeds.finance.yahoo.com/rss/2.0/headline',
+                         headers={'User-Agent':'Mozilla/5.0'}, params={'s':ticker,'region':'US','lang':'en-US'}, timeout=timeout)
         return parse_feed(ticker, body)
-    except Exception as exc:
-        logger.warning('Company news feed unavailable for %s: %s', ticker, type(exc).__name__)
-        return {'status': 'error', 'results': []}
+    except Exception:
+        return {'status':'error','results':[]}
 
 
 def parse_feed(ticker, body):
@@ -177,33 +203,48 @@ def parse_feed(ticker, body):
 
 
 def search_stock_news(ticker: str, market_date: str, question: str | None = None,
-                      *, cutoff: datetime | None = None, search=None, allow_rss=True) -> dict:
+                      *, cutoff: datetime | None = None, search=None, allow_rss=True, recent=None) -> dict:
     ticker = ticker.upper().strip()
     if ticker not in company_context.get():
         raise ValueError(f"Unsupported ticker: {ticker}")
-    if status := availability():
+    if recent is None and (status := availability()):
         return {"status": status, "articles": []}
-    if not session_bounds(market_date):
+    if recent is None and not session_bounds(market_date):
         return {"status": "no_session", "articles": []}
     max_results = setting("NEWS_MAX_RESULTS", 5, 1, 20)
     start_date = date.fromisoformat(market_date)
-    cutoff = min(cutoff, analysis_cutoff(market_date)) if cutoff else analysis_cutoff(market_date)
+    if recent is not None:
+        cutoff = recent.clock()
+        start_date -= timedelta(days=6)
+    else:
+        cutoff = min(cutoff, analysis_cutoff(market_date)) if cutoff else analysis_cutoff(market_date)
     intent = normalize_intent(question)
     query = f"{company_name(ticker)} {ticker} stock news"
+    if recent is not None:
+        query = {'AAPL': 'Apple Inc iPhone business developments announcements',
+                 'MSFT': 'Microsoft cloud AI business developments announcements',
+                 'NVDA': 'Nvidia AI chips business developments announcements'}.get(
+                     ticker, f'{company_name(ticker)} business developments earnings announcements')
     if intent != 'market catalysts':
         query += ' ' + intent
+    candidates_requested = 20 if recent is not None else candidate_limit(max_results)
     timeout = reserve_provider('tavily', setting('NEWS_TIMEOUT_SECONDS', 15, 1, 30))
     try:
-        execute = search or TavilyClient(api_key=os.environ["TAVILY_API_KEY"]).search
+        if recent is not None:
+            execute = TavilyClient(os.environ['TAVILY_API_KEY'], recent).search
+        else:
+            execute = search or TavilyClient(api_key=os.environ["TAVILY_API_KEY"]).search
         response = execute(
             query=query,
             topic="news", search_depth="basic", start_date=start_date.isoformat(),
-            end_date=(start_date + timedelta(days=1)).isoformat(), max_results=candidate_limit(max_results),
+            end_date=(date.fromisoformat(market_date) + timedelta(days=1)).isoformat(), max_results=candidates_requested,
             include_answer=False, include_raw_content=False, auto_parameters=False,
             include_published_date=True, filter_by_published_date=True,
             timeout=timeout,
+            **({'exclude_domains':['marketbeat.com','youtube.com','stockscan.io','coincodex.com']} if recent is not None else {}),
         )
-        if not isinstance(response, dict) or not isinstance(response.get("results"), list):
+        if (not isinstance(response, dict) or not isinstance(response.get("results"), list)
+                or recent is not None and len(response['results']) > candidates_requested):
             return {"status": "malformed_response", "articles": []}
     except Exception as exc:
         logger.warning("News retrieval failed for %s: %s", ticker, type(exc).__name__)
@@ -217,7 +258,7 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
     index = 0
     while index < len(candidates) or (not articles and fallback_status == 'not_needed'):
         if index == len(candidates):
-            fallback = rss_candidates(ticker)
+            fallback = rss_candidates(ticker, recent) if recent is not None else rss_candidates(ticker)
             fallback_status = fallback['status']
             candidates.extend((result, 'yahoo_rss') for result in fallback['results'])
             if index == len(candidates):
@@ -239,7 +280,7 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
             excluded["unknown_timestamp"] += 1
             continue
         news_date = published.astimezone(MARKET_TIMEZONE).date().isoformat()
-        if news_date != market_date:
+        if not start_date.isoformat() <= news_date <= market_date:
             excluded["outside_session"] += 1
             continue
         if published > cutoff:
@@ -250,6 +291,9 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
             excluded["invalid_record"] += 1
             continue
         relevance = article_relevance(ticker, title, content)
+        if recent is not None and (relevance['priority'] < 3 or not content.strip()):
+            excluded['unrelated'] += 1
+            continue
         if not relevance['priority']:
             excluded['unrelated'] += 1
             continue
@@ -265,13 +309,25 @@ def search_stock_news(ticker: str, market_date: str, question: str | None = None
         seen.add(url)
         articles.append({"ticker": ticker, "title": title[:300], "url": url,
                          "publisher": urlsplit(url).netloc, "published_date": result["published_date"],
-                         "news_date": news_date, "stock_date": market_date,
+                         "news_date": news_date, "stock_date": None if recent is not None else market_date,
                          "timezone": str(MARKET_TIMEZONE),
                          "retrieval_provider": provider,
                          "coverage": relevance['coverage'], "editorial_priority": relevance['priority'],
                          "content": content[:1500], "relevance_score": score})
-    articles.sort(key=lambda article: (article['editorial_priority'], article['relevance_score'],
+    articles.sort(key=lambda article: (article['editorial_priority'], recent is not None and publisher_priority(article), article['relevance_score'],
                                       publication_time(article['published_date'])), reverse=True)
+    if recent is not None:
+        unique, stories, excerpts = [], set(), set()
+        for article in articles:
+            key = story_key(article['title'])
+            excerpt = ' '.join(article['content'].casefold().split())[:180]
+            if key in stories or (len(excerpt) >= 80 and excerpt in excerpts):
+                excluded['duplicate'] += 1
+                continue
+            stories.add(key)
+            excerpts.add(excerpt)
+            unique.append(article)
+        articles = unique
     return {"status": "ok" if articles else "no_results", "articles": articles[:max_results],
             "diagnostics": {"candidate_count": len(candidates), "eligible_count": len(articles),
                             "returned_count": min(len(articles), max_results), "excluded": excluded,

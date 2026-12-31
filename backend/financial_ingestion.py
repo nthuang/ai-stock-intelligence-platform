@@ -32,23 +32,36 @@ def upsert(connection, table, rows, keys, update=True):
         connection.execute(statement)
 
 
+class SecFetch:
+    def __init__(self, meter, source):
+        self.meter, self.source = meter, source
+
+    def __call__(self, url, headers):
+        from backend.refresh_accounting import decode
+        from hashlib import sha256
+        import base64
+        html = '/Archives/' in url
+        if html:
+            headers = {**headers, 'Accept': 'text/html'}
+        raw = self.meter.get(self.source, url, headers=headers)
+        if html:
+            return {'raw_base64': base64.b64encode(raw).decode('ascii'), 'sha256': sha256(raw).hexdigest()}
+        return decode(raw)
+
+
 def transport(url, headers):
-    # Fixed SEC hosts only; no redirects or URLs from untrusted documents.
-    with httpx.stream('GET', url, headers=headers, timeout=10, follow_redirects=False) as response:
-        response.raise_for_status()
-        body = bytearray()
-        for chunk in response.iter_bytes():
-            body.extend(chunk)
-            if len(body) > 30_000_000:
-                raise ValueError('SEC response exceeds size limit')
-        import json
-        return json.loads(body)
+    raise RuntimeError('Use the metered SEC refresh')
 
 
 def cached_sec(connection, url, user_agent, now, fetch=transport, sleep=time.sleep):
     key = digest(url)
     cache = FinancialCache.__table__
     row = connection.execute(select(cache).where(cache.c.key == key)).mappings().first()
+    if fetch is transport:
+        from backend.refresh_accounting import Meter
+        fetch = SecFetch(Meter(connection.engine), 'statements')
+    if isinstance(fetch, SecFetch):
+        fetch.meter.logical(fetch.source, bool(row and row['expires_at'] > now.timestamp()))
     if row and row['expires_at'] > now.timestamp():
         return row['payload']
     budget = FinancialBudget.__table__
@@ -101,7 +114,7 @@ def persist(connection, company, filings, observations):
 def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sleep):
     """Agent-ready explicit refresh service. Read APIs never spend provider credits."""
     now = now or datetime.now(timezone.utc)
-    if os.getenv('DATA_MODE', 'live') != 'live' or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
+    if (os.getenv('DATA_MODE', 'live') != 'live' and not isinstance(fetch, SecFetch)) or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
         return {'status': 'disabled_offline'}
     if ticker in ('SPY', 'QQQ'):
         return {'status': 'not_applicable'}
@@ -116,6 +129,8 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
         state = FinancialRefresh.__table__
         previous = connection.execute(select(state).where(state.c.ticker == ticker)).mappings().first()
         if previous and utc(previous['next_attempt']) > now:
+            if isinstance(fetch, SecFetch):
+                fetch.meter.logical(fetch.source, True)
             return {'status': previous['status'], 'cache_hit': True}
         block = connection.scalar(select(FinancialBudget.last_request).where(FinancialBudget.key == 'sec:blocked'))
         if block and block > time.time():
@@ -131,6 +146,12 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
                 return {'status': 'unsupported'}
             facts = cached_sec(connection, f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json', user_agent, now, fetch, sleep)
             submissions = cached_sec(connection, f'https://data.sec.gov/submissions/CIK{cik}.json', user_agent, now, fetch, sleep)
+            if isinstance(fetch, SecFetch):
+                existing = connection.execute(select(FinancialCompany.cik, FinancialCompany.synthetic)
+                    .where(FinancialCompany.ticker == ticker)).first()
+                if existing and (existing.cik != cik or existing.synthetic):
+                    raise ValueError('Unexpected SEC identity')
+                now = fetch.meter.clock()
             company, filings, observations = normalize(ticker, cik, facts, submissions, now)
             persist(connection, company, filings, observations)
             result = dict(ticker=ticker, last_success=now, last_attempt=now,
@@ -149,9 +170,11 @@ def refresh_company(engine, ticker, *, now=None, fetch=transport, sleep=time.sle
             return {'status': result['status'], 'message': result['error']}
 
 
-def refresh_market_snapshot(engine, ticker, *, now=None):
+def refresh_market_snapshot(engine, ticker, *, now=None, meter=None, cookies=None):
     """Optional Yahoo current profile, never used at a historical cutoff."""
-    if os.getenv('DATA_MODE', 'live') != 'live' or os.getenv('DEPLOYMENT_MODE') == 'public_demo' or ticker in ('SPY', 'QQQ'):
+    from backend.refresh_accounting import Meter
+    from backend.refresh_market import equities, snapshot
+    if (meter is None and os.getenv('DATA_MODE', 'live') != 'live') or os.getenv('DEPLOYMENT_MODE') == 'public_demo' or ticker not in equities():
         return {'status': 'disabled'}
     now = now or datetime.now(timezone.utc)
     key = digest(['yahoo-current', ticker])
@@ -160,23 +183,12 @@ def refresh_market_snapshot(engine, ticker, *, now=None):
             return {'status': 'busy'}
         cache = FinancialCache.__table__
         previous = connection.execute(select(cache).where(cache.c.key == key)).mappings().first()
+        meter = meter or Meter(engine)
+        meter.logical('snapshots', bool(previous and previous['expires_at'] > now.timestamp()))
         if previous and previous['expires_at'] > now.timestamp():
             return {'status': 'cached'}
-        budget = FinancialBudget.__table__
-        day = now.strftime('yahoo:%Y-%m-%d')
-        used = connection.scalar(select(budget.c.requests).where(budget.c.key == day)) or 0
-        if used >= 20:
-            return {'status': 'rate_limited'}
-        upsert(connection, budget, [dict(key=day, requests=used+1, last_request=time.time())], ['key'])
-        connection.commit()
         try:
-            import yfinance as yf
-            info = yf.Ticker(ticker).get_info()
-            payload = {key: info.get(key) for key in ('shortName', 'sector', 'industry', 'currency', 'currentPrice',
-                'regularMarketPrice', 'regularMarketTime', 'sharesOutstanding', 'quoteType')}
-            payload.update(provider='yahoo', retrieved_at=now.isoformat(), historical=False)
-            if payload['quoteType'] != 'EQUITY':
-                return {'status': 'unsupported'}
+            payload = snapshot(meter, ticker, cookies if cookies is not None else httpx.Cookies())
             upsert(connection, cache, [dict(key=key, payload=payload, expires_at=now.timestamp()+86400)], ['key'])
             connection.commit()
             return {'status': 'ok'}

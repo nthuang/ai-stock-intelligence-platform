@@ -8,6 +8,7 @@ runBrowser(async page=>{
  await page.goto(process.env.TEST_BASE_URL+'/dashboard');await visit(page,'overview');
  await page.waitForFunction(()=>document.querySelector('#technical-status').textContent.includes('DEMO: ok'));
  await page.waitForFunction(()=>document.querySelector('#research-companies').options.length>=3);
+ assert.deepEqual(await page.locator('#navigation a').allTextContents(),['Overview','Technical Analysis','Fundamental Analysis','News','Settings']);
  const text=await page.locator('body').innerText();assert.doesNotMatch(text,/\b(AAPL|MSFT|NVDA|AMZN|TSLA|SPY|QQQ)\b/);
  assert.doesNotMatch(await page.locator('#portfolio-targets').inputValue(),/AAPL|MSFT|NVDA/);
  const get=async path=>{const r=await page.request.get(process.env.TEST_BASE_URL+path);assert.equal(r.status(),200,path);return r.json();};
@@ -26,8 +27,9 @@ runBrowser(async page=>{
  await page.keyboard.press('ArrowRight');assert.equal(await chart.getAttribute('aria-valuenow'),'2');
  await page.locator('[data-range="21"]').click();assert.equal(await chart.getAttribute('aria-valuemax'),'21');
  await page.locator('[data-range="63"]').click();
- await page.locator('.actions [data-question]').last().click();await page.waitForSelector('#research-question');
- assert.match(await page.locator('#research-question').inputValue(),/business risks.*DEMO/);
+ await page.locator('#quick-prompts button').last().click();
+ assert.match(await page.locator('#quick-question').inputValue(),/risks.*disclose/);
+ assert.equal(await page.locator('#overview-symbol').innerText(),'DEMO');
  await visit(page,'overview');
  await page.locator('#company-search').fill('DEMOL');await page.locator('#company-search').press('Tab');
  await page.waitForFunction(()=>document.querySelector('#overview-symbol').textContent==='DEMOL');

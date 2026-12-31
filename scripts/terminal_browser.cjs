@@ -1,11 +1,14 @@
 /* Exercise visible navigation and disclosure controls. */
 async function visit(page,route) {
   await page.waitForFunction(()=>document.body.dataset.route && (document.querySelector('#company-list option') || document.querySelector('#overview-company')?.textContent==='No stored companies'));
-  const research=['technical','fundamental','valuation','filings','news','risk'];
-  if(research.includes(route)){
-    await page.locator('#navigation a[href="#technical"]').click();
-    await page.locator('#research-tabs a[href="#'+route+'"]').click();
-  }else await page.locator('#navigation a[href="#'+route+'"]').click();
+  if(['overview','technical','fundamental','news','settings'].includes(route)){
+    await page.locator('#navigation a[href="#'+route+'"]').click();
+  }else{
+    await page.locator('#navigation a[href="#settings"]').click();
+    await expand(page,'#advanced-tools');
+    await page.locator('#advanced-tools a[href="#'+route+'"]').click();
+  }
+  if(route==='news')await expand(page,'#tone-details');
   await page.locator('#view-'+route).waitFor({state:'visible'});
 }
 async function expand(page,selector){

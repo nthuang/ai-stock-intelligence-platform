@@ -102,7 +102,7 @@ def test_incremental_history_and_split_reconciliation(monkeypatch):
     def download(ticker,**kwargs):
         calls.append(kwargs)
         return pd.DataFrame({'Open':[100.,100.], 'High':[102.,102.], 'Low':[99.,99.], 'Close':[100. if split[0] else 101.,101.], 'Volume':[100.,100.], 'Stock Splits':[2. if split[0] else 0.,0.]},index=pd.DatetimeIndex(['2026-01-05','2026-01-06'],name='Date'))
-    monkeypatch.setattr(fetch_data.yf,'download',download)
+    monkeypatch.setattr(fetch_data,'require_downloader',download)
     data=fetch_data.fetch_ticker_data('AAPL')
     assert 'start' in calls[0] and 'period' not in calls[0]
     assert len(data)==3 and 'Backfill At' not in data
@@ -136,12 +136,12 @@ def test_recent_split_does_not_repeat_full_backfill(monkeypatch):
     def download(ticker,**kwargs):
         calls.append(kwargs)
         return pd.DataFrame({'Open':[100.], 'High':[102.], 'Low':[99.], 'Close':[101.], 'Volume':[100.], 'Stock Splits':[2.]},index=pd.DatetimeIndex([day],name='Date'))
-    monkeypatch.setattr(fetch_data.yf,'download',download)
+    monkeypatch.setattr(fetch_data,'require_downloader',download)
     fetch_data.fetch_ticker_data('AAPL');fetch_data.fetch_ticker_data('AAPL')
     assert len(calls)==2 and all('start' in call for call in calls)
     def fail(*args,**kwargs):
         raise RuntimeError('provider failed')
-    monkeypatch.setattr(fetch_data.yf,'download',fail)
+    monkeypatch.setattr(fetch_data,'require_downloader',fail)
     with pytest.raises(RuntimeError):fetch_data.fetch_ticker_data('AAPL')
     with engine.connect() as c:
         assert c.scalar(StockPrice.__table__.select().with_only_columns(StockPrice.close))==101

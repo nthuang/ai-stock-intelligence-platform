@@ -15,13 +15,14 @@ A blank history or missing metric is unavailable. No score or trade is implied.
    left and right arrows to move through sessions. The chart guide explains
    indicator warm-up. The structure table distinguishes observation and
    confirmation dates.
-3. In **Fundamental Analysis**, read the six headline metrics. Select annual,
+3. In **Fundamental Analysis**, review growth, profitability, cash flow and valuation. Select annual,
    quarterly or trailing 12 months. Expand definitions or supporting filings
-   for calculations and source records. Use **Financial Filings** for exact
-   excerpts. In **News and Sentiment**, use 7, 30 or 90 days. Advanced settings
-   expose the strict cutoff and optional retrospective replay.
-4. Open **AI Research**, select a company and ask a question. With no explicit
-   domains the supervisor routes it. Quick overview collapses the analytical
+   for calculations and source records. Search SEC excerpts in **Business and Risks**.
+   **News** lists recent company headlines with dates, excerpts and links.
+   Expand headline tone for 7, 30 or 90 days of coverage. News Behind the Move
+   uses a specific session and its own cutoff.
+4. Use **Ask AI** on Overview for a short, automatically routed answer.
+   Open **Settings → Advanced Tools → AI Research Terminal** for more control. Quick overview collapses the analytical
    sections. Detailed research opens them. Switching presentation after
    completion makes no model request. Select a numbered source to focus its
    evidence card. Developer details retain identifiers and exact values.
@@ -38,7 +39,7 @@ A blank history or missing metric is unavailable. No score or trade is implied.
 | Header or single-company selector | Synchronizes available company fields and single-company research. Prior results remain labeled with their own evidence. |
 | Multiple research companies | Stays independent of the header. Review selected companies before running. |
 | Compare | Keeps its own companies, currency, period and cutoff. Add another company if fewer than two are selected. |
-| Overview quick question | Prepares a single-company question. Review any retained advanced options before submitting. |
+| Overview quick question | Uses the current company with automatic routing and default settings. Advanced form selections stay separate. |
 | Screener transfer | Sets the destination company and screen cutoff. Research also uses the selected screen domains. Compare adds to its set, up to four. |
 | Valuation transfer | Attaches the current explicit inputs and valuation date to the next submission. Changing companies clears the attachment. Input fields remain available for review. |
 | Historical research | Applies the requested cutoff to the detail view. Latest Overview summaries exclude historical queries. Stored price revisions can still affect historical results. |

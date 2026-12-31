@@ -123,3 +123,20 @@ details{border-top:1px solid var(--border);margin:8px 0;padding:2px 0}details su
  .quote-archive dl{grid-template-columns:repeat(2,minmax(0,1fr) auto);column-gap:12px}
  .quote-archive dd:nth-child(4n+2){margin-right:32px}
 }
+
+.quick-links,#quick-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.quick-links button,.quick-links a{font-size:13px;padding:7px 11px;border-radius:8px;background:transparent;color:inherit;border:1px solid var(--border)}
+.quick-links button:is(:hover,[aria-pressed=true]),.quick-links a:hover{color:#78d9c0;border-color:#78d9c0;background:#78d9c012}
+#quick-question{flex:1;min-width:125px}
+#quick-news>div,#headline-list article{padding:12px 0;border-top:1px solid var(--border)}
+#quick-news small{display:block;margin-top:5px}
+#quick-answer,#headline-list,#quick-news{overflow-wrap:anywhere}
+#headline-list h3{margin:5px 0}
+#headline-list p{max-width:75ch;margin:6px 0}
+#fundamental-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+#fundamental-cards .metric{min-width:0;padding:12px}
+#fundamental-cards strong{font-size:18px}
+#overview-glance{grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr))}
+#navigation a{white-space:normal}
+#overview-metrics dd{max-width:155px;white-space:normal;text-align:right}
+@media(max-width:760px){#navigation a{font-size:12px;padding:6px 7px}#quick-prompts button{font-size:12px}#quick-prompts button:nth-child(n+4){display:none}}

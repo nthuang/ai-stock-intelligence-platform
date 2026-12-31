@@ -8,7 +8,7 @@ import time
 import httpx
 from sqlalchemy import select
 from backend.financial_data import FORMS, cik_for, digest, filing_time
-from backend.financial_ingestion import cached_sec, transport, upsert
+from backend.financial_ingestion import cached_sec, SecFetch, upsert
 from backend.models import FinancialCompany, FinancialFiling, FinancialBudget
 from backend.news_cache import exclusive
 from backend.filings import storage
@@ -24,20 +24,7 @@ def primary_url(cik, accession, filename):
 
 
 def sec_transport(url, headers):
-    """Only fixed metadata endpoints or strictly constructed SEC HTML paths."""
-    if (url == 'https://www.sec.gov/files/company_tickers.json' or
-        re.fullmatch(r'https://data\.sec\.gov/submissions/CIK\d{10}\.json', url)):
-        return transport(url, headers)
-    if not re.fullmatch(r'https://www\.sec\.gov/Archives/edgar/data/\d{1,10}/\d{18}/[A-Za-z0-9][A-Za-z0-9_.-]{0,180}\.html?', url, re.I):
-        raise ValueError('Unapproved SEC URL')
-    with httpx.stream('GET', url, headers={**headers, 'Accept':'text/html'}, timeout=10, follow_redirects=False) as response:
-        response.raise_for_status()
-        body = bytearray()
-        for block in response.iter_bytes():
-            body.extend(block)
-            if len(body) > 30_000_000:
-                raise ValueError('SEC document exceeds 30 MB')
-    return {'raw_base64': base64.b64encode(body).decode('ascii'), 'sha256': sha256(body).hexdigest()}
+    raise RuntimeError('Use the metered SEC refresh')
 
 
 def candidates(ticker, cik, submissions, forms, limit, now):
@@ -77,8 +64,11 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
                     approved_documents=None):
     if not approved:
         return {'status':'approval_required','message':'Explicit operator approval required for live SEC requests'}
-    if os.getenv('DATA_MODE','live') != 'live' or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
+    if (os.getenv('DATA_MODE','live') != 'live' and not isinstance(fetch, SecFetch)) or os.getenv('DEPLOYMENT_MODE') == 'public_demo':
         return {'status':'disabled_offline'}
+    if fetch is sec_transport:
+        from backend.refresh_accounting import Meter
+        fetch = SecFetch(Meter(engine), 'filings')
     from backend import universe
     if ticker not in universe.names(engine):
         return {'status':'unsupported'}
@@ -134,7 +124,8 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
             upsert(connection, FinancialFiling.__table__, [filing], ['id'], update=False)
             connection.commit()
             job = connection.execute(select(jobs).where(jobs.c.filing_id == filing['id'])).mappings().first()
-            if job and job['status'] == 'indexed':
+            stored = connection.scalar(select(documents.c.id).where(documents.c.filing_id == filing['id']))
+            if stored or job and job['status'] == 'indexed':
                 results.append({'accession':filing['accession'],'status':'unchanged'})
                 continue
             if job and job['next_attempt'] > now:
@@ -162,7 +153,7 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
                         base.c.form == filing['form'].removesuffix('/A'), base.c.report_date == filing['report_date'],
                         base.c.accepted_at <= filing['accepted_at']).order_by(base.c.accepted_at.desc(),base.c.id).limit(1))
                 identifier, count = storage.store_document(connection, filing, company, raw, tokenizer,
-                    retrieved_at=now,source_url=source_url,schema=schema,amends_filing_id=amends)
+                    retrieved_at=fetch.meter.clock() if isinstance(fetch, SecFetch) else now,source_url=source_url,schema=schema,amends_filing_id=amends)
                 state.update(status='indexed',document_id=identifier)
                 upsert(connection,jobs,[state],['filing_id'])
                 connection.commit()
@@ -175,7 +166,7 @@ def refresh_filings(engine, ticker, tokenizer, *, approved=False, forms=('10-K',
                 results.append({'accession':filing['accession'],'status':'failed'})
                 # A 403/429 must stop this entire batch, not just this document.
                 block = connection.scalar(select(FinancialBudget.last_request).where(FinancialBudget.key == 'sec:blocked'))
-                if block and block > time.time():
+                if isinstance(fetch, SecFetch) or block and block > time.time():
                     break
         return {'status':'partial' if any(row['status'] in ('failed','metadata_conflict','retry_exhausted') for row in results) else 'ok',
                 'ticker':ticker,'filings':results,'scope':'bounded recent submissions; older submissions archives not fetched'}

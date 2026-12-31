@@ -71,10 +71,13 @@ def validate_symbol(value):
 
 
 def validate_provider(ticker):
-    import yfinance as yf
     try:
-        quotes = yf.Search(ticker, max_results=5, news_count=0, lists_count=0,
-                           recommended=0, timeout=10, raise_errors=True).quotes
+        from backend.db import engine
+        from backend.refresh_accounting import Meter, decode
+        meter = Meter(engine)
+        meter.logical('lookup')
+        quotes = decode(meter.get('lookup', 'https://query1.finance.yahoo.com/v1/finance/search',
+            params={'q':ticker,'quotesCount':5,'newsCount':0}, timeout=10))['quotes']
     except Exception:
         raise HTTPException(503, 'Symbol validation provider unavailable; retry later') from None
     quote = next((q for q in quotes if q.get('symbol') == ticker and q.get('quoteType') == 'EQUITY'

@@ -208,6 +208,15 @@ def test_eligible_search_does_not_request_feed(monkeypatch):
         assert search_stock_news('NVDA', '2026-01-02')['status'] == 'ok'
 
 
+def feed_meter(handle):
+    from sqlalchemy import create_engine
+    from backend.models import Base
+    from backend.refresh_accounting import Meter
+    engine = create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    return Meter(engine, mock=httpx.MockTransport(handle))
+
+
 def test_feed_parser_filters_unrelated_companies_and_never_fetches_article(monkeypatch):
     body = b'''<rss><channel>
     <item><title>Nvidia launches chips</title><description>&lt;p&gt;New Nvidia chips.&lt;/p&gt;</description>
@@ -218,9 +227,7 @@ def test_feed_parser_filters_unrelated_companies_and_never_fetches_article(monke
     def handle(request):
         calls.append(request)
         return httpx.Response(200, content=body)
-    client_type = httpx.Client
-    monkeypatch.setattr(news.httpx, 'Client', lambda **kwargs: client_type(transport=httpx.MockTransport(handle), **kwargs))
-    result = fetch_feed('NVDA')
+    result = fetch_feed('NVDA', feed_meter(handle))
     assert len(calls) == 1
     assert calls[0].url.host == 'feeds.finance.yahoo.com'
     assert calls[0].url.params['s'] == 'NVDA'
@@ -232,10 +239,7 @@ def test_feed_parser_filters_unrelated_companies_and_never_fetches_article(monke
 
 @pytest.mark.parametrize('body', [b'<!DOCTYPE rss><rss/>', b'x' * 512001, b'not XML'])
 def test_feed_parser_rejects_unsafe_oversized_or_malformed_payload(monkeypatch, body):
-    client_type = httpx.Client
-    monkeypatch.setattr(news.httpx, 'Client', lambda **kwargs: client_type(
-        transport=httpx.MockTransport(lambda request: httpx.Response(200, content=body)), **kwargs))
-    assert fetch_feed('NVDA') == {'status': 'error', 'results': []}
+    assert fetch_feed('NVDA', feed_meter(lambda request: httpx.Response(200, content=body))) == {'status': 'error', 'results': []}
 
 
 def test_company_events_rank_above_opinion_and_passing_mentions(monkeypatch):

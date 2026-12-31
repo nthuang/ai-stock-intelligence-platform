@@ -348,3 +348,27 @@ def test_nonoperating_interest_line_is_distinct_and_never_added_twice():
     assert coverage(True)['value'] is None
     tags['InterestExpense'] = amount(15)
     assert coverage()['value'] == 20
+
+
+def test_ordinary_metered_sec_batch(monkeypatch):
+    from backend.refresh_accounting import Meter, usage
+    from backend.financial_ingestion import SecFetch
+    import httpx
+    engine=create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    monkeypatch.setenv('DATA_MODE','stored')
+    monkeypatch.setenv('SEC_USER_AGENT','Market Observatory contact@example.test')
+    facts, sub=sec_fixture()
+    calls=[]
+    def send(req):
+        calls.append(req.url.path)
+        return httpx.Response(200,json=({'0':{'ticker':'TEST','cik_str':1}} if 'company_tickers' in req.url.path
+            else facts if 'companyfacts' in req.url.path else sub))
+    meter=Meter(engine,mock=httpx.MockTransport(send),clock=lambda:NOW)
+    for hit in (False,True):
+        result=refresh_company(engine,'TEST',now=NOW,fetch=SecFetch(meter,'statements'),sleep=lambda _:None)
+        assert result['status']=='ok' and result['cache_hit']==hit
+    with engine.connect() as c:
+        assert usage(c,NOW)['sec']['daily']['http']==len(calls)==3
+        assert usage(c,NOW)['sec']['daily']['hits']==1
+        assert len(c.execute(select(FinancialObservation.id)).all())==12

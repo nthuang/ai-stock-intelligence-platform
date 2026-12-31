@@ -4,7 +4,9 @@ import os
 
 import pandas as pd
 import numpy as np
-import yfinance as yf
+def require_downloader(*args, **kwargs):
+    raise RuntimeError('Use the authenticated metered price refresh or an explicit pilot downloader')
+
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, select, text, tuple_
 from sqlalchemy.dialects.postgresql import insert
@@ -51,7 +53,7 @@ def fetch_ticker_data(ticker: str, period: str = PERIOD, interval: str = INTERVA
     full = not state or stored.empty or fetch_started - backfilled >= timedelta(days=30)
     def download(full_history):
         window = {'period': period} if full_history else {'start': (pd.Timestamp(stored.date.max()) - timedelta(days=7)).date().isoformat()}
-        result = (downloader or yf.download)(ticker, **window, interval=interval, auto_adjust=False,
+        result = (downloader or require_downloader)(ticker, **window, interval=interval, auto_adjust=False,
                              actions=True, progress=False, threads=False, timeout=10)
         if isinstance(result.columns, pd.MultiIndex):
             result.columns = result.columns.get_level_values(0)

@@ -19,7 +19,8 @@ from backend.news_cache import digest, exclusive
 LIMITS = {'yahoo': (20, 400), 'sec': (60, 1000), 'tavily': (20, 500)}
 SOURCES = ('prices', 'statements', 'filings', 'snapshots', 'news', 'sentiment')
 ROUTES = {
-    'prices': ('yahoo', r'https://query1\.finance\.yahoo\.com/v8/finance/chart/(AAPL|MSFT|NVDA|SPY|QQQ)'),
+    'lookup': ('yahoo', r'https://query1\.finance\.yahoo\.com/v1/finance/search'),
+    'prices': ('yahoo', r'https://query1\.finance\.yahoo\.com/v8/finance/chart/([A-Z]{1,5})'),
     'snapshots': ('yahoo', r'https://(fc\.yahoo\.com/|query1\.finance\.yahoo\.com/(v1/test/getcrumb|v7/finance/quote))'),
     'news': ('yahoo', r'https://feeds\.finance\.yahoo\.com/rss/2\.0/headline'),
     'search': ('tavily', r'https://api\.tavily\.com/search'),
@@ -116,40 +117,50 @@ def decode(body):
 
 class Meter:
     """One explicit transport call per reservation, including any bootstrap."""
-    def __init__(self, engine, *, mock=None, caps=None, clock=utcnow):
+    def __init__(self, engine, *, mock=None, caps=None, clock=utcnow, approved=False):
         if mock is not None and not isinstance(mock, httpx.MockTransport):
             raise TypeError('Only MockTransport can replace the live transport')
+        self.approved = approved
         self.engine, self.mock, self.clock = engine, mock, clock
-        self.remaining = dict(caps or {'yahoo': 17, 'sec': 13, 'tavily': 1})
-        self.blocked = False
+        self.remaining = dict({'yahoo': 17, 'sec': 16, 'tavily': 5} if caps is None else caps)
+        self.blocked = set()
 
-    def check(self, c):
-        if self.blocked or read(c, 'control').get('killed'):
+    @staticmethod
+    def pending(c, provider):
+        old = read(c, 'pending')
+        return (old if old and old.get('provider') == provider else read(c, ['pending',provider]))
+
+    def check(self, c, provider=None):
+        if provider in self.blocked or read(c, 'control').get('killed'):
             raise Stopped('Refresh stopped')
-        if read(c, 'pending'):
+        if provider and self.pending(c, provider):
             raise Stopped('Unresolved dispatch. Review required')
 
     def logical(self, source, hit=False):
         with ledger(self.engine) as c:
-            self.check(c)
+            self.check(c, ROUTES[source][0])
             charge(c, ROUTES[source][0], self.clock(), *(['logical', 'hits'] if hit else ['logical']))
 
     def get(self, source, url, *, params=None, headers=None, cookies=None, data=None, timeout=10):
         provider, pattern = ROUTES[source]
         if not re.fullmatch(pattern, url) or '..' in url or (data is not None) != (source == 'search'):
             raise Stopped('Unapproved endpoint')
-        if self.mock is None and (not enabled() or not (
-                source in sources() or source == 'search' and os.getenv('REFRESH_SEARCH') == 'enabled')):
+        if source == 'prices':
+            from backend.refresh_market import listings
+            if url.rsplit('/', 1)[1] not in listings():
+                raise Stopped('Unapproved ticker')
+        if self.mock is None and (not self.approved or not enabled() or not (
+                source in sources() or source == 'search' and 'news' in sources())):
             raise Stopped('Transport disabled')
         timeout = min(10., float(timeout))
         if not 0 < timeout <= 10:
             raise Stopped('Invalid timeout')
         req = httpx.Request('POST' if data else 'GET', url, params=params, json=data,
-                            headers={**(headers or {}), 'Accept-Encoding': 'identity'}, cookies=cookies,
+                            headers={'User-Agent': 'Mozilla/5.0', **(headers or {}), 'Accept-Encoding': 'identity'}, cookies=cookies,
                             extensions={'timeout': httpx.Timeout(timeout).as_dict()})
         # No client redirects, auth negotiation, SDK retries, environment proxies or link walking.
         with ledger(self.engine) as c:
-            self.check(c)
+            self.check(c, provider)
             now = self.clock()
             if self.remaining.get(provider, 0) <= 0:
                 raise Stopped('Run allowance exhausted')
@@ -158,9 +169,9 @@ class Meter:
             charge(c, provider, now, 'http')
             pending = dict(provider=provider, source=source, started=now.isoformat(),
                            endpoint=hashlib.sha256(url.encode()).hexdigest())
-            save(c, 'pending', pending)
+            save(c, ['pending',provider], pending)
         self.remaining[provider] -= 1
-        self.blocked = True
+        self.blocked.add(provider)
         deadline = time.monotonic() + timeout
         maximum = 30_000_000 if provider == 'sec' else 512_000 if source == 'news' else 2_000_000
         try:
@@ -181,10 +192,10 @@ class Meter:
             raise Stopped('Dispatch incomplete. Review required') from None
         code = response.status_code
         with ledger(self.engine) as c:
-            if read(c, 'pending') != pending:
+            if self.pending(c, provider) != pending:
                 raise Stopped('Request receipt mismatch')
             charge(c, provider, now, 'responses')
-            save(c, 'pending', {})
+            save(c, ['pending',provider], {})
             save(c, ['receipt', provider], dict(pending, status=code, received=self.clock().isoformat()))
             if code in (401, 403, 429) or code >= 500:
                 save(c, ['cooldown', provider], {'until': retry_time(response, self.clock().timestamp())})
@@ -195,5 +206,5 @@ class Meter:
         if cookies is not None:
             response.request = req
             cookies.extract_cookies(response)
-        self.blocked = False
+        self.blocked.discard(provider)
         return bytes(body)

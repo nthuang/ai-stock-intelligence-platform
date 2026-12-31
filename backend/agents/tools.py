@@ -138,7 +138,8 @@ class ToolRegistry:
                                      first_observed_at=a['first_observed_at'].isoformat(),
                                      observation_id=a['id'], content_hash=a['content_hash'],
                                      retrieval_provider=a['provenance']['retrieval_provider'])
-                                for a in items if not a['duplicate_coverage'] and news.safe_url(a['canonical_url'])][:5]
+                                for a in items if not a['duplicate_coverage'] and news.safe_url(a['canonical_url'])
+                                and news.is_article(a['canonical_url'], a['title'])][:5]
                     output[ticker] = dict(status='ok' if articles else stored['status'],
                                           articles=articles, source='stored', window_days=30)
                 return output

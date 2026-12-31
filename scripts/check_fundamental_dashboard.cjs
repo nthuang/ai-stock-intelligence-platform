@@ -8,7 +8,7 @@ runBrowser(async page=>{
   await page.goto((process.env.TEST_BASE_URL||'http://127.0.0.1:18049')+'/dashboard');await visit(page,'fundamental');
   await page.locator('#fundamental-ticker').selectOption('DEMO');await page.locator('#fundamental-form button').click();await page.waitForSelector('#fundamental-income svg');
   assert.match(await page.locator('#fundamental-identity').innerText(),/SYNTHETIC/);
-  assert.equal(await page.locator('#fundamental-cards .metric').count(),6);
+  assert.equal(await page.locator('#fundamental-cards .metric').count(),17);
   for(const key of ['income','fcf','margin','health'])assert.equal(await page.locator('#fundamental-'+key+' svg').count(),1);
   // Standalone quarterly cash flows surrounded by missing observations remain visible.
   await page.evaluate(()=>chart('fundamental-fcf',[{name:'FCF',values:[null,2,null,4],color:'blue'}],
@@ -18,6 +18,7 @@ runBrowser(async page=>{
   await page.locator('#fundamental-period').selectOption('quarterly');
   await page.locator('#fundamental-form button').click();
   await page.waitForFunction(()=>document.querySelector('#fundamental-status').textContent.includes('Period 2025-10-01'));
+  await page.getByText('Financial statement explorer',{exact:true}).click();
   await page.locator('#fundamental-statement').selectOption('cash');
   assert.match(await page.locator('#fundamental-statements').innerText(),/Operating cash flow/i);
   await page.locator('#fundamental-statement').selectOption('balance');

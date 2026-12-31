@@ -6,18 +6,20 @@
 <link rel="stylesheet" href="/assets/dashboard.css"><script src="/modules/presentation.js"></script><script src="/modules/overview.js"></script><script src="/modules/research-report.js"></script></head>
 <body><a class="skip" href="#content">Skip to workspace</a>
 <aside class="rail"><a href="#overview" class="brand"><span class="mark" aria-hidden="true">◉</span>Market Observatory</a>
-<nav id="navigation" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#technical">Stock Research</a><a href="#screener">Screener</a><a href="#compare">Compare</a><a href="#research">AI Research</a><a href="#portfolio">Portfolio</a><a href="#settings">Settings</a></nav></aside>
+<nav id="navigation" aria-label="Main navigation"><a href="#overview">Overview</a><a href="#technical">Technical Analysis</a><a href="#fundamental">Fundamental Analysis</a><a href="#news">News</a><a href="#settings">Settings</a></nav></aside>
 <main id="content" tabindex="-1">
 <header class="topbar"><div><span class="mode" id="app-mode">Research terminal</span><h1 id="page-title" tabindex="-1">Overview</h1></div>
 <label class="company-search">Research company<input id="company-search" type="search" list="company-list" placeholder="Search ticker or company" autocomplete="off"><datalist id="company-list"></datalist></label></header>
-<nav id="research-tabs" aria-label="Stock research sections" hidden><a href="#technical">Technical Analysis</a><a href="#fundamental">Fundamental Analysis</a><a href="#valuation">Valuation</a><a href="#filings">Financial Filings</a><a href="#news">News and Sentiment</a><a href="#risk">Quantitative and Risk</a></nav>
+
 <p id="error" role="alert"></p>
 <section id="view-overview" data-view="overview">
-<div class="overview-grid"><section class="price-panel"><div class="price-head"><div><span class="symbol" id="overview-symbol">Company</span><h2 id="overview-company">Loading company…</h2></div><div class="range" aria-label="Price chart range"><button type="button" data-range="21" aria-pressed="false">1M</button><button type="button" data-range="63" aria-pressed="true">3M</button><button type="button" data-range="126" aria-pressed="false">6M</button><button type="button" data-range="252" aria-pressed="false">1Y</button><button type="button" data-range="0" aria-pressed="false">All</button></div></div>
+<div class="quick-links" id="quick-watch" aria-label="Watchlist"></div><div class="overview-grid"><section class="price-panel"><div class="price-head"><div><span class="symbol" id="overview-symbol">Company</span><h2 id="overview-company">Loading company…</h2></div><div class="range" aria-label="Price chart range"><button type="button" data-range="21" aria-pressed="false">1M</button><button type="button" data-range="63" aria-pressed="true">3M</button><button type="button" data-range="126" aria-pressed="false">6M</button><button type="button" data-range="252" aria-pressed="false">1Y</button><button type="button" data-range="0" aria-pressed="false">All</button></div></div>
 <div class="quote"><strong id="overview-price">—</strong><span id="overview-change"></span></div><p id="price-date" class="note" role="status">Reading stored prices…</p>
 <div class="chart" id="overview-chart"></div><output id="price-inspector" class="note"></output></section>
 <section class="snapshot"><h2>Key financials</h2><p class="note" id="overview-period"></p><dl id="overview-metrics"></dl></section></div><div id="overview-quote"></div>
-<nav class="actions" aria-label="Company research actions"><a href="#research" data-question="Analyze the financial performance, technical trend and risks of">Analyze this company</a><a href="#research" data-question="Explain the available valuation metrics and their limitations for">Explain its valuation</a><a href="#research" data-question="What are the main business risks disclosed in the filings of">What are the main business risks?</a><a href="#compare" id="compare-current">Compare this company</a></nav>
+<section class="panel quick-ask"><form id="quick-form"><input id="quick-question" type="text" aria-label="Ask about this company" required minlength="3" maxlength="500" placeholder="Ask about this company"><button>Ask AI</button></form>
+<div class="quick-links" id="quick-prompts"></div><div id="quick-answer" role="status"></div></section>
+<section class="panel"><div class="toolbar"><h2>Company headlines</h2><a href="#news">All news →</a></div><div id="quick-news"></div></section>
 <section class="glance"><h2>Research at a glance</h2><div id="overview-glance"></div></section>
 
 <details><summary>Market snapshot and watchlist performance</summary><section class="metrics" aria-label="Snapshot metrics"><div class="metric"><small>Latest stored session</small><strong id="asof">—</strong></div><div class="metric"><small>Companies in snapshot</small><strong id="count">—</strong></div><div class="metric"><small>Movement alerts · ±3% threshold</small><strong id="alerts">—</strong></div></section>
@@ -32,7 +34,7 @@
 <h2 id="technical-heading">Technical Analysis</h2>
 <form id="technical-form" class="legend">
 <label>Ticker <select id="technical-ticker" aria-label="Technical ticker"></select></label>
-<details id="tech-settings"><summary>Chart period and parameters</summary><div class="news-controls"><label>From <input type="date" id="technical-start"></label>
+<details id="tech-settings"><summary>Advanced Technical Analysis</summary><div class="news-controls"><label>From <input type="date" id="technical-start"></label>
 <label>Through <input type="date" id="technical-end"></label>
 <label>Cutoff (UTC) <input type="datetime-local" id="technical-cutoff"></label><label>Price history <select id="technical-market-mode"><option value="retrospective">Retrospective (revised)</option><option value="strict">Strict (observed by cutoff)</option></select></label>
 <label>Stochastic window <input id="technical-stochastic" type="number" min="5" max="63" value="14"></label>
@@ -45,13 +47,15 @@
 <div id="technical-overlays" class="legend" aria-label="Price overlays"></div>
 <p id="technical-status" role="status"></p>
 
+<div class="quick-links" id="quick-layers"><button type="button" data-lines="bb_upper,bb_lower" aria-pressed="false">Bollinger Bands</button><button type="button" data-lines="support_20,resistance_20" aria-pressed="false">Support and resistance</button></div>
+<p class="note">Candles show the open, high, low and close. Volume counts shares traded. The 20, 50 and 200-day averages smooth short, medium and long trends. Bands show typical price variation. Recent highs and lows suggest possible resistance and support.</p>
 <div id="technical-price" class="chart"></div><output id="bar-reading" class="note"></output><div id="technical-volume" class="chart"></div>
 <details><summary>Chart guide and observation details</summary><p>Focus a bar and use arrow keys to inspect sessions. Date controls zoom the chart. Indicators use earlier history for warm-up. Missing values remain unavailable.</p><p id="technical-meta"></p></details>
-<h3>RSI · 14 sessions</h3><div id="technical-rsi" class="chart"></div>
-<h3>MACD · 12 / 26 / 9</h3><div id="technical-macd" class="chart"></div>
+<h3>RSI · 14 sessions</h3><p class="note">Compares recent gains with losses on a 0–100 scale. High readings can persist in a strong trend.</p><div id="technical-rsi" class="chart"></div>
+<h3>MACD · 12 / 26 / 9</h3><p class="note">The gap between two moving averages shows momentum. Crossings of the signal line can lag price moves.</p><div id="technical-macd" class="chart"></div>
 <details id="indicators"><summary>Additional indicators</summary><label>Additional indicator <select id="technical-panel"><option value="stochastic">Stochastic %K / %D</option><option value="rsi_14">RSI</option><option value="macd">MACD / signal / histogram</option><option value="directional">ADX / +DI / −DI</option><option value="cci">CCI</option><option value="williams_r">Williams %R</option><option value="roc_pct">ROC %</option><option value="atr_14">ATR</option><option value="cmf">Chaikin Money Flow</option><option value="obv">OBV</option><option value="vpt">Volume Price Trend</option><option value="adl">Accumulation/distribution</option><option value="relative_volume">Relative volume</option><option value="normalized_atr_pct">Normalized ATR %</option><option value="bb_width_pct">Bollinger width %</option></select></label>
 <div id="technical-extra" class="chart"></div>
-</details><div class="legend" id="technical-annotations"><label><input type="checkbox" value="pivots" checked> Confirmed pivots</label><label><input type="checkbox" value="zones"> Support/resistance zones</label><label><input type="checkbox" value="patterns" checked> Pattern boundaries</label><label><input type="checkbox" value="events"> Breakouts, gaps and retests</label></div>
+</details><div class="legend" id="technical-annotations"><label><input type="checkbox" value="pivots"> Confirmed pivots</label><label><input type="checkbox" value="zones"> Support/resistance zones</label><label><input type="checkbox" value="patterns"> Pattern boundaries</label><label><input type="checkbox" value="events"> Breakouts, gaps and retests</label></div>
 <p id="technical-structure-note"></p><div id="technical-structure" class="table-wrap"></div>
 <p id="technical-observations"></p><div id="technical-values" class="table-wrap"></div>
 <details><summary>Historical threshold and crossover events</summary><ul id="technical-events"></ul></details>
@@ -67,6 +71,7 @@
 <label>Period <select id="fundamental-period"><option value="annual">Annual</option><option value="quarterly">Quarterly</option><option value="ttm">Trailing twelve months</option></select></label>
 <details><summary>Historical research</summary><label>Use filings available by (UTC)<input id="fundamental-cutoff" type="datetime-local"></label></details>
 <button type="submit" id="fundamental-submit">Read financials</button></form>
+<p class="note">Annual shows the fiscal year. Quarterly shows one quarter. TTM covers the trailing twelve months. Balance sheet amounts are measured at period end.</p>
 <p id="fundamental-status" role="status"></p><div id="fundamental-quote"></div><p id="fundamental-identity"></p>
 <div id="fundamental-cards" class="metrics"></div>
 <div class="financial-charts"><section><h3>Revenue and earnings</h3><div id="fundamental-income" class="chart"></div>
@@ -75,10 +80,14 @@
 </section><section><h3>Financial health · cash and debt</h3><div id="fundamental-health" class="chart"></div></section></div>
 <details><summary>Financial ratios and definitions</summary><p class="note">Expand a metric to see its formula, missing-data reason, and supporting observation IDs. B and M denote billions and millions. Expand the sources for exact amounts. Valuation always uses TTM flows even when viewing quarters.</p>
 <div id="fundamental-metrics"></div></details>
-<h3>Financial statement explorer</h3>
+<details><summary>Business and Risks</summary>
+<form id="quick-disclosure" class="news-controls"><label>Search SEC filings or ask about disclosures<input required id="disclosure-question" placeholder="What supply risks are disclosed?" maxlength="500"></label><button>Search filings</button></form>
+<a href="#filings">Browse filings and exact sources</a></details>
+<details><summary>Advanced Valuation</summary><a href="#valuation">DCF, sensitivity, reverse DCF and scenarios →</a></details>
+<details><summary>Financial statement explorer</summary>
 <label>Statement <select id="fundamental-statement"><option value="income">Income statement</option><option value="balance">Balance sheet</option><option value="cash">Cash flow</option></select></label>
 <p class="note">Normalized supported line items, not a complete filing. Open the underlying filing for footnotes and accounting policies. Quarterly flows derived from cumulative reports are labeled.</p>
-<div id="fundamental-statements" class="table-wrap"></div>
+<div id="fundamental-statements" class="table-wrap"></div></details>
 <details><summary>Supporting filings and financial observations</summary><p id="fundamental-meta"></p><ul id="fundamental-sources"></ul></details>
 <details id="fundamental-learn"><summary>Learn financial analysis</summary>
 <p>Revenue measures sales; profit measures what remains after expenses. Gross, operating, and net margins describe different expense layers. Compare the same accounting periods and business models.</p>
@@ -118,6 +127,7 @@
 </details>
 </section>
 <section id="view-news" data-view="news" hidden>
+<section class="panel" id="recent-news"><div class="toolbar"><h2 id="headline-title">Latest headlines</h2><button data-refresh="news" disabled>Refresh News</button></div><p id="news-note" role="status"></p><div id="headline-list"></div></section>
 <section id="stock-news-panel" class="panel full" aria-labelledby="stock-news-heading">
  <h2 id="stock-news-heading">News behind the move</h2>
  <p>Explore reports that may help explain a company's move. Each possible connection stays beside its source so you can judge the evidence.</p>
@@ -194,6 +204,10 @@
 <section id="view-portfolio" data-view="portfolio" hidden>
 </section>
 <section id="view-settings" data-view="settings" hidden>
+<section class="panel" id="updates"><h2>Data updates</h2><p id="last-update"></p>
+<div class="quick-links"><button data-refresh="data" disabled>Refresh Data Now</button><button data-refresh="news" disabled>Refresh News Now</button><button id="auto-update" disabled>Automatic updates off</button></div>
+<p role="status" id="update-note"></p><details><summary>Usage and diagnostics</summary><div id="update-usage"></div><button id="stop-updates" disabled>Stop all updates</button></details></section>
+<details id="advanced-tools"><summary>Advanced Tools</summary><nav class="quick-links"><a href="#screener">Screener</a><a href="#compare" id="compare-current">Compare</a><a href="#portfolio">Portfolio</a><a href="#research">AI Research Terminal</a><a href="#valuation">Valuation</a><a href="#filings">Filing Explorer</a><a href="#risk">Quantitative and Risk</a></nav></details>
 <section class="panel"><h2>Application and data</h2><p id="status" role="status">Loading market snapshot…</p><p id="provider-status"></p><div id="model-settings"></div>
 <details id="private-access"><summary>Private access</summary><p>Keys apply to this page session.</p><div id="access-fields" class="news-controls"></div></details>
 <details id="default-settings"><summary>Research defaults</summary><p>These selections apply to the next question in this tab.</p><div class="news-controls" id="default-fields"></div></details>
@@ -446,7 +460,7 @@ const technicalLessons={
 };
 for(const [title,copy] of Object.entries(technicalLessons)){const p=document.createElement('p');p.textContent=title+': '+copy;el('technical-help').append(p);}
 for(const key of ['sma_20','sma_50','sma_100','sma_200','ema_12','ema_26','ema_50','ema_200','bb_upper','bb_lower','support_20','resistance_20']){
- const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=['sma_50','sma_200'].includes(key);input.onchange=renderTechnical;label.append(input,document.createTextNode(key.toUpperCase().replaceAll('_',' ')));el('technical-overlays').append(label);
+ const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=['sma_20','sma_50','sma_200'].includes(key);input.onchange=renderTechnical;label.append(input,document.createTextNode(key.toUpperCase().replaceAll('_',' ')));el('technical-overlays').append(label);
 }
 function technicalSvg(target,rows,keys,kind){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),w=matchMedia('(max-width:760px)').matches?395:1000,h=280,pad=50;
@@ -568,7 +582,7 @@ function renderFundamentals(data){
     quote.sharesOutstanding.toLocaleString('en-US')+' shares',quote.shares_context,'Retrieved '+quote.retrieved_at,
     'Snapshot '+data.market_snapshot_id].join(' · ');
  }
- for(const key of ['revenue','net_income','free_cash_flow','net_margin','revenue_growth_yoy','net_debt']){const metric=data.metrics[key],card=document.createElement('div');card.className='metric';const label=document.createElement('small'),value=document.createElement('strong');label.textContent=financialLabel(key);value.textContent=displayValue(metric.value,metric.unit);card.append(label,value);el('fundamental-cards').append(card);}
+ for(const key of ['revenue','revenue_growth_yoy','net_income','eps_diluted','gross_margin','operating_margin','net_margin','operating_cash_flow','free_cash_flow','cash','total_debt','roe','roa','market_cap','trailing_pe','price_to_sales','price_to_book']){const metric=data.metrics[key]||{},card=document.createElement('div');card.className='metric';const label=document.createElement('small'),value=document.createElement('strong');label.textContent=financialLabel(key);value.textContent=displayValue(metric.value,metric.unit);card.append(label,value);el('fundamental-cards').append(card);}
  const series=data.history||[],dates=series.map(r=>r.period_end);
  for(const [target,keys] of [['fundamental-income',['revenue','net_income']],['fundamental-fcf',['free_cash_flow']],['fundamental-margin',['net_margin']],['fundamental-health',['cash','total_debt']]]){
   if(!series.length){el(target).textContent='Insufficient financial history';continue;}
@@ -816,4 +830,4 @@ function renderComparisonCharts(out,data){
  for(const row of rows){const label=document.createElement('p');label.textContent=`${row.ticker}: ${displayValue(row.value,row.unit)} · ${row.period}`;label.title='Source observations: '+row.ids.join(', ');section.append(label);if(Number.isFinite(row.value)){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 24');svg.setAttribute('width','100%');svg.setAttribute('height','24');svg.setAttribute('role','img');svg.setAttribute('aria-label',label.textContent);const rect=document.createElementNS(svg.namespaceURI,'rect');rect.setAttribute('x',row.value<0?300-Math.abs(row.value)/max*290:300);rect.setAttribute('width',Math.abs(row.value)/max*290);rect.setAttribute('height','20');rect.setAttribute('fill',row.value<0?'#ffa5a5':'#78d9c0');svg.append(rect);section.append(svg);}}
  const note=document.createElement('p');note.className='note';note.textContent='Zero is centered. Each metric has its own scale. '+(data.periods_aligned?'Review accounting and business differences.':'Reporting periods differ or are missing; values may not be comparable.');section.append(note);wrapper.append(section);}
 }
-</script><script src="/assets/filings.js" defer></script><script src="/assets/screening.js" defer></script><script src="/assets/sentiment.js" defer></script><script src="/assets/portfolio.js" defer></script><script src="/modules/terminal.js" defer></script></body></html>
+</script><script src="/assets/filings.js" defer></script><script src="/assets/screening.js" defer></script><script src="/assets/sentiment.js" defer></script><script src="/assets/portfolio.js" defer></script><script src="/modules/terminal.js" defer></script><script src="/modules/everyday.js" defer></script></body></html>
