@@ -52,7 +52,7 @@ class MarketRefresh:
         return configured if market_state()['refresh_window'] else max(3600, configured)
 
     def status(self):
-        return {'mode': 'live' if self.live else 'demo',
+        return {'mode': os.getenv('DATA_MODE', 'live'),
                 'refresh_interval_seconds': self.interval,
                 'last_successful_fetch': self.last_success,
                 'last_refresh_attempt': self.last_attempt,

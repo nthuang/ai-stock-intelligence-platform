@@ -1,20 +1,22 @@
-# Release readiness — December 28, 2026
+# Release readiness — December 30, 2026
 
-**Ready for local review of stored observations. Production cutover and unattended refresh remain pending.** The [development handoff](research-development-handoff.md#december-28-offline-private-readiness) records each checkpoint and [operations](operations.md#december-28-operating-procedure) covers separate approvals and recovery.
+**Private stored-only dashboard running.** [Start and access instructions](../deploy/private/README.md). The prior full baseline passed 645 tests. Eight targeted refresh tests passed with the stored-data labeling fix. Live refresh, model calls, email and public deployment remain separate decisions.
+
+The December 29 evidence below is historical. See the [development handoff](research-development-handoff.md) for the latest results and [operations](operations.md) for recovery.
 
 | Gate | Local evidence |
 | --- | --- |
-| Regression | 613 passed in 118.06s, 0 failed or skipped, one upstream Starlette warning. Prior 591 preserved. Separate WSL PostgreSQL/pgvector market_filing_tests. |
+| Regression | The prior Groq follow-up suite passed 616 tests on market_filing_tests. The December 29 backfill passed 95 focused fixture tests with one upstream warning. Counts overlap. |
 | Browser | Eight application harnesses, fictional public demo and private checkpoint recovery passed. Stored-only desktop and 390px Overview, expired FY snapshot, Fundamental, Risk and dated MSFT SSE comparisons passed. Screenshots are private and ignored by Git. |
 | Offline isolation | No external provider requests. Full tests used an external socket veto, browser tests used disposable offline schemas, and the stored browser allowed only its local origin. No blocked server or page attempts observed in the final stored run. |
 | Authorization | Reviewed protected research, filings, lease, checkpoint and portfolio routes. Tested private denial, fictional public database marker, synthetic benchmarks, private portfolio write denial, public checkpoint isolation and no credentials in workflow JSON. No private URLs or news artifacts belong in the public image. |
-| Accounting | Annual and TTM earnings distinguished. NVDA income statement roll withheld after a $1M disagreement. A separate interest restore preserved original rows and added 62 exactly once. No permanent backfill. |
-| Recovery | PG17.10 and pgvector 0.8.2 synthetic restore preserved vector identity. Revision 2 to 4 with checkpoint setup and a separate restore back to revision 2 preserved the fixture. No personal dump, OAuth import, Docker deployment or real private migration. |
+| Accounting | Annual and TTM earnings distinguished. NVDA income statement roll withheld after a $1M disagreement. The [cached interest backfill](research-development-handoff.md#cached-interest-backfill-completed) preserved all 10,102 originals, added 62 once and passed restore and dashboard checks on the WSL pilot. |
+| Recovery | [Private rehearsal](research-development-handoff.md#private-rehearsal-status) passed encrypted cold backup, PG17.12 recovery, candidate migration, pgvector 0.8.2, independent logical rollback, offline n8n key validation and 616 tests. Production image restart and off-device key recovery remain unverified. |
 | Supply chain | Offline pip check passed. All 105 lock entries across bootstrap, application and optional inference profiles pinned with SHA-256 hashes. No online vulnerability database refresh. Compose and automation profile validated against .env.example. Runtime inventory unavailable because Docker listing clients stalled. |
 | Backtest | Original output byte-identical. No fixture updates. |
-| Live and hosted | Prior live authorizations consumed. Model-output improvement and actual cache reuse still require targeted follow-up. No new hosted CI run. |
+| Live and hosted | Prior live authorizations consumed. [Targeted follow-up](research-development-handoff.md#targeted-groq-verification) verified an immediate filing cache hit. No new hosted CI run. |
 
-Before release review lock advisories with an approved current feed, exercise physical request accounting on every scheduled adapter, verify actual private backup and rollback, review bind mounts and secret management, and independently reconcile the NVDA session. Public deployments require a different database, network boundary and secrets profile. No deployment authorization is implied.
+Before release review lock advisories with an approved current feed, exercise physical request accounting on every scheduled adapter, verify [production recovery prerequisites](private-cutover-proposal.md), review bind mounts and secret management, and independently reconcile the NVDA session. Public deployments require a different database, network boundary and secrets profile. No deployment authorization is implied.
 
 ## Previous release record — December 10, 2026
 

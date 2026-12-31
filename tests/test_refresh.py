@@ -17,6 +17,15 @@ def test_closed_market_refresh_is_hourly(monkeypatch):
     assert refresh.MarketRefresh().interval == 3600
 
 
+def test_stored_data_is_labeled_and_never_refreshed(monkeypatch):
+    monkeypatch.setenv('DATA_MODE', 'stored')
+    monkeypatch.setattr(refresh, 'fetch_and_store', lambda: pytest.fail('Unexpected provider request'))
+    state = refresh.MarketRefresh()
+    state.ensure()
+    assert state.status()['mode'] == 'stored'
+    assert state.status()['last_refresh_attempt'] is None
+
+
 def test_live_refresh_caches_and_expires(monkeypatch):
     monkeypatch.setenv('DATA_MODE', 'live')
     monkeypatch.setenv('REFRESH_INTERVAL_SECONDS', '60')

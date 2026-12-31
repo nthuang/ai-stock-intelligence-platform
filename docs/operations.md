@@ -1,5 +1,7 @@
 # Operations and operator-controlled upgrade
 
+**Current private installation** — [open the stored dashboard](http://127.0.0.1:18001/dashboard) or use the [two-service operating guide](../deploy/private/README.md). Start Docker Desktop manually. The older migration and infrastructure planning sections are historical for this installation. Keep stock-review stopped.
+
 December 11: the existing procedure passed synthetic rehearsal against new Docker
 PostgreSQL 17.10/pgvector 0.8.2 infrastructure, including complete dump/restore and
 identity/vector preservation. Artifact: `fictional_docker_pgvector_restore.json`.
@@ -7,8 +9,10 @@ No actual private backup was provided or used. Public initialization now refuses
 existing populated volumes; it is not an upgrade/sanitization path for private data.
 Use the private procedure below only after separately approving its target.
 
-No existing stock-review configuration, database, credentials or volumes were
-inspected or modified. The following live procedure is prepared, not executed.
+The December 11 rehearsal used synthetic data. The December 29 read-only
+inventory found a stopped PG17 source with a residual PID file. Follow the
+[cold backup and isolated recovery plan](research-development-handoff.md#next-approval-and-isolated-rehearsal-plan)
+before using any logical backup commands on a recovered copy.
 Use a maintenance window and separately approve the exact target before any live
 mutation. Keep n8n schedules inactive during rehearsal and cutover.
 
@@ -147,28 +151,35 @@ For implementation, retain existing provider caches, single-flight advisory lock
 
 ### Cached interest approval boundary
 
-The only executed rehearsal used a separate restore of market-groq-verified.dump. Verify `$ROOT/interest-20261228.private.json` privately. Proposed additions are 28 MSFT and 34 NVDA observations, exactly one tag InterestExpenseNonoperating under us-gaap, concept nonoperating_interest_expense, positive USD only. No replacement of InterestExpense, no new filings, no other records, and no SIC 6000–6999 issuer. The sorted ID array digest using financial_data.digest is `a36cf9bd2400e265133514c2b2bf8e349f6c4c40c18a65c22c02d2ba3f1777d2`.
+**Completed December 29, 2026. Do not replay the write.** The [handoff](research-development-handoff.md#cached-interest-backfill-completed) records the recovery and backup digests. The private manifest `$ROOT/interest-20261228.private.json` contains 28 MSFT and 34 NVDA observations, exactly one tag InterestExpenseNonoperating under us-gaap, concept nonoperating_interest_expense, positive USD only. No replacement of InterestExpense, no new filings, no other records, and no SIC 6000–6999 issuer. The sorted ID array digest using financial_data.digest is `a36cf9bd2400e265133514c2b2bf8e349f6c4c40c18a65c22c02d2ba3f1777d2`.
 
-Only after explicit approval stop writers, source the WSL stored helper, verify the selected socket/database and create a unique backup. Keep the working shell read-only.
+Verify archives offline in Ubuntu. Use the replacement checksum record because the original sidecar is empty. The optional SQL check requires an already running pilot. It does not start a server.
 
 ```bash
 set -eu
-umask 077
-test "$(psql -XAtc 'select current_database()')" = market_pilot_20261218_recovery
-dir=$(mktemp -d "$ROOT/before-interest-XXXXXXXX")
-pg_dump --no-owner --no-acl -Fc -f "$dir/base.dump"
-(cd "$dir" && sha256sum base.dump > SHA256SUMS && sha256sum -c SHA256SUMS)
-target="interest_check_$(date -u +%Y%m%d%H%M%S)"
-PGOPTIONS='' createdb "$target"
-PGOPTIONS='' pg_restore --no-owner --no-acl --exit-on-error -d "$target" "$dir/base.dump"
-psql -XAt -d "$target" -c 'select count(*) from financial_observations'
+export ROOT="$HOME/.local/share/market-observatory/pilot-20261218"
+export LD_LIBRARY_PATH="$ROOT/pg17/lib" PATH="$ROOT/pg17/bin:$PATH"
+(cd "$ROOT/interest-20261229-0644" &&
+  sha256sum -c revalidated.sha256 after.dump.sha256 cluster-before-start.sha256 &&
+  pg_restore -f /dev/null after.dump)
+if pg_ctl -D "$ROOT/data" status >/dev/null; then
+  PGOPTIONS='-c default_transaction_read_only=on' psql -XAt -v ON_ERROR_STOP=1 \
+    -h "$ROOT/socket" -p 55491 -d market_pilot_20261218_recovery \
+    -c 'select current_database(), current_setting($$transaction_read_only$$), count(*), count(distinct id) from public.financial_observations'
+fi
 ```
 
-Compare every original row hash and the SEC payload identities on source and restore. Abort unless 10,102 original rows, 62 exact candidates and matching IDs, values, units, accepted times, forms, periods, accessions and retrieval times. The rehearsal CLI cannot write to the pilot. A separately reviewed transaction must recheck conditions under a write lock and insert only missing allowlisted IDs with ON CONFLICT DO NOTHING. Roll back on any mismatch. Require 10,164 rows, all original records unchanged, historical exclusions before availability, zero additional rows on repeat and matching FY interest coverage. Take and restore another checksum-verified dump. Never delete replacement rows or restore over an original database.
+Expect `market_pilot_20261218_recovery|on|10164|10164` if running. Stop on mismatch. The original 10,102 records and all provider caches matched the backup. The guarded insert returned 62 rows and the second pass returned zero. The post-write restore was verified separately. Preserve both archives and both verification databases. Never restore over an original database.
 
 ### Private inventory and cutover gates
 
-The declared project uses postgres, migrate, ingest, api and optional automation-profile n8n. Expected volumes are postgres_data and n8n_data, typically project-prefixed. The runtime inventory queries did not return. Treat actual project name, mount paths, versions and n8n storage type as unknown. Do not start Docker services for discovery. When the local daemon is responsive, record only non-secret metadata.
+The [equity rehearsal](private-cutover-proposal.md#equity-rehearsal-completed) passed on a fresh SEC restore. Follow the [production checklist](private-cutover-proposal.md#production-readiness-checklist). No production transfer is approved. Preserve all 620 missing observation times and the NVDA warning.
+
+Use `market_mode=retrospective` for revised session history. Use `market_mode=strict` with an aware UTC cutoff for observation-time filtering. A strict price requires a completed session and a recorded timestamp between its close and the cutoff, inclusive. Missing versions stay unavailable. This does not reconstruct a historical feed, watchlist membership or the ledger as entered at that time. Current-only alerts are separate. Technical and risk calculations use eligible prices at query time. Read through the application because legacy database indicator columns remain unchanged or null. Keep SPY and QQQ out of coverage until a separately approved refresh verifies them.
+
+The [December 29 isolated rehearsal](research-development-handoff.md#private-rehearsal-status) found an unversioned private source missing two baseline tables. Direct application upgrade refuses that state. Follow the [review and rollback proposal](private-cutover-proposal.md) before any production decision. The CLI examples below do not perform the required preparation.
+
+The [December 29 offline inventory](research-development-handoff.md#december-29-private-docker-inventory) found four stopped stock-review containers, PG17 and n8n SQLite volumes, and no migrate container. API and ingest have live provider settings. Do not start Docker services for discovery. The commands below are reference checks for a separately controlled environment. Confirm the selected database is safe and running before any SQL. Use read-only transactions.
 
 ```bash
 docker compose ls -a

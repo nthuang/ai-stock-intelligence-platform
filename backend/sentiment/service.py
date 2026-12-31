@@ -26,23 +26,26 @@ EVENTS={
     'operational_disruption':r'\boutage\b|\bdisruption\b|\brecall\b|\bshutdown\b'}
 
 
-def price_context(engine,tickers,*,start,cutoff,synthetic=False):
+def price_context(engine,tickers,*,start,cutoff,synthetic=False,market_mode='retrospective'):
     """Bounded stored closes; never retrieval or a causal/predictive test."""
     from backend.screening import closed_session
     from backend.models import StockPrice
     start=start.astimezone(timezone.utc);cutoff=cutoff.astimezone(timezone.utc)
+    from backend.market_history import eligible, closes
     last=closed_session(cutoff);result={ticker:{} for ticker in tickers}
+    if synthetic and market_mode=='strict':return result
     if synthetic:
         from backend.technical_demo import frame
         for day,row in frame().iterrows():
             if start.date()<=day.date()<=last:result.get('DEMO',{})[day.date().isoformat()]=float(row.close)
     else:
         with engine.connect() as connection:
-            rows=connection.execute(select(StockPrice.ticker,StockPrice.date,StockPrice.close).where(
+            rows=connection.execute(closes().where(
                 StockPrice.ticker.in_(tickers),StockPrice.date>=datetime.combine(start.date(),datetime.min.time()),
-                StockPrice.date<=datetime.combine(last,datetime.max.time())).limit(2001)).all()
+                StockPrice.date<=datetime.combine(last,datetime.max.time())).limit(2001)).mappings().all()
         if len(rows)>2000:return result
-        for ticker,day,close in rows:
+        for row in eligible(rows,market_mode,cutoff):
+            ticker,day,close=row['ticker'],row['date'],row['close']
             if math.isfinite(close) and close>0:result[ticker][day.date().isoformat()]=float(close)
     return result
 

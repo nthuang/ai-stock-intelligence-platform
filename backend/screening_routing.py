@@ -23,6 +23,8 @@ def answer(engine,request):
         answer_kind='screening',tools_used=['deterministic_screening'],analysis_cutoff=None)
     if spec is None:
         return {**base,'answer':'Supply explicit screening filters in the Stock Screener. Specify a numeric threshold for terms such as relatively low P/E; no threshold or universe will be invented.'}
+    if request.market_mode=='strict':
+        spec=spec.model_copy(update={'market_mode':'strict'})
     if request.cutoff:
         if spec.cutoff and spec.cutoff!=request.cutoff:
             from fastapi import HTTPException

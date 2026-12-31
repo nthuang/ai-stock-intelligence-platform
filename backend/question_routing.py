@@ -132,9 +132,13 @@ def answer(engine, request):
 def _answer(engine, request, route, cache):
     """Return an AskResponse-compatible payload, or None for existing research."""
     question = normalize_question(request.question)
+    from backend.market_history import policy, eligible, derive
     kind, key = route
+    mode = request.market_mode
     now = datetime.now(timezone.utc)
     cutoff = request.cutoff
+    if mode == 'strict' and cutoff is None:
+        cutoff = now
     companies = {**universe.names(engine), **universe.BENCHMARKS}
     if os.getenv('DATA_MODE') == 'demo':
         companies['DEMO'] = 'DEMO Learning Company'
@@ -208,7 +212,7 @@ def _answer(engine, request, route, cache):
                                for d in year_schedule(year).index))
         lookup=('quantitative',benchmark,sessions,request.window,as_of)
         if lookup not in cache:
-            cache[lookup]=quantitative.report(engine, benchmark, sessions, request.window, as_of=as_of)
+            cache[lookup]=quantitative.report(engine, benchmark, sessions, request.window, as_of=as_of,market_mode=mode,cutoff=cutoff)
         data=cache[lookup]
         result['analysis_cutoff']=cutoff.isoformat() if cutoff else None
         metric_question=' '.join(selected)+' '+key+' '+('lowest' if re.search(r'lowest|least',question,re.I) else 'highest' if re.search(r'highest|most',question,re.I) else '') if key!='benchmark' else question
@@ -220,7 +224,7 @@ def _answer(engine, request, route, cache):
         result['stale'] = data['as_of'] < market_state()['latest_completed_session']
         result['data_freshness'] = {'status':'stale' if result['stale'] else 'stored', 'session':data['as_of']}
         return finish((quantitative.question_answer(metric_question, data, companies) or 'Specify a supported quantitative statistic.')+
-                      f" Stored session: {data['as_of']}; {'historical/stale' if result['stale'] else 'stored daily observations'}. ")
+                      policy(mode,cutoff)['notice']+f" Stored session: {data['as_of']}; {'historical/stale' if result['stale'] else 'stored daily observations'}. ")
     parts=[]
     data_dates=[]
     for ticker in selected:
@@ -257,11 +261,11 @@ def _answer(engine, request, route, cache):
         elif kind=='technical' and key not in ('sma_7','sma_30'):
             lookup=('technical',ticker,cutoff)
             if lookup not in cache:
-                cache[lookup]=technical.report(engine,ticker,**({'cutoff':cutoff} if cutoff else {}),
+                cache[lookup]=technical.report(engine,ticker,**({'market_mode':mode} if mode=='strict' else {}),**({'cutoff':cutoff} if cutoff else {}),
                     **({'synthetic':True} if getattr(request,'technical_demo',False) else {}))
             data=cache[lookup]
             latest = data.get('latest') or {}
-            result['technical_context'][ticker] = {k:data.get(k) for k in ('latest','status','methodology','availability')}
+            result['technical_context'][ticker] = {k:data.get(k) for k in ('latest','status','methodology','availability','market_policy')}
             if latest.get('date'):
                 data_dates.append(latest['date'])
             value = latest.get(key)
@@ -275,7 +279,7 @@ def _answer(engine, request, route, cache):
                          f"{'Historical/stale.' if data.get('availability',{}).get('stale',True) else 'Stored session data.'}")
             result['stale'] |= data.get('availability',{}).get('stale',True)
         else:
-            # Price/legacy MA fields are already calculated in stored StockPrice rows.
+            # Rebuild on the eligible series, including warmup before the requested date.
             table, observed = StockPrice.__table__, StockObservation.__table__
             from backend.market_calendar import session_close
             from zoneinfo import ZoneInfo
@@ -283,9 +287,11 @@ def _answer(engine, request, route, cache):
             if cutoff and session_close(max_day.isoformat())>cutoff:
                 max_day-=timedelta(days=1)
             with engine.connect() as connection:
-                row = connection.execute(select(table,observed.c.observed_at).outerjoin(observed,
+                rows = connection.execute(select(table,observed.c.observed_at).outerjoin(observed,
                     (table.c.ticker==observed.c.ticker)&(table.c.date==observed.c.date)).where(table.c.ticker==ticker,table.c.date<=datetime.combine(max_day,time.max))
-                    .order_by(table.c.date.desc()).limit(1)).mappings().first()
+                    .order_by(table.c.date.desc()).limit(1500)).mappings().all()
+            series = [dict(r) for r in eligible(rows,mode,cutoff)]
+            row = derive(series)[0] if series else None
             field = 'close' if kind=='price' else key.replace('sma_','ma_')
             if row:
                 data_dates.append(row['date'].date().isoformat())
@@ -307,5 +313,5 @@ def _answer(engine, request, route, cache):
     if kind=='fundamental' and len(selected)>1:
         parts.append('Compare the labeled reporting periods and accounting conventions; fiscal periods may differ.')
     if cutoff and kind in ('technical','price'):
-        parts.append('Historical price replay uses current stored revisions, not vintage point-in-time quotes.')
+        parts.append(policy(mode,cutoff)['notice'])
     return finish(' '.join(parts))

@@ -4,6 +4,7 @@ import os
 import numpy as np
 import pandas as pd
 from sqlalchemy import select
+from backend.market_history import policy, eligible
 from backend.models import StockPrice, StockObservation, PriceHistoryState
 from backend.market_calendar import year_schedule, session_bounds, market_state
 from backend.technical_indicators import FORMULAS,VERSION as INDICATOR_VERSION,Parameters
@@ -121,11 +122,12 @@ def events(frame):
     return sorted(result, key=lambda event: (event['date'], event['indicator']))
 
 
-def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None,parameters=None,structure_parameters=None,synthetic=False):
+def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None,parameters=None,structure_parameters=None,synthetic=False,market_mode='retrospective'):
     now = now or datetime.now(timezone.utc)
     boundary = cutoff or now
     boundary = min(boundary, now)
-    last_date = min(end or boundary.date(), boundary.date())
+    session_day = boundary.astimezone(timezone.utc).date()
+    last_date = min(end or session_day, session_day)
     prices, observations = StockPrice.__table__, StockObservation.__table__
     if synthetic:
         if os.getenv('DATA_MODE')!='demo' or ticker!='DEMO':raise ValueError('Synthetic technical history is DEMO-only in offline mode')
@@ -139,7 +141,11 @@ def report(engine, ticker, *, start=None, end=None, cutoff=None, now=None,parame
                 (prices.c.date == observations.c.date) & (prices.c.ticker == observations.c.ticker)).where(
                 prices.c.ticker == ticker, prices.c.date >= (coverage or datetime(1900, 1, 1)), prices.c.date <= datetime.combine(last_date, datetime.max.time()))
                 .order_by(prices.c.date.desc()).limit(1500)).mappings().all()
-    base = {'ticker': ticker, 'methodology': METHOD, 'series': [], 'events': [], 'latest': None,
+    basis = policy(market_mode, boundary)
+    if market_mode == 'strict':
+        rows = eligible(rows, market_mode, boundary)
+        cutoff = boundary
+    base = {'market_policy': basis, 'ticker': ticker, 'methodology': {**METHOD, 'cutoff': basis['notice']}, 'series': [], 'events': [], 'latest': None,
             'analysis_cutoff': boundary.isoformat(), 'status': 'unavailable','synthetic':synthetic}
     if synthetic:base['methodology']={**METHOD,'price_basis':'Explicit fictional DEMO OHLCV, not Yahoo prices or actual investment performance.'}
     if not rows:

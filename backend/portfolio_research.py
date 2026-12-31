@@ -10,14 +10,14 @@ from backend import portfolio,portfolio_performance,portfolio_allocation
 from backend.news_cache import digest
 
 
-def run(engine,portfolio_id,question,*,cutoff=None,owner=portfolio.OWNER,synthetic=False,**kwargs):
+def run(engine,portfolio_id,question,*,cutoff=None,owner=portfolio.OWNER,synthetic=False,market_mode='retrospective',**kwargs):
     read_engine=portfolio.reader(engine)
     cutoff=cutoff or datetime.now(timezone.utc)
-    holdings=portfolio.snapshot(read_engine,portfolio_id,cutoff=cutoff,owner=owner)
-    performance=portfolio_performance.report(read_engine,portfolio_id,cutoff=cutoff,owner=owner,benchmark='DEMO_BENCH' if synthetic else 'SPY')
-    allocation=portfolio_allocation.report(read_engine,portfolio_id,cutoff=cutoff,owner=owner)
+    holdings=portfolio.snapshot(read_engine,portfolio_id,cutoff=cutoff,market_mode=market_mode,owner=owner)
+    performance=portfolio_performance.report(read_engine,portfolio_id,cutoff=cutoff,market_mode=market_mode,owner=owner,benchmark='DEMO_BENCH' if synthetic else 'SPY')
+    allocation=portfolio_allocation.report(read_engine,portfolio_id,cutoff=cutoff,market_mode=market_mode,owner=owner)
     identity=digest([owner,portfolio_id,holdings['snapshot_id'],performance.get('snapshot_id'),allocation['snapshot_id']])
-    base={'status':'ok','snapshot_id':identity,'portfolio_id':str(portfolio_id),'owner_scope':owner,
+    base={'market_policy':holdings['market_policy'],'status':'ok','snapshot_id':identity,'portfolio_id':str(portfolio_id),'owner_scope':owner,
         'analysis_cutoff':cutoff.isoformat(),'synthetic':synthetic,
         'limitations':[*holdings['limitations'],*performance.get('limitations',[])],
         'reason':performance.get('reason'),
@@ -37,7 +37,7 @@ def run(engine,portfolio_id,question,*,cutoff=None,owner=portfolio.OWNER,synthet
     capability=jsonable_encoder({'scope':'portfolio:'+str(portfolio_id),'views':views},custom_encoder={Decimal:str})
     from backend.agents.graph import run as research
     from backend.agents.state import ResearchRequest,Limits
-    request=ResearchRequest(question=question,cutoff=cutoff,domains=['risk'])
+    request=ResearchRequest(question=question,market_mode=market_mode,cutoff=cutoff,domains=['risk'])
     if os.getenv('PORTFOLIO_LLM_ENABLED','false').lower()!='true':kwargs['limits']=Limits(llm_calls=0)
     result=research(engine,request,private_portfolio=capability,**kwargs)
     result.warnings.append('Private portfolio research is ephemeral; durable checkpoint/resume is unavailable for this runtime-only authorization capability.')

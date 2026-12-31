@@ -11,6 +11,7 @@ from backend.models import StockPrice
 from backend.market_calendar import year_schedule
 from backend.financial_data import utc
 from backend.news_cache import digest
+from backend import market_history
 
 VERSION='portfolio-daily-performance-v1'
 
@@ -47,13 +48,13 @@ def xirr(flows):
     return unavailable('Root solver iteration limit reached')
 
 
-def report(engine,portfolio_id,*,cutoff=None,start=None,window=60,benchmark='SPY',owner=portfolio.OWNER):
+def report(engine,portfolio_id,*,cutoff=None,start=None,window=60,benchmark='SPY',owner=portfolio.OWNER,market_mode='retrospective'):
     with localcontext() as context:
         context.prec=60
-        return _report(engine,portfolio_id,cutoff=cutoff,start=start,window=window,benchmark=benchmark,owner=owner)
+        return _report(engine,portfolio_id,cutoff=cutoff,start=start,window=window,benchmark=benchmark,owner=owner,market_mode=market_mode)
 
 
-def _report(engine,portfolio_id,*,cutoff,start,window,benchmark,owner):
+def _report(engine,portfolio_id,*,cutoff,start,window,benchmark,owner,market_mode):
     engine=portfolio.reader(engine)
     now=datetime.now(timezone.utc);cutoff=cutoff or now
     if cutoff.tzinfo is None or cutoff>now or not 20<=window<=126:raise ValueError('Aware nonfuture cutoff and risk window 20..126 required')
@@ -77,10 +78,11 @@ def _report(engine,portfolio_id,*,cutoff,start,window,benchmark,owner):
     symbols=sorted({p['ticker'] for p in payloads if p.get('ticker')})
     if len(symbols)>50:raise ValueError('At most fifty historical symbols per performance query')
     with engine.connect() as connection:
-        prices=connection.execute(select(StockPrice.date,StockPrice.ticker,StockPrice.close).where(
+        prices=connection.execute(market_history.closes().where(
             StockPrice.ticker.in_([*symbols,benchmark]),StockPrice.date>=prior.to_pydatetime(),
             StockPrice.date<=datetime.combine(dates[-1].date(),datetime.max.time())).limit(15001)).mappings().all()
     if len(prices)>15000:raise ValueError('Price query bound exceeded')
+    prices=market_history.eligible(prices,market_mode,cutoff)
     quotes={(pd.Timestamp(r['date']).date(),r['ticker']):Decimal(str(r['close'])) for r in prices if math.isfinite(r['close']) and r['close']>0}
     if account['currency']!='USD':quotes={key:value for key,value in quotes.items() if key[1]!=benchmark}
     def ledger_at(stamp):return portfolio.book([e['payload'] for e in entries if utc(e['occurred_at'])<=stamp])
@@ -161,7 +163,8 @@ def _report(engine,portfolio_id,*,cutoff,start,window,benchmark,owner):
     reason=None if wealth is not None else 'Exact/declared flow valuations or complete closed-session prices are unavailable; no deposit jump treated as return.'
     if splits:reason='Manual split events cannot establish the historical provider price adjustment basis; returns withheld.'
     return {'status':'indicative' if wealth is not None else 'incomplete','reason':reason,'methodology_version':VERSION,
-        'snapshot_id':digest([VERSION,portfolio_id,owner,[(e['id'],e['fingerprint']) for e in entries],series,benchmark,window]),
+        'market_policy':market_history.policy(market_mode,cutoff),
+        'snapshot_id':digest([VERSION,market_history.policy(market_mode,cutoff),portfolio_id,owner,[(e['id'],e['fingerprint']) for e in entries],series,benchmark,window]),
         'start':dates[0].date().isoformat(),'end':dates[-1].date().isoformat(),'series':series,
         'initial_value':initial,'final_value':final,'net_external_flows':net_flows,
         'investment_gain':final-initial-net_flows if final is not None and initial is not None else None,

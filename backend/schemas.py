@@ -52,7 +52,11 @@ class SummaryResponse(BaseModel):
     data_freshness: dict = Field(default_factory=dict)
 
 
+from backend.market_history import MarketMode, policy
+
+
 class AskRequest(BaseModel):
+    market_mode: MarketMode = 'retrospective'
     sentiment: SentimentQuery | None = None
     @model_validator(mode='after')
     def one_deterministic_service(self):

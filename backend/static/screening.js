@@ -26,10 +26,13 @@
    return {metric,op,value,...(op==='between'?{upper:numeric(row.querySelector('.condition-upper').value)}:{})};});groups=conditions.length?[{combine:$('combine').value,conditions}]:[];}
   const spec={universe:$('universe').value,groups,combine:advanced?$('group-combine').value:'and',period:$('period').value,currency:$('currency').value,benchmark:$('benchmark').value,sessions:Number($('sessions').value),window:Number($('window').value),columns:[...$('columns').querySelectorAll('input:checked')].map(n=>n.value),sort:$('sort').value,descending:$('direction').value==='desc',offset,limit:Number($('limit').value)};
   if(spec.universe==='custom')spec.tickers=$('tickers').value.split(',').map(v=>v.trim()).filter(Boolean);
+  spec.market_mode=$('market-mode').value;
   if($('cutoff').value)spec.cutoff=$('cutoff').value+'Z';else if(document.body.dataset.public&&snapshotDate)spec.cutoff=snapshotDate+'T23:59:59Z';return spec;
  }
  function choose(id,ticker,multiple=false){const select=document.getElementById(id);if(![...select.options].some(o=>o.value===ticker))select.add(new Option(ticker,ticker));if(multiple){const chosen=[...select.selectedOptions].map(o=>o.value);if(!chosen.includes(ticker)&&chosen.length>=4)throw Error('Comparison supports at most four companies');for(const o of select.options)if(o.value===ticker)o.selected=true;}else select.value=ticker;}
- function transfer(action,row){const ticker=row.ticker,synthetic=current.universe.synthetic,cutoff=current.request.cutoff;const stamp=cutoff?cutoff.replace(/Z|\+00:00$/,'').slice(0,16):'';
+ function transfer(action,row){
+  if(['Technical','Research','Compare'].includes(action))document.getElementById(action.toLowerCase()+'-market-mode').value=current.request.market_mode;
+  const ticker=row.ticker,synthetic=current.universe.synthetic,cutoff=current.request.cutoff;const stamp=cutoff?cutoff.replace(/Z|\+00:00$/,'').slice(0,16):'';
   try{
    if(action!=='Compare')selectCompany(ticker,{refresh:false});
    if(action==='Technical'){choose('technical-ticker',ticker);document.getElementById('technical-synthetic').checked=synthetic;document.getElementById('technical-cutoff').value=stamp;openWorkspace('technical');document.getElementById('technical-form').requestSubmit();}

@@ -28,10 +28,11 @@ class Targets(BaseModel):
         return values
 
 
-def _report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,targets=None):
+def _report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,targets=None,market_mode='retrospective'):
     engine=portfolio.reader(engine)
     if not 20<=window<=126:raise ValueError('Risk window must be 20..126')
-    state=portfolio.snapshot(engine,portfolio_id,cutoff=cutoff,owner=owner);positions=state['positions'];total=state['total_value']
+    from backend import market_history
+    state=portfolio.snapshot(engine,portfolio_id,cutoff=cutoff,owner=owner,market_mode=market_mode);positions=state['positions'];total=state['total_value']
     weights={p['ticker']:p['weight'] for p in positions}
     weights['CASH']=state['cash']/total if total else None
     ordered=sorted((v for k,v in weights.items() if k!='CASH' and v is not None),reverse=True)
@@ -44,9 +45,9 @@ def _report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,ta
     days=calendar.index[calendar.index.date<=last][-window-1:]
     if symbols:
         with engine.connect() as connection:
-            rows=connection.execute(select(StockPrice.date,StockPrice.ticker,StockPrice.close).where(StockPrice.ticker.in_(symbols),
+            rows=connection.execute(market_history.closes().where(StockPrice.ticker.in_(symbols),
                 StockPrice.date>=days[0].to_pydatetime(),StockPrice.date<=datetime.combine(last,datetime.max.time())).limit(2600)).mappings().all()
-        frame=pd.DataFrame(rows)
+        frame=pd.DataFrame(market_history.eligible(rows,market_mode,cutoff))
         if not frame.empty:
             closes=frame.pivot(index='date',columns='ticker',values='close').reindex(index=days,columns=symbols)
             closes=closes.where(np.isfinite(closes)&(closes>0));returns=closes.pct_change(fill_method=None).tail(window)
@@ -68,7 +69,7 @@ def _report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,ta
             difference=desired-current if current is not None else None
             differences[symbol]={'current_weight':current,'user_target':desired,'difference':difference,
                 'hypothetical_amount':difference*total if difference is not None and total is not None else None}
-    return {'snapshot_id':state['snapshot_id'],'analysis_cutoff':state['analysis_cutoff'],'weights':weights,
+    return {'market_policy':state['market_policy'],'snapshot_id':state['snapshot_id'],'analysis_cutoff':state['analysis_cutoff'],'weights':weights,
         'sector_allocation':{'unknown_equities':sum(ordered,Decimal(0)) if complete else None,'cash':weights['CASH']},
         'top_three_weight':sum(ordered[:3],Decimal(0)) if complete else None,'top_five_weight':sum(ordered[:5],Decimal(0)) if complete else None,
         'equity_hhi':hhi,'effective_equity_positions':1/hhi if hhi else None,
@@ -80,7 +81,7 @@ def _report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,ta
             'Target differences are arithmetic under explicit user targets, not recommended allocations or executable trades.']}
 
 
-def report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,targets=None):
+def report(engine,portfolio_id,*,cutoff=None,window=60,owner=portfolio.OWNER,targets=None,market_mode='retrospective'):
     with localcontext() as context:
         context.prec=60
-        return _report(engine,portfolio_id,cutoff=cutoff,window=window,owner=owner,targets=targets)
+        return _report(engine,portfolio_id,cutoff=cutoff,window=window,owner=owner,targets=targets,market_mode=market_mode)

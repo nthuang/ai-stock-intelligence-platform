@@ -94,7 +94,11 @@ class Group(Contract):
     conditions: list[Condition]=Field(min_length=1,max_length=10)
 
 
+from backend.market_history import MarketMode, policy
+
+
 class ScreenRequest(Contract):
+    market_mode: MarketMode = 'retrospective'
     universe: Literal['watchlist','custom','demo']='watchlist'
     tickers: list[str]=Field(default_factory=list,max_length=20)
     cutoff: datetime | None=None
@@ -245,6 +249,7 @@ def search(engine,request,*,now=None,deadline=None):
     identities=universe.names(engine);monitored=sorted(identities)
     if request.universe=='demo':
         if os.getenv('DATA_MODE')!='demo': raise ValueError('Synthetic universe requires offline demo mode')
+        if request.market_mode=='strict':raise ValueError('Synthetic prices have no recorded observation times')
         symbols=['DEMO']
     elif request.universe=='custom':
         if not set(request.tickers)<=set(monitored): raise ValueError('Custom universe must be a subset of monitored equities')
@@ -261,20 +266,20 @@ def search(engine,request,*,now=None,deadline=None):
             risk_report=demo_risk(cutoff,request.sessions,request.window)
         else:
             risk_date=as_of
-            if request.cutoff is None:
+            if request.cutoff is None and request.market_mode!='strict':
                 # Current screens reuse the latest stored CLOSED endpoint and label staleness.
                 with engine.connect() as connection:
                     latest=connection.scalar(select(func.max(StockPrice.date)).where(StockPrice.ticker.in_(symbols),
                         StockPrice.date<=datetime.combine(as_of,datetime.max.time())))
                 if latest:risk_date=latest.date()
-            risk_report=quantitative.report(engine,request.benchmark,request.sessions,request.window,as_of=risk_date)
+            risk_report=quantitative.report(engine,request.benchmark,request.sessions,request.window,as_of=risk_date,market_mode=request.market_mode,cutoff=cutoff)
         risk={r['ticker']:r for r in risk_report.get('stocks',[])}
     rows=[]
     for ticker in symbols:
         if time.monotonic()>deadline: raise TimeoutError('Screening computation deadline reached; narrow the universe or metrics')
         values={};warnings=[]
         if 'technical' in domains:
-            data=technical.report(engine,ticker,cutoff=request.cutoff,end=as_of,now=now,synthetic=request.universe=='demo')
+            data=technical.report(engine,ticker,market_mode=request.market_mode,cutoff=request.cutoff,end=as_of,now=now,synthetic=request.universe=='demo')
             values.update(technical_values(data,[k for k in needed if k.startswith('technical.')]))
         if 'fundamental' in domains:
             data=fundamentals.report(engine,ticker,cutoff=request.cutoff,now=cutoff,period=request.period,currency=request.currency,limit=4)
@@ -321,7 +326,7 @@ def search(engine,request,*,now=None,deadline=None):
     identity={'version':VERSION,'request':request.model_dump(mode='json',exclude={'offset','limit','include_excluded'}),
         'cutoff':cutoff.isoformat(),'membership':symbols,'rows':rows}
     digest=sha256(json.dumps(identity,sort_keys=True,default=str,allow_nan=False).encode()).hexdigest()
-    return {'methodology_version':VERSION,'snapshot_id':digest,'analysis_cutoff':cutoff.isoformat(),
+    return {'market_policy':policy(request.market_mode,cutoff),'methodology_version':VERSION,'snapshot_id':digest,'analysis_cutoff':cutoff.isoformat(),
         'universe':{'id':request.universe,'tickers':symbols,'membership_basis':'Current membership, not a historical constituent snapshot.',
             'membership_observed_at':now.isoformat(),'historical_effective_date':None,
             'source':'Fictional offline fixture' if request.universe=='demo' else 'Stored monitored-equity watchlist',
@@ -329,7 +334,7 @@ def search(engine,request,*,now=None,deadline=None):
         'total_candidates':len(rows),'total_matches':len(matches),'rows':matches[request.offset:request.offset+request.limit],
         'excluded':[r for r in rows if not r['matched']] if request.include_excluded else [],
         'limitations':['Research filter matches, not investment recommendations or a quality score.',
-            'Historical queries use current revised price storage, not vintage prices. Current universe membership can introduce survivorship bias.',
+            policy(request.market_mode,cutoff)['notice']+' Current universe membership can introduce survivorship bias.',
             'Current-only valuation quotes are unavailable at explicit historical cutoffs; financial observations require availability by cutoff.',
             'Periods, currencies, stale history and missing coverage must be checked before comparison. No currency conversion.',
             *(['All DEMO prices, statements and benchmark values are fictional.'] if request.universe=='demo' else [])]}

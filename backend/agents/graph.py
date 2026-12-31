@@ -113,6 +113,8 @@ def route_plan(state):
 def direct_answer(state,runtime: Runtime[ExecutionContext]):
     report=report_of(state)
     request=report.request.model_copy(update={'question':report.request.question+' '+' '.join(report.request.companies)})
+    if request.market_mode=='strict' and not request.cutoff:
+        request=request.model_copy(update={'cutoff':report.analysis_cutoff})
     report.direct_answer=jsonable_encoder(answer(runtime.context.engine,request))
     report.status='direct'
     return save(report)
@@ -229,6 +231,7 @@ def synthesis(state,runtime: Runtime[ExecutionContext]):
 
 
 def final_report(state,runtime: Runtime[ExecutionContext]):
+    from backend.market_history import policy
     report=report_of(state);ctx=runtime.context
     report.usage=ctx.budget.usage.model_copy(deep=True)
     if report.plan.route=='workflow':
@@ -243,7 +246,7 @@ def final_report(state,runtime: Runtime[ExecutionContext]):
                 report.warnings.extend(q['warning'] for q in result.data.get('comparison',{}).get('data_quality',[]))
         report.warnings.extend([
             'Model-selected findings are predicate-validated and server-rendered; rejected claims are never displayed.',
-            'Price history uses current stored revisions. Historical research excludes current valuations; current research uses only cached snapshots dated by the captured cutoff.',
+            policy(report.request.market_mode,report.analysis_cutoff)['notice']+' Historical research excludes current valuations; current research uses only cached snapshots dated by the captured cutoff.',
             'Deadline checks are cooperative between reads; running database calls are not forcibly interrupted.',
         ])
     report.elapsed_ms=round((monotonic()-ctx.started)*1000,2)

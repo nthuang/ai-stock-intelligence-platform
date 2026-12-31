@@ -1,4 +1,5 @@
 """Single-owner private endpoints. Public fixtures never query the private engine."""
+from backend.market_history import MarketMode
 from datetime import datetime,timezone
 from decimal import Decimal
 import hmac,os
@@ -44,8 +45,8 @@ def create_portfolio(request:portfolio.CreatePortfolio,owner=Depends(authorize))
 
 @router.get('/portfolios/{portfolio_id}')
 @router.get('/portfolios/{portfolio_id}/holdings')
-def holdings(portfolio_id:UUID,cutoff:datetime|None=None,owner=Depends(authorize)):
-    return invoke(portfolio.snapshot,str(portfolio_id),cutoff=cutoff,owner=owner)
+def holdings(portfolio_id:UUID,cutoff:datetime|None=None,market_mode:MarketMode='retrospective',owner=Depends(authorize)):
+    return invoke(portfolio.snapshot,str(portfolio_id),cutoff=cutoff,market_mode=market_mode,owner=owner)
 
 
 @router.get('/portfolios/{portfolio_id}/transactions')
@@ -79,15 +80,15 @@ def public_fixture(cutoff:datetime|None=None):
 
 @router.get('/portfolios/{portfolio_id}/performance')
 @router.get('/portfolios/{portfolio_id}/risk')
-def performance(portfolio_id:UUID,cutoff:datetime|None=None,start:datetime|None=None,window:int=Query(60,ge=20,le=126),benchmark:str=Query('SPY',pattern='^(SPY|QQQ)$'),owner=Depends(authorize)):
+def performance(portfolio_id:UUID,cutoff:datetime|None=None,market_mode:MarketMode='retrospective',start:datetime|None=None,window:int=Query(60,ge=20,le=126),benchmark:str=Query('SPY',pattern='^(SPY|QQQ)$'),owner=Depends(authorize)):
     from backend.portfolio_performance import report
-    return invoke(report,str(portfolio_id),cutoff=cutoff,start=start,window=window,benchmark=benchmark,owner=owner)
+    return invoke(report,str(portfolio_id),cutoff=cutoff,market_mode=market_mode,start=start,window=window,benchmark=benchmark,owner=owner)
 
 
 @router.get('/portfolios/{portfolio_id}/allocation')
-def allocation(portfolio_id:UUID,cutoff:datetime|None=None,window:int=Query(60,ge=20,le=126),owner=Depends(authorize)):
+def allocation(portfolio_id:UUID,cutoff:datetime|None=None,market_mode:MarketMode='retrospective',window:int=Query(60,ge=20,le=126),owner=Depends(authorize)):
     from backend.portfolio_allocation import report
-    return invoke(report,str(portfolio_id),cutoff=cutoff,window=window,owner=owner)
+    return invoke(report,str(portfolio_id),cutoff=cutoff,market_mode=market_mode,window=window,owner=owner)
 
 
 from backend.portfolio_allocation import Targets
@@ -95,6 +96,7 @@ from pydantic import BaseModel,ConfigDict,Field,field_validator
 
 
 class PortfolioResearch(BaseModel):
+    market_mode:MarketMode='retrospective'
     model_config=ConfigDict(extra='forbid')
     question:str=Field(default='Analyze portfolio historical performance, risk and concentration',min_length=1,max_length=1000)
     cutoff:datetime|None=None
@@ -110,15 +112,15 @@ class PortfolioResearch(BaseModel):
         return value
 
 @router.post('/portfolios/{portfolio_id}/allocation')
-def target_difference(portfolio_id:UUID,request:Targets,cutoff:datetime|None=None,owner=Depends(authorize)):
+def target_difference(portfolio_id:UUID,request:Targets,cutoff:datetime|None=None,market_mode:MarketMode='retrospective',owner=Depends(authorize)):
     from backend.portfolio_allocation import report
-    return invoke(report,str(portfolio_id),cutoff=cutoff,owner=owner,targets=request)
+    return invoke(report,str(portfolio_id),cutoff=cutoff,market_mode=market_mode,owner=owner,targets=request)
 
 
 @router.post('/portfolios/{portfolio_id}/research')
 def research(portfolio_id:UUID,request:PortfolioResearch,owner=Depends(authorize)):
     from backend.portfolio_research import run
-    result=invoke(run,str(portfolio_id),request.question,cutoff=request.cutoff,owner=owner)
+    result=invoke(run,str(portfolio_id),request.question,cutoff=request.cutoff,market_mode=request.market_mode,owner=owner)
     return result
 
 
@@ -133,8 +135,8 @@ def research_stream(portfolio_id:UUID,request:PortfolioResearch,owner=Depends(au
     with engine.connect() as connection:
         try:portfolio.get(connection,portfolio_id,owner)
         except LookupError:raise HTTPException(404,'Portfolio not found') from None
-    def runner(database,validated,**kwargs):return run(database,str(portfolio_id),validated.question,cutoff=validated.cutoff,owner=owner,**kwargs)
-    return response(engine,ResearchRequest(question=request.question,cutoff=request.cutoff,domains=['risk']),runner=runner)
+    def runner(database,validated,**kwargs):return run(database,str(portfolio_id),validated.question,cutoff=validated.cutoff,market_mode=validated.market_mode,owner=owner,**kwargs)
+    return response(engine,ResearchRequest(question=request.question,market_mode=request.market_mode,cutoff=request.cutoff,domains=['risk']),runner=runner)
 
 
 @router.post('/portfolio-demo/research/stream')
@@ -147,6 +149,6 @@ def demo_research_stream(request:PortfolioResearch):
     cutoff=min(request.cutoff or datetime.now(timezone.utc),datetime(2026,6,30,23,59,tzinfo=timezone.utc))
     def runner(unused,validated,**kwargs):
         engine=database()
-        try:return run(engine,ID,validated.question,cutoff=validated.cutoff,owner=OWNER,synthetic=True,**kwargs)
+        try:return run(engine,ID,validated.question,cutoff=validated.cutoff,market_mode=validated.market_mode,owner=OWNER,synthetic=True,**kwargs)
         finally:engine.dispose()
-    return response(None,ResearchRequest(question=request.question,cutoff=cutoff,domains=['risk']),runner=runner)
+    return response(None,ResearchRequest(question=request.question,market_mode=request.market_mode,cutoff=cutoff,domains=['risk']),runner=runner)

@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 from sqlalchemy import select, func
 
-from backend.models import StockPrice
+from backend.market_history import policy, eligible
+from backend.models import StockPrice, StockObservation
 from backend.market_calendar import year_schedule
 from backend.universe import names, BENCHMARKS
 
@@ -104,7 +105,12 @@ def metrics(frame, tickers, benchmark, *, sessions=21, window=60, as_of=None):
             'methodology': 'Unadjusted Close price returns, not total returns. 252 sessions/year; sample standard deviation; Sharpe risk-free rate 0. No gap filling. Beta/correlation require the full common rolling window. Volume and Z-score baselines exclude today.'}
 
 
-def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None):
+def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None, *, market_mode='retrospective', cutoff=None):
+    basis = policy(market_mode, cutoff)
+    if market_mode == 'strict':
+        from backend.screening import closed_session
+        end = closed_session(cutoff)
+        as_of = min(pd.Timestamp(as_of).date(), end) if as_of else end
     from backend.public_demo import active
     if active():benchmark={'SPY':'DEMO_BENCH','QQQ':'EDU_BENCH'}.get(benchmark,benchmark)
     tickers = list(names(engine))
@@ -112,12 +118,16 @@ def report(engine, benchmark='SPY', sessions=21, window=60, as_of=None):
     with engine.connect() as connection:
         latest = as_of or connection.scalar(select(func.max(table.c.date)).where(table.c.ticker.in_(tickers)))
         if latest is None:
-            return metrics(pd.DataFrame(), tickers, benchmark)
+            return dict(metrics(pd.DataFrame(), tickers, benchmark), market_policy=basis)
         latest = pd.Timestamp(latest).to_pydatetime()
-        rows = connection.execute(select(table.c.date, table.c.ticker, table.c.close, table.c.volume).where(
+        rows = connection.execute(select(table.c.date, table.c.ticker, table.c.close, table.c.volume,
+            StockObservation.observed_at).outerjoin(StockObservation.__table__,
+            (StockObservation.date == table.c.date) & (StockObservation.ticker == table.c.ticker)).where(
             table.c.ticker.in_([*tickers, benchmark]), table.c.date <= latest,
             table.c.date >= latest - timedelta(days=400))).mappings().all()
-    return metrics(pd.DataFrame(rows), tickers, benchmark, sessions=sessions, window=window, as_of=latest)
+    rows = eligible(rows, market_mode, cutoff)
+    result = metrics(pd.DataFrame(rows), tickers, benchmark, sessions=sessions, window=window, as_of=latest)
+    return dict(result, market_policy=basis)
 
 
 def question_answer(question, data, companies):

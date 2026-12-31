@@ -105,7 +105,7 @@ const ObservatoryOverview = (() => {
     market(data,state){records=data;health=state;el('overview-chart').dataset.key='';ticker=ticker||el('ticker').value;show();document.dispatchEvent(new Event('market-ready'));},
     risk(data){risks=data;show();},
     financial(data,params){if(!params.has('cutoff')&&params.get('period')==='annual'){financials.set(data.ticker,data);show();}},
-    technical(data,params){if(!['cutoff','end','start','synthetic'].some(k=>params.has(k))){technicals.set(data.ticker,data);show();}},
+    technical(data,params){if(params.get('market_mode')!=='strict'&&!['cutoff','end','start','synthetic'].some(k=>params.has(k))){technicals.set(data.ticker,data);show();}},
     news(ticker,summary){news.set(ticker,summary);show();},
     select(symbol){ticker=symbol;show();},
     resize(){el('overview-chart').dataset.key='';show();},

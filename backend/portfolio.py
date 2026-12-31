@@ -157,7 +157,8 @@ def append(engine,portfolio_id,request,*,owner=OWNER,preview=False):
     return {'transaction':row,'replayed':False,'preview':preview,'resulting_book':ledger}
 
 
-def _snapshot(engine,portfolio_id,*,cutoff=None,owner=OWNER):
+def _snapshot(engine,portfolio_id,*,cutoff=None,owner=OWNER,market_mode='retrospective'):
+    from backend.market_history import eligible, policy
     engine=reader(engine)
     cutoff=cutoff or datetime.now(timezone.utc)
     if cutoff.tzinfo is None or cutoff>datetime.now(timezone.utc):raise ValueError('Aware nonfuture cutoff required')
@@ -166,9 +167,10 @@ def _snapshot(engine,portfolio_id,*,cutoff=None,owner=OWNER):
         portfolio=get(connection,portfolio_id,owner);rows=transactions(connection,portfolio_id,cutoff)
         ledger=book([r['payload'] for r in rows]);last=closed_session(cutoff)
         for position in ledger['positions']:
-            price=connection.execute(select(StockPrice.date,StockPrice.close,StockObservation.observed_at).outerjoin(StockObservation,
+            candidates=connection.execute(select(StockPrice.date,StockPrice.close,StockObservation.observed_at).outerjoin(StockObservation,
                 (StockObservation.ticker==StockPrice.ticker)&(StockObservation.date==StockPrice.date)).where(StockPrice.ticker==position['ticker'],
-                StockPrice.date<=datetime.combine(last,datetime.max.time())).order_by(StockPrice.date.desc()).limit(1)).mappings().first()
+                StockPrice.date<=datetime.combine(last,datetime.max.time())).order_by(StockPrice.date.desc()).limit(1500 if market_mode=='strict' else 1)).mappings().all()
+            price=next(iter(eligible(candidates,market_mode,cutoff)),None)
             value=Decimal(str(price['close'])) if portfolio['currency']=='USD' and price and math.isfinite(price['close']) and price['close']>0 else None
             position.update(price=value,price_date=price['date'].date().isoformat() if value is not None else None,
                 observed_at=utc(price['observed_at']).isoformat() if price and price['observed_at'] else None,
@@ -179,19 +181,19 @@ def _snapshot(engine,portfolio_id,*,cutoff=None,owner=OWNER):
     complete=all(p['market_value'] is not None for p in ledger['positions'])
     total=ledger['cash']+sum((p['market_value'] for p in ledger['positions']),ZERO) if complete else None
     for position in ledger['positions']:position['weight']=position['market_value']/total if total and position['market_value'] is not None else None
-    return {'portfolio':portfolio,'analysis_cutoff':cutoff.isoformat(),'methodology_version':VERSION,
-        'snapshot_id':digest([VERSION,portfolio,[(r['id'],r['fingerprint']) for r in rows],ledger]),
+    return {'market_policy':policy(market_mode,cutoff),'portfolio':portfolio,'analysis_cutoff':cutoff.isoformat(),'methodology_version':VERSION,
+        'snapshot_id':digest([VERSION,policy(market_mode,cutoff),portfolio,[(r['id'],r['fingerprint']) for r in rows],ledger]),
         'status':'indicative' if complete else 'incomplete_prices',**ledger,'total_value':total,
         'corporate_actions_status':'unverified; no complete automatic action history is stored',
         'investment_gain':total-ledger['net_contributions'] if total is not None else None,
         'limitations':['FIFO cost basis includes buy fees; sell fees reduce realized proceeds. Investment accounting, not tax reporting.',
             'Append-only user ledger; no edits/deletes. Backdated entries replay and must remain valid at every step.',
             'Stored Yahoo close history is revised/split-adjusted. Corporate-action coverage is incomplete; manual splits adjust shares/basis only.',
-            'Historical reconstruction uses currently entered transactions and revised prices, not an as-known vintage ledger.',
+            policy(market_mode,cutoff)['notice']+' Currently entered transactions do not reconstruct a vintage ledger.',
             'Latest available closed prices can be stale; missing prices make portfolio totals unavailable. No FX conversion.']}
 
 
-def snapshot(engine,portfolio_id,*,cutoff=None,owner=OWNER):
+def snapshot(engine,portfolio_id,*,cutoff=None,owner=OWNER,market_mode='retrospective'):
     with localcontext() as context:
         context.prec=60
-        return _snapshot(engine,portfolio_id,cutoff=cutoff,owner=owner)
+        return _snapshot(engine,portfolio_id,cutoff=cutoff,owner=owner,market_mode=market_mode)

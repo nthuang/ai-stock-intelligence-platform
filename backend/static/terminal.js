@@ -24,7 +24,7 @@ function refreshWorkspace(route){
       if(financial?ObservatoryOverview.hasFinancial(symbol):ObservatoryOverview.hasTechnical(symbol))continue;
       if(el(key+'-ticker').value!==symbol)continue;
       const filtered=el(key+'-cutoff').value||(financial?el('fundamental-period').value!=='annual':
-        el('technical-start').value||el('technical-end').value||el('technical-synthetic').checked);
+        el('technical-market-mode').value==='strict'||el('technical-start').value||el('technical-end').value||el('technical-synthetic').checked);
       if(!filtered){
         if(needsLoad.has(key))financial?loadFundamentals():loadTechnical();
       }else if(isPublic||symbol!=='DEMO'||financial){
@@ -212,6 +212,8 @@ function configure(){
   });
   const compareSettings=disclosure('Comparison period, currency and historical cutoff');
   el('compare-run').after(compareSettings);
+  compareSettings.append(el('compare-market-mode').closest('label'));
+  el('compare-market-mode').onchange=clearComparison;
   for(const id of ['val-period','val-currency','val-cutoff']){
     const original=el(id),label=original.closest('label').cloneNode(true),control=label.querySelector('input,select');
     control.id=id.replace('val-','compare-');compareSettings.append(label);

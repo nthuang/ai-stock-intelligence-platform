@@ -56,7 +56,7 @@ class ToolRegistry:
 
     def execute(self, domain, call):
         call = self.validate_call(domain,call)
-        key = (call.name, tuple(sorted(call.companies)),call.query,call.accession,call.section,tuple(call.accessions))
+        key = (self.state.request.market_mode, self.state.analysis_cutoff, call.name, tuple(sorted(call.companies)),call.query,call.accession,call.section,tuple(call.accessions))
         try:
             self.budget.reserve(domain, tool=key not in self.cache)
             if key in self.cache:
@@ -171,7 +171,7 @@ class ToolRegistry:
                 data=risk(cutoff,request.sessions,request.window)
             else:
                 data = quantitative.report(self.engine,request.benchmark,request.sessions,request.window,
-                                           as_of=closed_session(cutoff))
+                                           as_of=closed_session(cutoff),market_mode=request.market_mode,cutoff=cutoff)
             data['data_quality'] = [q for q in data.get('data_quality',[]) if q['ticker'] in call.companies]
             data['stocks'] = [row for row in data.get('stocks',[]) if row['ticker'] in call.companies]
             data['correlations'] = {ticker:{other:value for other,value in values.items() if other in call.companies}
@@ -180,16 +180,16 @@ class ToolRegistry:
         kind = OWNERS[call.name]
         result = {}
         for ticker in call.companies:
-            key = (kind,ticker)
+            key = (kind,ticker,request.market_mode,cutoff)
             if key not in self.reports:
                 if kind == 'technical':
-                    self.reports[key] = technical.report(self.engine,ticker,cutoff=cutoff,synthetic=request.technical_demo)
+                    self.reports[key] = technical.report(self.engine,ticker,cutoff=cutoff,market_mode=request.market_mode,synthetic=request.technical_demo)
                 else:
                     self.reports[key] = fundamentals.report(self.engine,ticker,cutoff=cutoff if request.cutoff else None,
                                                            now=cutoff,period=request.period,limit=4)
             report = self.reports[key]
             if kind == 'technical':
-                fields = ('ticker','status','latest','methodology','availability','analysis_cutoff','observations','synthetic','parameters')
+                fields = ('market_policy','ticker','status','latest','methodology','availability','analysis_cutoff','observations','synthetic','parameters')
                 output = {field:report.get(field) for field in fields}
                 analysis=report.get('analysis') or {}
                 output['analysis']={**analysis,'pivots':analysis.get('pivots',[])[-20:],

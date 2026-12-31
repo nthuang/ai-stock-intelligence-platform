@@ -1,5 +1,6 @@
 """Model may organize validated findings; the server owns final claims and numbers."""
 from backend.agents import provider
+from backend.market_history import policy
 
 
 def synthesize(engine,state,budget,*,complete=provider.complete):
@@ -31,14 +32,15 @@ def synthesize(engine,state,budget,*,complete=provider.complete):
     from backend import universe
     companies=universe.names(engine)
     companies['DEMO']='DEMO Learning Company (synthetic)'
-    return {'company_overview':[{'ticker':ticker,'name':companies.get(ticker,ticker),'identity_basis':'current monitored identity, not a historical business profile'} for ticker in state.plan.companies],
+    basis=policy(state.request.market_mode,state.analysis_cutoff)
+    return {'market_policy':basis,'company_overview':[{'ticker':ticker,'name':companies.get(ticker,ticker),'identity_basis':'current monitored identity, not a historical business profile'} for ticker in state.plan.companies],
         'origin':origin,'objective':state.request.question,'companies':state.plan.companies,
         'sections':{domain:[by_id[i].model_dump(mode='json') for i in order if by_id[i].domain==domain] for domain in state.plan.domains},
         'potential_strengths':strengths,'risks_and_weaknesses':weaknesses,'conflicting_observations':conflicts, 'mixed_observations':mixed,
         'verified_details':verified_details(state,findings),
         'missing_information':[e.id for e in state.evidence if not e.available], 'partial_failures':unavailable,
         'uncertainties':['Historical associations and technical signals do not establish future returns.',
-            'Fiscal periods can differ between companies. Price replay uses current stored revisions.',
+            'Fiscal periods can differ between companies. '+basis['notice'],
             'News excerpts are incomplete accounts; validated citations alone do not prove a causal explanation.'],
         'analysis_cutoff':state.analysis_cutoff.isoformat(),
         'filing_snapshot':state.filing_snapshot,

@@ -27,6 +27,8 @@ class ResearchRequest(AskRequest):
 
     @model_validator(mode='after')
     def valuation_scope(self):
+        if self.technical_demo and self.market_mode=='strict':
+            raise ValueError('Synthetic prices have no recorded observation times')
         if self.sentiment is not None:raise ValueError('Use /ask for typed sentiment statistics; research uses its explicit company scope')
         if self.sentiment_demo:
             import os

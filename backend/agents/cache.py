@@ -22,7 +22,7 @@ def key_for(state):
                     and not (field=='diagnostics' and k in ('embedding_ms','elapsed_ms'))}
         if isinstance(value,list): return [stable(v) for v in value]
         return value
-    return digest(['agent-report-langgraph-v2',VERSION,VALUATION_VERSION,ai_summary.GROQ_MODEL,state.request.model_dump(mode='json'),
+    return digest(['agent-report-market-policy-v3',VERSION,VALUATION_VERSION,ai_summary.GROQ_MODEL,state.request.model_dump(mode='json'),
                    state.filing_snapshot,state.analysis_cutoff.isoformat() if state.filing_snapshot else None,
                    stable([r.model_dump(mode='json') for r in state.results])])
 

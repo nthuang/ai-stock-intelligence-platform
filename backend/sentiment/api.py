@@ -9,7 +9,11 @@ from backend.sentiment.inference import MODEL_VERSION,MANIFEST
 router=APIRouter(prefix='/sentiment',tags=['Financial sentiment'])
 
 
+from backend.market_history import MarketMode, policy
+
+
 class SentimentQuery(BaseModel):
+    market_mode:MarketMode='retrospective'
     model_config=ConfigDict(extra='forbid')
     companies:list[str]=Field(min_length=1,max_length=4)
     start:datetime|None=None
@@ -32,10 +36,11 @@ def query(engine,request):
     elif not set(request.companies)<=set(names(engine)):raise ValueError('Select up to four monitored equities')
     if len(set(request.companies))!=len(request.companies):raise ValueError('Duplicate companies')
     result=service.report(engine,request.companies,start=start,cutoff=cutoff,strict=request.strict,rolling=request.rolling,synthetic=request.synthetic)
+    result['market_policy']=policy(request.market_mode,cutoff)
     if result.get('articles'):
-        prices=service.price_context(engine,request.companies,start=start,cutoff=cutoff,synthetic=request.synthetic)
+        prices=service.price_context(engine,market_mode=request.market_mode,tickers=request.companies,start=start,cutoff=cutoff,synthetic=request.synthetic)
         for company in result['companies']:company['stored_close_context']=prices[company['ticker']]
-        result['limitations'].append('Price context uses current revised stored closes, not as-known historical prices. Gaps are not filled; aligned charts are descriptive, not causation or predictive evidence.')
+        result['limitations'].append(result['market_policy']['notice']+' Gaps are not filled; aligned charts are descriptive, not causation or predictive evidence.')
     return result
 
 

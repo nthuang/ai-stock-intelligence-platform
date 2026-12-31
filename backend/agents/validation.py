@@ -26,6 +26,8 @@ def evidence_for(results):
     def add(domain,company,metric,value,units,period,**extra):
         if isinstance(value,bool) or isinstance(value,float) and not math.isfinite(value):
             return
+        if domain in ('risk','technical') and data.get('market_policy'):
+            extra.setdefault('provenance', {})['market_policy'] = data['market_policy']
         body=dict(domain=domain,company=company,metric=metric,value=value,unit=units,
                   period=str(period or 'unknown'),available=value is not None,**extra)
         item=Evidence(id='ev_'+digest([VERSION,body])[:24],**body)
@@ -140,7 +142,7 @@ def evidence_for(results):
                                         'price_basis':(data.get('methodology') or technical.METHOD)['price_basis']})
                 for event in data.get('events',[])[-10:]:
                     add('technical',ticker,'crossover_event',str(event),'event',event.get('date'),
-                        provenance={'methodology':technical.METHOD['cutoff']},definition='Historical event; not a trading recommendation.')
+                        provenance={'methodology':(data.get('methodology') or technical.METHOD)['cutoff']},definition='Historical event; not a trading recommendation.')
             elif result.domain=='fundamental':
                 for row in [data,*(data.get('history') or [])]:
                     for metric,calc in (row.get('metrics') or {}).items():

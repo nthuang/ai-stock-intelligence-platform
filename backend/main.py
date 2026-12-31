@@ -18,6 +18,7 @@ from backend.models import StockPrice, StockObservation
 from backend.refresh import market_refresh
 from backend.schemas import AskRequest, AskResponse, HealthResponse, MoversResponse, StockRecord, SummaryResponse
 from backend.research import research
+from backend.market_history import MarketMode, eligible, derive
 from backend.news import COMPANIES, analysis_cutoff, publication_time
 from backend.market_calendar import session_bounds, market_state
 from backend.operations import snapshot as operational_snapshot
@@ -129,9 +130,15 @@ async def database_error(request: Request, exc: SQLAlchemyError):
 
 def query_records(*, ticker: str | None = None, latest: bool = False,
                   signals: bool = False, limit: int = 50, offset: int = 0,
-                  start: date | None = None, end: date | None = None, refresh: bool = True) -> list[dict]:
-    if refresh:
+                  start: date | None = None, end: date | None = None, refresh: bool = True, market_mode: MarketMode = 'retrospective', cutoff=None) -> list[dict]:
+    if refresh and cutoff is None and market_mode=='retrospective':
         market_refresh.ensure()
+    if cutoff is not None or market_mode=='strict':
+        from backend.screening import closed_session
+        cutoff = cutoff or datetime.now(timezone.utc)
+        if cutoff.tzinfo is None or cutoff > datetime.now(timezone.utc):
+            raise HTTPException(422,'Use a timezone-aware past cutoff')
+        end = min(end or cutoff.date(),closed_session(cutoff))
     observations = StockObservation.__table__
     statement = select(prices, observations.c.observed_at).outerjoin(
         observations, (prices.c.date == observations.c.date) & (prices.c.ticker == observations.c.ticker))
@@ -139,18 +146,20 @@ def query_records(*, ticker: str | None = None, latest: bool = False,
     statement = statement.where(prices.c.ticker.in_(monitored))
     if ticker:
         statement = statement.where(prices.c.ticker == ticker.upper())
-    if latest:
-        statement = statement.where(prices.c.date == select(func.max(prices.c.date)).where(prices.c.ticker.in_(monitored)).scalar_subquery())
-    if signals:
-        statement = statement.where(prices.c.signal.in_(["BIG_GAIN", "BIG_DROP"]))
-    if start:
-        statement = statement.where(prices.c.date >= datetime.combine(start, datetime.min.time()))
     if end:
         statement = statement.where(prices.c.date <= datetime.combine(end, datetime.max.time()))
-    statement = statement.order_by(prices.c.date.desc(), prices.c.ticker).limit(limit).offset(offset)
+    statement = statement.order_by(prices.c.date.desc(), prices.c.ticker)
     with engine.connect() as connection:
         rows = connection.execute(statement).mappings().all()
-    records = [dict(row) for row in rows]
+    records = [dict(row) for row in eligible(rows,market_mode,cutoff)]
+    derive(records, preserve_initial_signal=not (start or end or cutoff))
+    if latest and records:
+        records = [r for r in records if r['date']==records[0]['date']]
+    if signals:
+        records = [r for r in records if r['signal'] in ('BIG_GAIN','BIG_DROP')]
+    if start:
+        records = [r for r in records if r['date'].date() >= start]
+    records = records[offset:offset+limit]
     for record in records:
         observed = record.get('observed_at')
         if observed is not None and observed.tzinfo is None:
@@ -226,10 +235,10 @@ def system_status():
 def get_stocks(ticker: str | None = Query(default=None, min_length=1, max_length=12),
                limit: int = Query(default=50, ge=1, le=1000),
                offset: int = Query(default=0, ge=0), start: date | None = None,
-               end: date | None = None):
+               end: date | None = None, market_mode: MarketMode = 'retrospective', cutoff: datetime | None = None):
     if start and end and start > end:
         raise HTTPException(status_code=422, detail="start must be on or before end")
-    return query_records(ticker=ticker, limit=limit, offset=offset, start=start, end=end)
+    return query_records(ticker=ticker, limit=limit, offset=offset, start=start, end=end, market_mode=market_mode, cutoff=cutoff)
 
 
 @app.get("/tickers", response_model=dict[str, list[str]])
@@ -347,6 +356,7 @@ def ask(request: AskRequest):
     if request.sentiment:
         from backend.sentiment.api import query
         spec=request.sentiment
+        if request.market_mode=='strict':spec=spec.model_copy(update={'market_mode':'strict'})
         if request.cutoff:
             if spec.cutoff and spec.cutoff!=request.cutoff:raise HTTPException(422,'Sentiment and question cutoffs must agree')
             spec=spec.model_copy(update={'cutoff':request.cutoff})
@@ -363,6 +373,8 @@ def ask(request: AskRequest):
     deterministic = answer(engine, request)
     if deterministic is not None:
         return deterministic
+    if request.cutoff or request.market_mode=='strict':
+        raise HTTPException(422,'Choose a supported historical price, risk or screening question')
     from backend.research import NEWS_QUESTION
     rows = (latest_records() if NEWS_QUESTION.search(request.question) else
             query_records(latest=True, limit=1000, refresh=False))
@@ -483,7 +495,7 @@ def remove_watchlist(ticker: str):
 
 
 @app.get('/analytics')
-def analytics(benchmark: Literal['SPY', 'QQQ'] = 'SPY',
+def analytics(market_mode: MarketMode = 'retrospective', cutoff: datetime | None = None, benchmark: Literal['SPY', 'QQQ'] = 'SPY',
               sessions: int = Query(21, ge=1, le=126, description='Cumulative return/drawdown period in exchange sessions; requires sessions + 1 prices'),
               window: int = Query(60, ge=20, le=126, description='Full rolling return window for volatility, beta, correlation and Sharpe')):
     """Computed price returns, relative percentage points, risk and anomalies.
@@ -493,27 +505,47 @@ def analytics(benchmark: Literal['SPY', 'QQQ'] = 'SPY',
     Z-score baselines use the preceding 20 sessions, excluding the current bar.
     Latest bars may be provisional; ETF returns are proxies, not index returns.
     """
-    market_refresh.ensure()
-    return quantitative.report(engine, benchmark, sessions, window)
+    if cutoff is None and market_mode=='retrospective':
+        market_refresh.ensure()
+    else:
+        cutoff = cutoff or datetime.now(timezone.utc)
+        if cutoff.tzinfo is None or cutoff > datetime.now(timezone.utc):
+            raise HTTPException(422,'Use a timezone-aware past cutoff')
+    from backend.screening import closed_session
+    return quantitative.report(engine, benchmark, sessions, window, market_mode=market_mode,
+                               cutoff=cutoff, as_of=closed_session(cutoff) if cutoff else None)
 
 
 @app.get('/benchmarks')
-def benchmarks():
+def benchmarks(market_mode: MarketMode = 'retrospective', cutoff: datetime | None = None):
     """Benchmark snapshots are separate from monitored equity/alert responses."""
-    market_refresh.ensure()
+    from backend.market_history import policy
+    from backend.screening import closed_session
+    if cutoff is None and market_mode == 'retrospective':
+        market_refresh.ensure()
+    else:
+        cutoff = cutoff or datetime.now(timezone.utc)
+        if cutoff.tzinfo is None or cutoff > datetime.now(timezone.utc):
+            raise HTTPException(422, 'Use a timezone-aware past cutoff')
+    obs = StockObservation.__table__
     with engine.connect() as connection:
         rows = []
         for ticker, name in universe.benchmark_names().items():
-            record = connection.execute(select(prices).where(prices.c.ticker == ticker)
-                                        .order_by(prices.c.date.desc()).limit(1)).mappings().first()
+            statement = select(prices, obs.c.observed_at).outerjoin(obs,
+                (prices.c.ticker == obs.c.ticker) & (prices.c.date == obs.c.date)).where(prices.c.ticker == ticker)
+            if cutoff:
+                statement = statement.where(prices.c.date <= datetime.combine(closed_session(cutoff),datetime.max.time()))
+            stored = connection.execute(statement.order_by(prices.c.date.desc()).limit(1500)).mappings().all()
+            values = derive([dict(r) for r in eligible(stored,market_mode,cutoff)])
+            record = values[0] if values else None
             rows.append({'ticker': ticker, 'name': name, 'status': 'ok' if record else 'unavailable',
                          'latest': StockRecord.model_validate(dict(record)).model_dump(by_alias=True, mode='json') if record else None})
-    return {'benchmarks': rows}
+    return {'benchmarks': rows, 'market_policy': policy(market_mode,cutoff)}
 
 
 @app.get('/technical/{ticker}')
 def technical_analysis(ticker: str, start: date | None = None, end: date | None = None,
-                       cutoff: datetime | None = None,synthetic:bool=False,
+                       cutoff: datetime | None = None,synthetic:bool=False,market_mode:MarketMode='retrospective',
                        stochastic:int=Query(default=14,ge=5,le=63),cci:int=Query(default=20,ge=5,le=63),
                        roc:int=Query(default=12,ge=1,le=63),pivot_window:int=Query(default=2,ge=1,le=5),
                        tolerance:float=Query(default=.02,ge=.005,le=.05)):
@@ -527,7 +559,10 @@ def technical_analysis(ticker: str, start: date | None = None, end: date | None 
         raise HTTPException(status_code=422, detail='cutoff must be timezone-aware and not in the future')
     # Read stored history even when a provider is down; freshness is explicit.
     if synthetic and (ticker!='DEMO' or os.getenv('DATA_MODE')!='demo'):raise HTTPException(422,'Synthetic technical data is DEMO-only in offline mode')
-    result = report(engine, ticker, start=start, end=end, cutoff=cutoff,synthetic=synthetic,
+    if market_mode=='strict':
+        if synthetic:raise HTTPException(422,'Synthetic prices have no observation times')
+        cutoff = cutoff or datetime.now(timezone.utc)
+    result = report(engine, ticker, start=start, market_mode=market_mode, end=end, cutoff=cutoff,synthetic=synthetic,
                     parameters={'stochastic':stochastic,'cci':cci,'roc':roc},structure_parameters={'pivot_window':pivot_window,'tolerance':tolerance})
     result['refresh'] = market_refresh.status()
     from backend.public_demo import active as public_active
@@ -535,7 +570,7 @@ def technical_analysis(ticker: str, start: date | None = None, end: date | None 
         from backend.technical_demo import risk
         result['quantitative_context']=risk(cutoff or datetime.now(timezone.utc))
     else:
-        result['quantitative_context'] = (quantitative.report(engine, as_of=result['latest']['date'])
+        result['quantitative_context'] = (quantitative.report(engine, as_of=result['latest']['date'],market_mode=market_mode,cutoff=cutoff)
                                         if result['latest'] else {'status': 'unavailable'})
     return result
 

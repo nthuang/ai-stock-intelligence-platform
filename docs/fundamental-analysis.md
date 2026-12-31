@@ -259,8 +259,9 @@ stored fact mutation or accounting backfill was performed. See the
 - Cached replay yielded MSFT FY 155.237 / 3.051 = 50.88× and September
   quarter 45.915 / 0.870 = 52.78×. NVDA FY 130.387 / 0.259 = 503.42×
   and October quarter 77.520 / 0.399 = 194.29×. Amounts in USD billions.
-  AAPL lacks compatible expense. The existing pilot still shows missing
-  coverage until a separate normalization backfill or future refresh.
+  AAPL lacks compatible expense. The [December 29 cached backfill](research-development-handoff.md#cached-interest-backfill-completed)
+  persisted the 62 missing observations in the recovery pilot. Stored reports
+  and the dashboard now reproduce both MSFT and NVDA ratios. AAPL remains unavailable.
 - AAPL year-end CommercialPaper $1.997B and LongTermDebtCurrent $9.906B
   are separately reported components. MSFT reports $9.227B of current
   maturities at June year-end and $4.391B in September. No mapped total

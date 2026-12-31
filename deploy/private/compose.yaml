@@ -1,0 +1,63 @@
+name: observatory-private
+services:
+  db:
+    image: observatory-private-postgres:17.12-vector0.8.2
+    pull_policy: never
+    restart: unless-stopped
+    network_mode: none
+    # Only the local postgres OS account administers the server. TCP is disabled.
+    entrypoint: ["/bin/sh", "-ec", 'export POSTGRES_PASSWORD="$$(openssl rand -hex 32)"; exec docker-entrypoint.sh postgres -c listen_addresses=']
+    environment:
+      POSTGRES_INITDB_ARGS: --locale=en_US.utf8 --encoding=UTF8 --auth-local=peer --auth-host=scram-sha-256
+    volumes:
+      - data:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+    healthcheck:
+      test: ["CMD", "gosu", "postgres", "psql", "-XAt", "-d", "postgres", "-c", "SELECT 1"]
+      interval: 15s
+      start_period: 15s
+      timeout: 4s
+      retries: 20
+  api:
+    image: observatory-private-api:equity-20261230-stored
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18001:8000"
+    volumes:
+      - socket:/var/run/postgresql:ro
+      - keys:/srv/keys
+    environment:
+      DATABASE_URL: postgresql+psycopg2://appuser@/stock_db?host=/var/run/postgresql
+      PYTHON_DOTENV_DISABLED: "1"
+      DATA_MODE: stored
+      DEPLOYMENT_MODE: local
+      RESEARCH_LLM_ENABLED: "false"
+      PORTFOLIO_LLM_ENABLED: "false"
+      RESEARCH_CHECKPOINTS_ENABLED: "false"
+      NEWS_ENABLED: "false"
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      FILING_RAG_ENABLED: "true"
+      FILING_MODEL_DIRECTORY: /models/bge-small
+      SENTIMENT_MODEL_DIRECTORY: /models/financial-tone
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health',timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 5
+networks:
+  default:
+    # Desktop does not publish loopback ports on internal-only bridges.
+    driver: bridge
+    name: observatory-private_loopback
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+volumes:
+  data:
+  socket:
+  keys:
