@@ -20,11 +20,16 @@
         "Covariance contributions use current weights and complete common price returns. They are hypothetical current-weight risk estimates, not realized historical attribution.",
         "Target differences are arithmetic under explicit user targets, not recommended allocations or executable trades."
       ],
+      "market_policy": {
+        "market_mode": "retrospective",
+        "notice": "Retrospective session analysis uses current stored revisions. Historical versions may differ.",
+        "observation_cutoff": null
+      },
       "sector_allocation": {
         "cash": "0.613865084331077046476476996536533423462117096060021206325309",
         "unknown_equities": "0.386134915668922953523523003463466576537882903939978793674691"
       },
-      "snapshot_id": "6dc22347040eeabe64d559bdb9736ddd75b2bc265a1e16c95704a22a3dd26b36",
+      "snapshot_id": "75464d6c4858000e9e21c7e5a0a2383aa544e6dbb005fae9a3fc4fdf6c422b7b",
       "top_five_weight": "0.386134915668922953523523003463466576537882903939978793674691",
       "top_three_weight": "0.386134915668922953523523003463466576537882903939978793674691",
       "user_target_differences": {},
@@ -45,9 +50,14 @@
       "FIFO cost basis includes buy fees; sell fees reduce realized proceeds. Investment accounting, not tax reporting.",
       "Append-only user ledger; no edits/deletes. Backdated entries replay and must remain valid at every step.",
       "Stored Yahoo close history is revised/split-adjusted. Corporate-action coverage is incomplete; manual splits adjust shares/basis only.",
-      "Historical reconstruction uses currently entered transactions and revised prices, not an as-known vintage ledger.",
+      "Retrospective session analysis uses current stored revisions. Historical versions may differ. Currently entered transactions do not reconstruct a vintage ledger.",
       "Latest available closed prices can be stale; missing prices make portfolio totals unavailable. No FX conversion."
     ],
+    "market_policy": {
+      "market_mode": "retrospective",
+      "notice": "Retrospective session analysis uses current stored revisions. Historical versions may differ.",
+      "observation_cutoff": null
+    },
     "methodology_version": "decimal-fifo-portfolio-v1",
     "net_contributions": "11000",
     "performance": {
@@ -68,11 +78,16 @@
         "Sharpe/Sortino assume zero risk-free rate, sample volatility and 252 sessions/year. Beta requires a full common benchmark window.",
         "XIRR uses actual timestamps/365-day years, bounded bisection, and rejects nonconventional sign patterns; no unique solution is presumed."
       ],
+      "market_policy": {
+        "market_mode": "retrospective",
+        "notice": "Retrospective session analysis uses current stored revisions. Historical versions may differ.",
+        "observation_cutoff": null
+      },
       "methodology_version": "portfolio-daily-performance-v1",
       "money_weighted_return": {
         "iterations": 43,
         "status": "converged",
-        "value_pct": 4.718543742299515,
+        "value_pct": 4.7185437423,
         "year_basis": 365
       },
       "net_external_flows": "11000",
@@ -1198,7 +1213,7 @@
           "value": "11245.14193134495270"
         }
       ],
-      "snapshot_id": "415484a62f181e265eee4f1cf56792db9e9c0567d6678ed45ea42734c64cadfc",
+      "snapshot_id": "827eddbd30e81a9ae42ec6d7a15c36ed10565900e2c6813e99e7d6061d2bdfe9",
       "start": "2026-01-02",
       "status": "indicative",
       "time_weighted_return_pct": 2.2570905687941956,
@@ -1233,7 +1248,7 @@
       }
     ],
     "realized_pnl": "8.875",
-    "snapshot_id": "6dc22347040eeabe64d559bdb9736ddd75b2bc265a1e16c95704a22a3dd26b36",
+    "snapshot_id": "75464d6c4858000e9e21c7e5a0a2383aa544e6dbb005fae9a3fc4fdf6c422b7b",
     "splits": [],
     "standalone_fees": "0",
     "status": "indicative",

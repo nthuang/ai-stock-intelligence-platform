@@ -1,6 +1,8 @@
 from datetime import datetime,timezone
 from decimal import Decimal
+import json
 import math
+import sys
 import numpy as np
 import pytest
 from sqlalchemy import create_engine
@@ -10,6 +12,26 @@ from backend.portfolio_performance import report,xirr
 from backend.portfolio_allocation import report as allocation,Targets
 
 UTC=timezone.utc
+
+
+def test_portfolio_demo_export_is_stable_across_platforms(tmp_path, monkeypatch):
+    monkeypatch.setenv('PYTHON_DOTENV_DISABLED', '1')
+    from scripts import evaluate_portfolio_demo as demo
+
+    output = tmp_path / 'portfolio.json'
+    monkeypatch.setattr(sys, 'argv', ['evaluate_portfolio_demo', '--output', str(output)])
+    exports = []
+    for value in (4.718543742299515, 4.718543742299514):  # Linux and Windows
+        def snapshot(cutoff, pct=value):
+            return {'performance': {'money_weighted_return': {'value_pct': pct}}}
+
+        monkeypatch.setattr(demo, 'snapshot', snapshot)
+        demo.main()
+        exports.append(output.read_bytes())
+    assert exports[0] == exports[1]
+    assert exports[0].endswith(b'\n') and b'\r' not in exports[0]
+    performance = json.loads(exports[0])['snapshot']['performance']
+    assert performance['money_weighted_return']['value_pct'] == 4.7185437423
 
 
 def fixture(convention='start_of_day',missing=False):

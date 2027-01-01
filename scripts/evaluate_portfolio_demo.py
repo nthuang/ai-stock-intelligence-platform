@@ -13,7 +13,12 @@ def main():
     if path.name in ('backtest_metrics.json','news_evaluation.json'):parser.error('Refusing protected artifact name')
     report={'purpose':'Fictional personal-ledger reconstruction, not live holdings, a strategy backtest or predictive evidence.',
         'snapshot':snapshot(datetime(2026,6,30,23,59,tzinfo=timezone.utc))}
-    path.write_text(json.dumps(report,indent=2,sort_keys=True,default=str,allow_nan=False)+'\n')
+    # Platform expm1 implementations can differ by one ULP. Round only the exported XIRR.
+    xirr = report['snapshot']['performance']['money_weighted_return']
+    if xirr['value_pct'] is not None:
+        xirr['value_pct'] = round(xirr['value_pct'], 12)
+    path.write_text(json.dumps(report, indent=2, sort_keys=True, default=str, allow_nan=False) + '\n',
+                    encoding='utf-8', newline='\n')
     print('Wrote separate fictional portfolio accounting artifact to '+str(path))
 
 
